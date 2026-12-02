@@ -6,6 +6,7 @@ import {ideas} from './ideas.js';
 import {transfers, cleanupTransfers} from './transfers.js';
 import {desktopLogin, desktopGrant, signalNative, signalBackups, cleanupSignalAuth} from './signal-tester.js';
 import {hardware,hardwareProjects} from './hardware.js';
+import {hardwarePurchases} from './hardware-purchases.js';
 const repo="threedowon/dowon-dashboard-data",file="projects.json";
 const j=(v,s=200,h={})=>new Response(JSON.stringify(v),{status:s,headers:{"content-type":"application/json","cache-control":"no-store",...h}});
 const ck=r=>Object.fromEntries((r.headers.get("cookie")||"").split(";").map(x=>x.trim().split("=")).filter(x=>x.length>1).map(([k,...v])=>[k,decodeURIComponent(v.join("="))]));
@@ -68,6 +69,7 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(Promise.all([cleanu
  if(u.pathname==="/api/me")return j({login:session.login},200,cors);
  if(u.pathname.startsWith('/api/signal-tester/'))return signalBackups(req,session.token,gh,{headers:cors});
  if(u.pathname==='/api/hardware-projects')return hardwareProjects(req,env,cors);
+ if(u.pathname==='/api/hardware-purchases')return hardwarePurchases(req,env,cors);
  if(u.pathname==='/api/archive'||u.pathname.startsWith('/api/archive/'))return archive(req,env,cors);
  if(u.pathname==='/api/transfers'||u.pathname.startsWith('/api/transfers/'))return transfers(req,env,cors);
  if(u.pathname==='/api/wirenest'||u.pathname.startsWith('/api/wirenest/'))return library(req,session.token,gh,cors,'wnest');
