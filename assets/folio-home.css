@@ -114,3 +114,8 @@ a.index-row:focus-visible .index-preview { opacity:1; }
 @media(prefers-reduced-motion:reduce) {
   #homePage a.index-row::before,#homePage a.index-row .index-tab,#homePage .index-preview { transition:none; }
 }
+
+/* Keep the landing slot still while its detached sheet slides back into place. */
+#homePage a.is-refiling { --lift:0px; }
+#homePage a.is-refiling::before,#homePage a.is-refiling .index-tab { transition:none; }
+.index-curtain-return .index-tab::before { background:#dededc; }
