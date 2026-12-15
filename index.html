@@ -180,16 +180,22 @@ html[data-active-page="home"] .side{display:none}
 <main class="main"><div class="snapshot">Read-only shared snapshot. Data reflects the time of export.</div>
 <section lang="en" id="homePage" data-screen="home" aria-labelledby="homeTitle">
 <button class="folio-intro" id="folioIntro" type="button" aria-label="Open Workspace" aria-controls="retroMainWindow" hidden>
-  <span class="folio-object" aria-hidden="true">
+  <span class="folio-camera" aria-hidden="true"><span class="folio-object">
+    <span class="folio-paper-block"></span>
     <span class="folio-flap folio-upper">
-      <span class="folio-imprint">3Dowon<br>Workspace</span>
-      <span class="folio-eyelet"></span>
+      <span class="folio-face folio-outside">
+        <span class="folio-imprint">3Dowon<br>Workspace</span><span class="folio-eyelet"></span>
+      </span>
+      <span class="folio-face folio-lining"></span>
     </span>
     <span class="folio-flap folio-lower">
-      <span class="folio-eyelet"></span><span class="folio-wordmark">Workspace</span>
+      <span class="folio-face folio-outside">
+        <span class="folio-eyelet"></span><span class="folio-wordmark">Workspace</span>
+      </span>
+      <span class="folio-face folio-lining"></span>
     </span>
     <canvas class="folio-string" width="320" height="240"></canvas>
-  </span>
+  </span></span>
   <span class="folio-prompt">Click anywhere to open <span aria-hidden="true">↗</span></span>
 </button>
 <div id="retroMainWindow" class="folio-spread">

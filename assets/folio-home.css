@@ -36,8 +36,14 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   padding: 0;
   background: radial-gradient(ellipse at 60% 28%, #f5f4f1, #e1dfdc);
   color: #171714;
-  perspective: 1800px;
+  perspective: max(1400px, 210vw);
   touch-action: manipulation;
+}
+.folio-camera {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 48%;
+  transform-style: preserve-3d;
 }
 .folio-object {
   /* Both orientations fit the viewport, including small landscape screens. */
@@ -48,20 +54,50 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   top: 48%;
   transform: translate(-50%, -50%);
   transform-style: preserve-3d;
-  container-type: inline-size;
-  filter: drop-shadow(-5px 10px 6px #27241e50);
+  --board-width: min(46svh, 62vw, 410px);
 }
 .folio-flap {
   position: absolute;
   left: 0;
   width: 100%;
   display: block;
+  transform-style: preserve-3d;
+}
+.folio-face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  backface-visibility: hidden;
   background: #888680 url('folio-board.png') repeat;
   background-size: 160px 108px;
   border-radius: 2px;
   border: 1px solid #302f2c66;
   box-shadow: inset 1px 1px 1px #ffffff5c, inset -1px -2px 2px #35342f70;
-  backface-visibility: hidden;
+}
+.folio-outside { transform: translateZ(1px); }
+.folio-lining {
+  transform: rotateX(180deg) translateZ(1px);
+  background-image: linear-gradient(#c9c5bbad, #c9c5bbad), url('folio-board.png');
+}
+/* Cut edge of the board, connecting the front and back at the free end. */
+.folio-flap::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: #615e56;
+  transform-origin: top;
+  transform: translateZ(-1px) rotateX(90deg);
+}
+.folio-upper::after { top: 100%; }
+.folio-lower::after { top: 0; }
+.folio-paper-block {
+  position: absolute;
+  inset: 1px;
+  transform: translateZ(-3px);
+  background: #faf9f6;
+  box-shadow: 0 1px #a9a69e, 0 3px #efeee9, 0 5px #aaa79f, -4px 9px 9px #39362950;
 }
 .folio-upper { inset-block-start: 0; height: 67%; transform-origin: center top; }
 .folio-lower { inset-block-end: 0; height: 33%; transform-origin: center bottom; }
@@ -71,8 +107,8 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   text-align: left;
   font-weight: 450;
 }
-.folio-imprint { top: 6%; font-size: clamp(11px, 3.5cqw, 16px); line-height: 1.05; }
-.folio-wordmark { bottom: 7%; font-size: 12.6cqw; line-height: 1; letter-spacing: -.075em; }
+.folio-imprint { top: 6%; font-size: clamp(11px, calc(var(--board-width) * 0.035), 16px); line-height: 1.05; }
+.folio-wordmark { bottom: 7%; font-size: calc(var(--board-width) * 0.126); line-height: 1; letter-spacing: -.075em; }
 .folio-eyelet, .folio-fastener::before {
   border-radius: 50%;
   background: radial-gradient(circle at 50% 46%, #161614 0 13%, #94938e 15%, #eee 19%, #252523 22%, transparent 25%), linear-gradient(135deg, #373633, #201f1e);
@@ -81,20 +117,20 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
 .folio-eyelet {
   position: absolute;
   left: 50%;
-  width: 11cqw;
-  height: 11cqw;
-  margin-left: -5.5cqw;
+  width: calc(var(--board-width) * 0.11);
+  height: calc(var(--board-width) * 0.11);
+  margin-left: calc(var(--board-width) * -0.055);
   z-index: 1;
 }
-.folio-upper .folio-eyelet { bottom: 1.4cqw; }
-.folio-lower .folio-eyelet { top: 1.4cqw; }
+.folio-upper .folio-eyelet { bottom: calc(var(--board-width) * 0.014); }
+.folio-lower .folio-eyelet { top: calc(var(--board-width) * 0.014); }
 .folio-string {
   position: absolute;
   width: 60%;
   height: auto;
   left: 20%;
   top: 67%;
-  transform: translateY(-50%);
+  transform: translateY(-50%) translateZ(2px);
   pointer-events: none;
 }
 .folio-prompt {
