@@ -1,3 +1,5 @@
+import {authenticatedBrowser,browserLogin,cleanupDashboardLogins,endBrowserSession,githubBrowserSession,telegramWebhook} from './dashboard-login.js';
+import {repositoryToken} from './repository-auth.js';
 import {archive,cleanupArchiveUploads} from './archive.js';
 import {runOperationWatch} from './operation-watch.js';
 import {operationsNative,operationsAdmin,deliverOperationAlerts,sendTelegram} from './operations.js';
@@ -20,12 +22,15 @@ async function aes(env){return crypto.subtle.importKey("raw",deb64(env.SESSION_K
 async function seal(env,obj){const iv=crypto.getRandomValues(new Uint8Array(12)),out=await crypto.subtle.encrypt({name:"AES-GCM",iv},await aes(env),new TextEncoder().encode(JSON.stringify(obj)));return b64(iv)+"."+b64(out)}
 async function unseal(env,enc){const [iv,v]=String(enc||"").split(".");if(!iv||!v)throw Error("Missing session");return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:deb64(iv)},await aes(env),deb64(v))))}
 async function gh(path,token,options={}){return fetch("https://api.github.com"+path,{...options,headers:{"accept":"application/vnd.github+json","authorization":"Bearer "+token,"user-agent":"dowon-dashboard","x-github-api-version":"2022-11-28",...(options.headers||{})}})}
-export default {async scheduled(event,env,ctx){ctx.waitUntil(Promise.all([cleanupTransfers(env),cleanupArchiveUploads(env),cleanupSignalAuth(env),deliverOperationAlerts(env),runOperationWatch(env,sendTelegram)]));},async fetch(req,env,ctx){
+export default {async scheduled(event,env,ctx){ctx.waitUntil(Promise.all([cleanupDashboardLogins(env),cleanupTransfers(env),cleanupArchiveUploads(env),cleanupSignalAuth(env),deliverOperationAlerts(env),runOperationWatch(env,sendTelegram)]));},async fetch(req,env,ctx){
  const u=new URL(req.url),origin=req.headers.get("origin"),site=env.DASHBOARD_ORIGIN||"https://threedowon.github.io",home=env.DASHBOARD_URL||"https://threedowon.github.io/dowon-dashboard/";
  const cors=origin===site?{"access-control-allow-origin":site,"access-control-allow-credentials":"true","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"content-type","vary":"Origin"}:{};
  const cb=u.origin+"/auth/callback";
  try{
  const cookies=ck(req);
+ const telegramLogin=env.DASHBOARD_LOGIN_MODE==='telegram';
+ if(telegramLogin && u.pathname==='/auth/telegram/webhook')return await telegramWebhook(req,env);
+ if(telegramLogin && ((u.pathname==='/auth/login' && !desktopLogin(u)) || u.pathname.startsWith('/auth/browser/')))return await browserLogin(req,env,cookies);
   if(u.pathname.startsWith('/native/operations/'))return operationsNative(req,env,ctx);
  if(u.pathname.startsWith('/native/signal-tester/'))return signalNative(req,env,{seal,unseal,gh});
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
@@ -34,8 +39,8 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(Promise.all([cleanu
    if(req.method!=='GET'&&origin!==site)return j({error:'Origin denied'},403,cors);
    return hardware(req,env,cors);
  }
- if(u.pathname==="/health")return j({ok:true,configured:!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET&&env.SESSION_KEY)});
- if(u.pathname==="/auth/login"){
+ if(u.pathname==="/health")return j({ok:true,configured:telegramLogin?!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET&&env.SESSION_KEY&&env.OPERATIONS_DB&&env.DASHBOARD_TELEGRAM_USER_ID&&env.DASHBOARD_TELEGRAM_WEBHOOK_SECRET&&(env.DASHBOARD_LOGIN_BOT_TOKEN||env.TELEGRAM_BOT_TOKEN)&&env.DASHBOARD_APP_PRIVATE_KEY&&env.DASHBOARD_APP_ID&&env.DASHBOARD_INSTALLATION_ID):!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET&&env.SESSION_KEY)});
+ if(u.pathname==="/auth/login" || (telegramLogin && u.pathname==="/auth/github" && req.method==="GET")){
  if(!env.GITHUB_CLIENT_ID||!env.GITHUB_CLIENT_SECRET||!env.SESSION_KEY)return j({error:"Secrets missing"},503);
  const desktop=desktopLogin(u);
  const state=rand(),verifier=rand(),digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier));
@@ -57,25 +62,38 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(Promise.all([cleanu
  res.headers.append('Set-Cookie',cookie('__Host-dowon_oauth','','SameSite=Lax; Max-Age=0'));return res;
  }
  const res=new Response(null,{status:302,headers:{location:home,"cache-control":"no-store"}});
+ if(telegramLogin){
+  res.headers.append("Set-Cookie",await githubBrowserSession(env));
+  res.headers.append("Set-Cookie",cookie("__Host-dowon_oauth","","SameSite=Lax; Max-Age=0"));
+  return res;
+ }
  res.headers.append("Set-Cookie",cookie("__Host-dowon_session",await seal(env,{token:auth.access_token,login:user.login,expires:Date.now()+Math.min((auth.expires_in||28800)*1000,28800000)}),"SameSite=Lax; Max-Age=28800"));
  res.headers.append("Set-Cookie",cookie("__Host-dowon_oauth","","SameSite=Lax; Max-Age=0"));return res;
  }
  if(u.pathname==="/auth/logout"&&req.method==="POST"){
  if(origin!==site)return j({error:"Origin denied"},403,cors);
- return j({ok:true},200,{"set-cookie":cookie("__Host-dowon_session","","SameSite=Lax; Max-Age=0"),...cors});
+ const response=j({ok:true},200,{"set-cookie":cookie("__Host-dowon_session","","SameSite=Lax; Max-Age=0"),...cors});
+ if(telegramLogin)response.headers.append('set-cookie',await endBrowserSession(env,cookies));
+ return response;
  }
  if(u.pathname.startsWith("/api/")){
  const nativeDownload=req.method==='GET'&&/^\/api\/(?:transfers|archive)\/[a-f0-9-]{36}\/file$/.test(u.pathname)&&!origin&&req.headers.get('sec-fetch-site')==='same-site'&&req.headers.get('referer')?.startsWith(site+'/');
  if(origin!==site&&!nativeDownload)return j({error:"Origin denied"},403,cors);
- let session;try{session=await unseal(env,cookies["__Host-dowon_session"])}catch{return j({error:"로그인이 필요합니다."},401,cors)}
- if(session.expires<Date.now()||session.login.toLowerCase()!==(env.ALLOWED_GITHUB_LOGIN||"threedowon").toLowerCase())return j({error:"로그인 만료"},401,cors);
+ let session;
+ if(telegramLogin && await authenticatedBrowser(env,cookies)){
+  session={login:env.ALLOWED_GITHUB_LOGIN||'threedowon'};
+ }else{
+  try{session=await unseal(env,cookies["__Host-dowon_session"])}catch{return j({error:"로그인이 필요합니다."},401,cors)}
+  if(session.expires<Date.now()||session.login.toLowerCase()!==(env.ALLOWED_GITHUB_LOGIN||"threedowon").toLowerCase())return j({error:"로그인 만료"},401,cors);
+ }
  if(u.pathname==="/api/me")return j({login:session.login},200,cors);
   if(u.pathname.startsWith('/api/operations/'))return operationsAdmin(req,env,cors);
- if(u.pathname.startsWith('/api/signal-tester/'))return signalBackups(req,session.token,gh,{headers:cors});
  if(u.pathname==='/api/hardware-projects')return hardwareProjects(req,env,cors);
  if(u.pathname==='/api/hardware-purchases')return hardwarePurchases(req,env,cors);
  if(u.pathname==='/api/archive'||u.pathname.startsWith('/api/archive/'))return archive(req,env,cors);
  if(u.pathname==='/api/transfers'||u.pathname.startsWith('/api/transfers/'))return transfers(req,env,cors);
+ if(telegramLogin)session.token=await repositoryToken(env);
+ if(u.pathname.startsWith('/api/signal-tester/'))return signalBackups(req,session.token,gh,{headers:cors});
  if(u.pathname==='/api/wirenest'||u.pathname.startsWith('/api/wirenest/'))return library(req,session.token,gh,cors,'wnest');
  if(u.pathname==='/api/library'||u.pathname.startsWith('/api/library/'))return library(req,session.token,gh,cors);
  if(u.pathname==='/api/sketchbook')return sketchbook(req,session.token,gh,cors);
