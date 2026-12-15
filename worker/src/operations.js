@@ -1,3 +1,4 @@
+import {reviewsAdmin} from './operation-reviews.js';
 import {connectionSnapshot,withConnection,connectionNotice} from './operation-connection.js';
 import {projectAdmin} from './operation-projects.js';
 import {programFields,currentIncidentsSQL,describeProgram,programAdmin} from './operation-programs.js';
@@ -81,6 +82,7 @@ export async function operationsAdmin(req,env,headers={}){
  try{
   const db=requireDB(env),url=new URL(req.url),route=url.pathname.replace('/api/operations','');
   const program=await programAdmin(route,req,db,body);if(program)return response(program,200,headers);
+  const reviewResult=await reviewsAdmin(route,req,env,body);if(reviewResult)return response(reviewResult,200,headers);
   const projectResult=await projectAdmin(route,req,db,body);if(projectResult)return response(projectResult,route==='/projects'?201:200,headers);
   if(route==='/schedule' && req.method==='POST'){
    const input=await body(req,32768);
@@ -143,7 +145,7 @@ export async function operationsAdmin(req,env,headers={}){
 
 export async function operationSummary(db,url){
  const {date,start:dayStart,end}=japanDay(url.searchParams.get('date'));
- const days=Number(url.searchParams.get('days')||1);if(![1,7,30].includes(days))fail('조회 기간을 확인하세요.');
+ const days=Number(url.searchParams.get('days')||1);if(![1,7,14,30].includes(days))fail('조회 기간을 확인하세요.');
  const start=new Date(Date.parse(dayStart)-(days-1)*86400000).toISOString();
  const projectId=url.searchParams.get('projectId')||'',contentId=url.searchParams.get('contentId')||'',unassigned=url.searchParams.get('unassigned')==='1';
  if(unassigned&&(!projectId||contentId))fail('공용 프로그램은 프로젝트를 선택해서 조회하세요.');
@@ -153,7 +155,7 @@ export async function operationSummary(db,url){
  if(contentId&&(!projectId||!contents.some(c=>c.project_id===projectId&&c.id===contentId)))fail('선택한 프로젝트의 콘텐츠를 찾을 수 없습니다.');
  const allDevices=(await db.prepare(`SELECT ${programFields},p.name AS project_name,c.name AS content_name FROM operation_devices d JOIN operation_projects p ON p.id=d.project_id LEFT JOIN operation_contents c ON c.project_id=d.project_id AND c.id=d.content_id ORDER BY d.created_at`).all()).results;
  const incidentsOpen=(await db.prepare(currentIncidentsSQL).all()).results;
- for(const device of allDevices){describeProgram(device,incidentsOpen);device.current_issues=incidentsOpen.filter(i=>i.device_id===device.id).sort((a,b)=>b.at.localeCompare(a.at)).map(i=>({id:i.id,episode_id:i.episode_id,message:i.message,code:i.code,target:i.target,connection:withConnection(i).connection,at:i.at,first_at:i.first_at,acknowledged_at:i.acknowledged_at,note:i.note}));}
+ for(const device of allDevices){describeProgram(device,incidentsOpen);device.current_issues=incidentsOpen.filter(i=>i.device_id===device.id).sort((a,b)=>b.at.localeCompare(a.at)).map(i=>({id:i.id,episode_id:i.episode_id,message:i.message,code:i.code,target:i.target,connection:withConnection(i).connection,at:i.at,first_at:i.first_at,acknowledged_at:i.acknowledged_at,note:i.note,revision:i.revision}));}
  const sessions=(await db.prepare(`SELECT d.id AS device_id,d.project_id,d.content_id,count(*) AS started,sum(outcome='complete') AS completed,sum(outcome='abandoned') AS abandoned,sum(outcome='interrupted') AS interrupted,sum(outcome IS NULL) AS unfinished
   FROM operation_sessions s JOIN operation_devices d ON s.device_id=d.id JOIN operation_projects p ON p.id=d.project_id WHERE d.counts_experiences=1 AND p.track_experiences=1 AND started_at>=? AND started_at<? GROUP BY d.id,d.project_id,d.content_id`).bind(start,end).all()).results;
  const incidents=(await db.prepare(`SELECT d.project_id,d.content_id,sum(kind='error') AS errors,sum(kind='recovered') AS recovered FROM operation_events e JOIN operation_devices d ON e.device_id=d.id WHERE at>=? AND at<? GROUP BY d.project_id,d.content_id`).bind(start,end).all()).results;
@@ -169,7 +171,7 @@ export async function operationSummary(db,url){
  }
  const where='(?=\'\' OR d.project_id=?) AND (?=\'\' OR d.content_id=?) AND (?=0 OR d.content_id IS NULL)',scope=[projectId,projectId,contentId,contentId,Number(unassigned)];
  const hours=(await db.prepare(`SELECT strftime('%H',started_at,'+9 hours') AS hour,count(*) AS count FROM operation_sessions s JOIN operation_devices d ON s.device_id=d.id JOIN operation_projects p ON p.id=d.project_id WHERE d.counts_experiences=1 AND p.track_experiences=1 AND ${where} AND started_at>=? AND started_at<? GROUP BY hour ORDER BY hour`).bind(...scope,start,end).all()).results;
- const recent=(await db.prepare(`SELECT e.id,e.device_id,e.at,e.received_at,e.kind,e.code,e.target,e.message,json_extract(e.body,'$.connection') AS connection,d.label,d.source,d.program_name,d.program_role,d.project_id,d.content_id,p.name AS project_name,c.name AS content_name FROM operation_events e JOIN operation_devices d ON e.device_id=d.id JOIN operation_projects p ON p.id=d.project_id LEFT JOIN operation_contents c ON c.project_id=d.project_id AND c.id=d.content_id WHERE ${where} AND at>=? AND at<? ORDER BY at DESC,e.rowid DESC LIMIT 50`).bind(...scope,start,end).all()).results;
+ const recent=(await db.prepare(`SELECT e.id,e.device_id,e.at,e.received_at,e.kind,e.code,e.target,e.message,CASE WHEN e.kind='error' THEN EXISTS(SELECT 1 FROM operation_events recovery WHERE recovery.device_id=e.device_id AND recovery.code=e.code AND recovery.target=e.target AND recovery.kind='recovered' AND (recovery.at>e.at OR (recovery.at=e.at AND recovery.rowid>e.rowid))) ELSE 0 END AS resolved,json_extract(e.body,'$.connection') AS connection,d.label,d.source,d.program_name,d.program_role,d.project_id,d.content_id,p.name AS project_name,c.name AS content_name FROM operation_events e JOIN operation_devices d ON e.device_id=d.id JOIN operation_projects p ON p.id=d.project_id LEFT JOIN operation_contents c ON c.project_id=d.project_id AND c.id=d.content_id WHERE ${where} AND at>=? AND at<? ORDER BY at DESC,e.rowid DESC LIMIT 200`).bind(...scope,start,end).all()).results;
  const activity=(await db.prepare(`SELECT e.id,e.device_id,e.at,e.kind,e.code,e.target,e.message,json_extract(e.body,'$.connection') AS connection,d.label,d.program_name FROM operation_events e JOIN operation_devices d ON e.device_id=d.id WHERE ${where} AND e.kind IN ('error','recovered') ORDER BY e.at DESC,e.rowid DESC LIMIT 20`).bind(...scope).all()).results;
  const alerts=await db.prepare(`SELECT count(*) AS pending FROM operation_alerts a JOIN operation_devices d ON d.id=a.device_id WHERE a.state='pending' AND d.revoked=0 AND ${where}`).bind(...scope).first();
  return {date,days,timezone:projects.find(p=>p.id===projectId)?.timezone||'Asia/Tokyo',projectId,contentId,projects:projects.map(p=>({...p,schedule:p.schedule?JSON.parse(p.schedule):null,...metrics(p.id)})),contents:contents.map(c=>({...c,...metrics(c.project_id,c.id)})),counts:totals(sessions.filter(selected),keys),incidents:totals(incidents.filter(selected),['errors','recovered']),devices:allDevices.filter(selected),hours,recent:recent.map(withConnection),activity:activity.map(withConnection),alerts,asOf:new Date(now).toISOString()};

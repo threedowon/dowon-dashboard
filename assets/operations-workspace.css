@@ -1,4 +1,52 @@
 /* Approved ivory workspace. This stylesheet is isolated from the desktop shell. */
+/* Compact incident log, with details expanded only when requested. */
+#operationsPage .ops-log-toolbar{display:flex;align-items:end;gap:12px;margin-bottom:16px}
+#operationsPage .ops-log-toolbar .ops-search{max-width:none;flex:1}
+#operationsPage .ops-log-toolbar>label:first-child{width:145px}
+#operationsPage .ops-log-toolbar>label:last-child{width:125px}
+#operationsPage .ops-log-sort{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:12px}
+#operationsPage .ops-review-status{font-size:13px;padding:0 0 12px;color:#427458}
+#operationsPage .ops-review-status:empty{display:none}
+#operationsPage .ops-review-status.is-error{color:#a75047}
+#operationsPage #opsLogsPage .ops-segments button{border-radius:20px;border:1px solid #d5d7cc;padding:7px 15px;background:#fffefb;min-height:34px;color:#3d4437}
+#operationsPage #opsLogsPage .ops-segments button[aria-pressed=true]{background:#427458;color:#fff;border-color:#427458}
+#operationsPage #opsLogsPage .ops-log-table{table-layout:fixed;min-width:1120px}
+#operationsPage .ops-col-check{width:40px}#operationsPage .ops-col-time{width:112px}#operationsPage .ops-col-program{width:180px}#operationsPage .ops-col-connection{width:175px}#operationsPage .ops-col-state{width:135px}#operationsPage .ops-col-action{width:90px}#operationsPage .ops-col-expand{width:40px}
+#operationsPage #opsLogsPage .ops-log-table :is(th,td){padding:12px 10px}
+#operationsPage #opsLogsPage .ops-log-row td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;height:52px}
+#operationsPage #opsLogsPage .ops-log-row td:nth-child(3) a{font-weight:550}
+#operationsPage #opsLogsPage .ops-log-row{cursor:pointer}
+#operationsPage #opsLogsPage .ops-log-row.is-unreviewed{background:#fcf6e9}
+#operationsPage #opsLogsPage .ops-log-row:hover{background:#f0f1e8}
+#operationsPage #opsLogsPage .ops-log-row.is-expanded{background:#edf0e6}
+#operationsPage #opsLogsPage .ops-log-row .ops-log-when{font-size:12px;font-variant-numeric:tabular-nums;color:#6c7365}
+#operationsPage .ops-log-symbol{display:inline-grid;place-items:center;width:18px;height:18px;margin-right:8px;border-radius:50%;font-weight:750;font-size:12px;background:#e9ece2;vertical-align:middle}
+#operationsPage .ops-log-symbol.is-warning{background:#ba861e;color:white}
+#operationsPage .ops-log-symbol.is-live{background:#54836a;color:white}
+#operationsPage .ops-log-message>span:last-child{display:inline-block;vertical-align:middle;max-width:calc(100% - 28px);overflow:hidden;text-overflow:ellipsis}
+#operationsPage #opsLogsPage .ops-log-table button.ops-review-one{border:1px solid #8e9486;border-radius:6px;padding:4px 13px;min-height:28px;background:#fffefb;display:inline-flex;font-size:12px;font-weight:550}
+#operationsPage #opsLogsPage .ops-log-table button.ops-review-cancel{font-size:12px;text-decoration:underline;color:#72796b;white-space:nowrap}
+#operationsPage #opsLogsPage .ops-log-table button.ops-log-expand{width:28px;height:28px;justify-content:center;display:inline-flex;font-size:20px;line-height:1}
+#operationsPage #opsLogsPage .ops-log-detail-row>td{padding:0;background:#f8f9f3;white-space:normal}
+#operationsPage .ops-log-expanded{padding:20px 24px;display:grid;gap:14px}
+#operationsPage .ops-expanded-title{display:flex;gap:20px;justify-content:space-between;align-items:start}
+#operationsPage .ops-expanded-title strong{font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}
+#operationsPage .ops-expanded-title a{font-size:12px;white-space:nowrap;text-decoration:underline}
+#operationsPage .ops-log-expanded .ops-metadata{display:flex;gap:8px 16px;flex-wrap:wrap;padding:0;font-size:12px}
+#operationsPage .ops-log-expanded .ops-metadata dd{padding-right:16px;border-right:1px solid #d9ddcf}
+#operationsPage .ops-log-expanded .ops-metadata dd:last-child{border:0}
+#operationsPage .ops-log-times{display:flex;gap:18px;flex-wrap:wrap;font-size:11px;color:#77806d}
+#operationsPage .ops-log-note{display:flex;align-items:center;gap:12px;max-width:900px}
+#operationsPage .ops-log-note label{flex:1}
+#operationsPage #opsLogsPage .ops-log-note button{border:1px solid #427458;background:#427458;color:#fff;border-radius:6px;padding:8px 16px;min-height:36px;white-space:nowrap}
+#operationsPage .ops-bulk-bar{display:flex;align-items:center;gap:16px;padding:14px 20px;border-top:1px solid #ddddd5;background:#fafbf6}
+#operationsPage .ops-bulk-bar strong{color:#427458;font-size:13px}
+#operationsPage #opsBulkReview{margin-left:auto}
+#operationsPage .ops-log-footer{display:flex;justify-content:space-between;gap:20px;font-size:12px;color:#747c6b}
+#operationsPage .ops-undo-toast{position:fixed;bottom:24px;right:24px;z-index:1000;display:flex;align-items:center;gap:15px;max-width:min(600px,calc(100vw - 32px));padding:14px 18px;border:1px solid #becdb2;border-radius:9px;background:#f0f7e8;box-shadow:0 5px 20px #273a191f;font-size:13px}
+#operationsPage .ops-undo-toast button{background:transparent;border:0;padding:4px;min-height:28px;font-size:12px;text-decoration:underline;flex-shrink:0}
+#operationsPage #opsDismissUndo{text-decoration:none;font-size:19px}
+@media(max-width:760px){#operationsPage .ops-log-toolbar{flex-wrap:wrap}#operationsPage .ops-log-toolbar .ops-search{order:3;flex-basis:100%}#operationsPage .ops-bulk-bar{flex-wrap:wrap;gap:10px;padding:12px}#operationsPage .ops-bulk-bar small{display:none}#operationsPage #opsBulkReview{font-size:12px;padding:7px 10px}#operationsPage .ops-log-expanded{width:calc(100vw - 60px);padding:16px}#operationsPage .ops-expanded-title{flex-direction:column;gap:8px}#operationsPage .ops-log-note{flex-wrap:wrap}#operationsPage .ops-undo-toast{bottom:16px;right:16px;padding:12px;gap:10px}#operationsPage .ops-undo-toast>span{font-size:12px}}
 #operationsPage .ops-scroll{position:relative}
 #operationsPage #opsProgramsPage .ops-scope{align-items:center;flex-wrap:nowrap;margin:0 0 14px}
 #operationsPage #opsProgramsPage .ops-chips{width:auto;flex:1;margin:0}

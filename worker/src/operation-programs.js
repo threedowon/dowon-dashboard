@@ -1,7 +1,7 @@
 import {withConnection} from './operation-connection.js';
 const fields=`d.id,d.source,d.project_id,d.content_id,d.label,d.program_name,d.program_role,d.location,d.counts_experiences,d.created_at,d.revoked,d.archived_at,d.last_seen,d.mode,d.boot_id,d.lifecycle_state,d.heartbeat_seq,d.maintenance_until,d.maintenance_reason,d.monitor_ready,d.monitor_planned,d.monitor_runs`;
 export const programFields=fields;
-export const currentIncidentsSQL=`SELECT i.*,json_extract(e.body,'$.connection') AS connection,r.acknowledged_at,r.note FROM operation_current_incidents i LEFT JOIN operation_events e ON e.device_id=i.device_id AND e.id=i.id LEFT JOIN operation_incident_reviews r ON r.device_id=i.device_id AND r.episode_id=i.episode_id`;
+export const currentIncidentsSQL=`SELECT i.*,json_extract(e.body,'$.connection') AS connection,r.acknowledged_at,r.note,coalesce(r.revision,0) AS revision FROM operation_current_incidents i LEFT JOIN operation_events e ON e.device_id=i.device_id AND e.id=i.id LEFT JOIN operation_incident_reviews r ON r.device_id=i.device_id AND r.episode_id=i.episode_id`;
 export function programStatus(d,now=Date.now()){
  if(d.revoked)return 'archived';
  if(d.maintenance_until>now)return 'maintenance';
@@ -48,9 +48,9 @@ export async function programAdmin(route,req,db,readBody){
  }
  if(route==='/incident-review'){
   if(!valid(input.episodeId,36)||!valid(input.note||'',1000)||typeof input.acknowledged!=='boolean')bad('오류 확인 내용이 올바르지 않습니다.');
-  const saved=await db.prepare(`INSERT INTO operation_incident_reviews(device_id,episode_id,acknowledged_at,note)
-   SELECT device_id,episode_id,?,? FROM operation_current_incidents WHERE device_id=? AND episode_id=?
-   ON CONFLICT(device_id,episode_id) DO UPDATE SET acknowledged_at=excluded.acknowledged_at,note=excluded.note RETURNING episode_id`).bind(input.acknowledged?new Date().toISOString():null,(input.note||'').trim(),d.id,input.episodeId).first();
+  const saved=await db.prepare(`INSERT INTO operation_incident_reviews(device_id,episode_id,acknowledged_at,note,revision)
+   SELECT device_id,episode_id,?,?,1 FROM operation_current_incidents WHERE device_id=? AND episode_id=?
+   ON CONFLICT(device_id,episode_id) DO UPDATE SET acknowledged_at=excluded.acknowledged_at,note=excluded.note,revision=operation_incident_reviews.revision+1 RETURNING episode_id`).bind(input.acknowledged?new Date().toISOString():null,(input.note||'').trim(),d.id,input.episodeId).first();
   if(!saved)bad('오류 상태가 변경됐습니다. 새로고침 후 다시 확인하세요.',409);
   if(input.acknowledged)await db.prepare(`UPDATE operation_alerts SET state='suppressed',lease_until=0 WHERE device_id=? AND state='pending' AND event_id IN (
    SELECT e.id FROM operation_events e JOIN operation_current_incidents i ON i.device_id=e.device_id AND i.code=e.code AND i.target=e.target WHERE i.device_id=? AND i.episode_id=? AND e.kind='error' AND e.at>=i.first_at

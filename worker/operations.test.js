@@ -12,6 +12,7 @@ export function database(){
  sql.exec(readFileSync(new URL('./migrations/0004_program_lifecycle.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('./migrations/0005_operation_watch.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('./migrations/0006_project_workspace.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('./migrations/0008_incident_review_revision.sql',import.meta.url),'utf8'));
  const wrap=(query,params=[])=>({bind:(...values)=>wrap(query,values),first:async()=>sql.prepare(query).get(...params)||null,all:async()=>({results:sql.prepare(query).all(...params)}),run:async()=>({meta:sql.prepare(query).run(...params)})});
  return {sql,prepare:wrap,batch:async statements=>{sql.exec('BEGIN');try{const result=[];for(const s of statements)result.push(await s.all());sql.exec('COMMIT');return result;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 }
@@ -24,6 +25,20 @@ async function fixture(t){
  const summary=async date=>(await operationsAdmin(new Request('https://api.3dowon.com/api/operations/summary'+(date?'?date='+date:'')),env)).json();
  return {db,env,register,send,event,summary};
 }
+test('Review cleanup failure still returns a usable undo receipt after the change commits',async t=>{
+ const f=await fixture(t),d=await f.register();f.env.SESSION_KEY='test-undo-secret';
+ await f.send(d,[f.event(d)]);
+ const prepare=f.db.prepare;f.db.prepare=query=>{
+  if(query.startsWith("UPDATE operation_alerts SET state='suppressed',lease_until=0 WHERE state='pending'"))return {bind:()=>({run:async()=>{throw Error('temporary cleanup failure');}})};
+  return prepare(query);
+ };
+ const response=await programPost(f,'incident-reviews',{projectId:'dfesta-japan',items:[await reviewItem(f,d)],acknowledged:true});
+ assert.equal(response.status,200);const result=await response.json();assert.equal(result.updated.length,1);assert.ok(result.undoToken);
+ f.db.prepare=prepare;
+ const undo=await programPost(f,'incident-review-undo',{projectId:'dfesta-japan',undoToken:result.undoToken});assert.equal(undo.status,200);assert.equal((await undo.json()).updated.length,1);
+ assert.equal((await programDetail(f,d)).incidents[0].acknowledged_at,null);
+});
+
 test('Player counts are idempotent across duplicate batches and out-of-order terminal events',async t=>{
  const f=await fixture(t),d=await f.register(),sessionId=crypto.randomUUID();
  const start=f.event(d,{kind:'experience.start',sessionId}),end=f.event(d,{kind:'experience.complete',sessionId});
@@ -412,4 +427,55 @@ test('device totals stay separate and common scope filters sessions, incidents, 
  assert.ok(shared.recent.every(e=>e.device_id===common.deviceId));assert.ok(shared.activity.every(e=>e.device_id===common.deviceId));
  const prior=await read('projectId=dfesta-japan&date=2000-01-01');assert.equal(prior.devices.find(d=>d.id===a.deviceId).counts.started,0);
  const invalid=await operationsAdmin(new Request('https://api.3dowon.com/api/operations/summary?unassigned=1&contentId=SKZ'),f.env);assert.equal(invalid.status,400);
+});
+
+async function reviewItem(f,d){const i=(await programDetail(f,d)).incidents[0];return {deviceId:d.deviceId,episodeId:i.episode_id,expectedRevision:i.revision};}
+test('bulk acknowledgement preserves notes, stays separate from recovery, and signed undo restores the exact previous state',async t=>{
+ const f=await fixture(t);Object.assign(f.env,{SESSION_KEY:'test-undo-secret',TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});
+ const a=await f.register('signal-tester'),b=await f.register('signal-tester');
+ const ea=f.event(a),eb=f.event(b);await f.send(a,[ea]);await f.send(b,[eb]);
+ await programPost(f,'incident-review',{deviceId:a.deviceId,episodeId:ea.id,acknowledged:false,note:'기존 현장 메모'});
+ const items=await Promise.all([reviewItem(f,a),reviewItem(f,b)]),result=await programPost(f,'incident-reviews',{projectId:'dfesta-japan',items,acknowledged:true});
+ assert.equal(result.status,200);const receipt=await result.json();assert.equal(receipt.updated.length,2);assert.equal(receipt.skipped.length,0);assert.ok(receipt.undoToken);
+ let detail=await programDetail(f,a);assert.equal(detail.device.open_errors,1);assert.equal(detail.device.unacknowledged_errors,0);assert.equal(detail.incidents[0].note,'기존 현장 메모');assert.equal((await f.summary()).alerts.pending,0);
+ const undo=await programPost(f,'incident-review-undo',{projectId:'dfesta-japan',undoToken:receipt.undoToken});assert.equal(undo.status,200);assert.equal((await undo.json()).updated.length,2);
+ detail=await programDetail(f,a);assert.equal(detail.incidents[0].acknowledged_at,null);assert.equal(detail.incidents[0].note,'기존 현장 메모');assert.equal(detail.device.open_errors,1);
+ const repeated=await (await programPost(f,'incident-review-undo',{projectId:'dfesta-japan',undoToken:receipt.undoToken})).json();assert.equal(repeated.updated.length,0);assert.equal(repeated.skipped.length,2);
+});
+
+test('undo never overwrites a later memo or affects a recovered episode and its recurrence',async t=>{
+ const f=await fixture(t);f.env.SESSION_KEY='test-undo-secret';const a=await f.register(),b=await f.register();const at=Date.now()-10000;
+ const ea=f.event(a,{at:new Date(at).toISOString()}),eb=f.event(b,{at:new Date(at).toISOString()});await f.send(a,[ea]);await f.send(b,[eb]);
+ const receipt=await (await programPost(f,'incident-reviews',{projectId:'dfesta-japan',items:await Promise.all([reviewItem(f,a),reviewItem(f,b)]),acknowledged:true})).json();
+ await programPost(f,'incident-review',{deviceId:a.deviceId,episodeId:ea.id,acknowledged:true,note:'다른 화면에서 수정'});
+ await f.send(b,[f.event(b,{at:new Date(at+1000).toISOString(),kind:'recovered'})]);
+ const next=f.event(b,{at:new Date(at+2000).toISOString()});await f.send(b,[next]);
+ const undo=await (await programPost(f,'incident-review-undo',{projectId:'dfesta-japan',undoToken:receipt.undoToken})).json();assert.equal(undo.updated.length,0);assert.equal(undo.skipped.length,2);
+ assert.equal((await programDetail(f,a)).incidents[0].note,'다른 화면에서 수정');assert.ok((await programDetail(f,a)).incidents[0].acknowledged_at);
+ assert.equal((await programDetail(f,b)).incidents[0].episode_id,next.id);assert.equal((await programDetail(f,b)).incidents[0].acknowledged_at,null);
+ const history=await f.summary();assert.equal(history.recent.find(e=>e.id===eb.id).resolved,1);assert.equal(history.recent.find(e=>e.id===next.id).resolved,0);
+});
+
+test('bulk requests report partial changes, reject duplicate selections and validate undo scope and signature',async t=>{
+ const f=await fixture(t);f.env.SESSION_KEY='test-undo-secret';const a=await f.register(),b=await f.register();await f.send(a,[f.event(a)]);await f.send(b,[f.event(b)]);
+ const items=await Promise.all([reviewItem(f,a),reviewItem(f,b)]);
+ await programPost(f,'incident-review',{deviceId:b.deviceId,episodeId:items[1].episodeId,acknowledged:false,note:'새 메모'});
+ const result=await (await programPost(f,'incident-reviews',{projectId:'dfesta-japan',items,acknowledged:true})).json();assert.equal(result.updated.length,1);assert.equal(result.skipped.length,1);assert.equal(result.skipped[0].reason,'changed');
+ for(const body of [{items:[items[0],items[0]],acknowledged:true},{items:Array(51).fill(items[0]),acknowledged:true},{items:[{...items[0],expectedRevision:-1}],acknowledged:true}])assert.equal((await programPost(f,'incident-reviews',{projectId:'dfesta-japan',...body})).status,400);
+ assert.equal((await programPost(f,'incident-review-undo',{projectId:'wrong-project',undoToken:result.undoToken})).status,409);
+ assert.equal((await programPost(f,'incident-review-undo',{projectId:'dfesta-japan',undoToken:result.undoToken+'.tampered'})).status,409);
+ const wrong=await (await programPost(f,'incident-reviews',{projectId:'wrong-project',items:[await reviewItem(f,b)],acknowledged:true})).json();assert.equal(wrong.updated.length,0);
+ const note=await (await programPost(f,'incident-reviews',{projectId:'dfesta-japan',items:[{...await reviewItem(f,b),note:'메모만 저장'}],acknowledged:false})).json();assert.equal(note.updated[0].acknowledged_at,null);assert.equal(note.updated[0].note,'메모만 저장');
+ const previous=(await programDetail(f,a)).incidents[0].acknowledged_at;
+ const cancelled=await (await programPost(f,'incident-reviews',{projectId:'dfesta-japan',items:[await reviewItem(f,a)],acknowledged:false})).json();
+ await programPost(f,'incident-review-undo',{projectId:'dfesta-japan',undoToken:cancelled.undoToken});assert.equal((await programDetail(f,a)).incidents[0].acknowledged_at,previous);
+});
+
+test('review receipts expire and a missing signing key fails before writes',async t=>{
+ const f=await fixture(t),a=await f.register();await f.send(a,[f.event(a)]);const item=await reviewItem(f,a);
+ assert.equal((await programPost(f,'incident-reviews',{projectId:'dfesta-japan',items:[item],acknowledged:true})).status,503);assert.equal((await programDetail(f,a)).incidents[0].acknowledged_at,null);
+ f.env.SESSION_KEY='test-undo-secret';const result=await (await programPost(f,'incident-reviews',{projectId:'dfesta-japan',items:[item],acknowledged:true})).json();
+ const original=Date.now;Date.now=()=>original()+601000;
+ try{assert.equal((await programPost(f,'incident-review-undo',{projectId:'dfesta-japan',undoToken:result.undoToken})).status,409);}finally{Date.now=original;}
+ assert.ok((await programDetail(f,a)).incidents[0].acknowledged_at);
 });

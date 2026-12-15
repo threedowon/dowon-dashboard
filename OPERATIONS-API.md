@@ -112,7 +112,7 @@ v1.4.16은 heartbeat에 선택적 `monitor: {ready, planned, ruleRuns}`를 보�
 - `POST /content-settings`: `projectId, contentId, name`으로 콘텐츠 표시 이름만 변경합니다. 기존 연결 ID와 기록은 유지합니다.
 - `POST /project-archive`: `projectId, archived`로 프로젝트를 보관하거나 다시 엽니다. 보관은 모든 프로그램이 운영 종료된 경우에만 가능하며, 보관된 프로젝트에는 새 프로그램을 등록할 수 없습니다.
 - `POST /devices`: 선택적 `location`으로 설치 위치를 함께 저장합니다. 프로그램의 소속·집계 권한은 기존 규칙을 따릅니다.
-- `GET /summary`: `days=1|7|30`은 `date`를 포함한 조회 기간입니다. 기간별 체험 합계와 시간대별 합계를 반환합니다. `devices[].current_issues`는 조회 날짜와 무관한 현재 미복구 오류이며, `activity`는 최근 오류·복구 20개입니다. 과거 기록과 현재 오류 확인 상태를 구분합니다.
+- `GET /summary`: `days=1|7|14|30`은 `date`를 포함한 조회 기간입니다. 기간별 체험 합계와 시간대별 합계를 반환합니다. `devices[].current_issues`는 조회 날짜와 무관한 현재 미복구 오류이며, `activity`는 최근 오류·복구 20개입니다. `recent`는 선택 기간의 최근 기록 최대 200개이며 오류의 `resolved` 여부를 포함합니다. 과거 기록과 현재 오류 확인 상태를 구분합니다.
 
 이 API들은 기존 관리자 인증과 쓰기 요청 검증을 사용합니다. 프로그램 상세·오류 기록에서 확인 메모를 저장해도 복구로 처리하지 않습니다. Signal Tester는 계속 상태·오류 전용이며 체험은 집계 권한을 가진 Player 또는 지정한 프로그램만 기록합니다.
 
@@ -125,3 +125,14 @@ v1.4.16은 heartbeat에 선택적 `monitor: {ready, planned, ruleRuns}`를 보�
 `devices[].counts`는 조회 날짜·기간에 해당 프로그램이 기록한 체험 합계입니다. 체험 집계 권한이 없거나 프로젝트의 통계 표시가 꺼져 있으면 `null`이며, 집계 대상에 기록이 없으면 0입니다. Signal Tester에는 체험 횟수를 표시하지 않습니다. 내부 연결 수는 heartbeat의 `monitor_ready / monitor_planned`가 있을 때만 표시하며 신호 수신 여부와 구분합니다.
 
 기존 `opsPage=overview` 링크는 기기 현황으로 연결됩니다. 프로젝트·프로그램의 역할/설치 위치 입력은 표시하지 않으며 기존 저장값은 유지합니다.
+
+### 오류 확인과 실행 취소
+
+오류 기록은 기본 최근 14일을 한 줄 목록으로 표시합니다. 현재 미복구 오류는 날짜와 관계없이 표시하며 같은 오류의 반복 기록은 현재 오류 한 건으로 모읍니다. 행을 펼치면 연결 이름·COM 포트·연결 ID와 메모를 확인할 수 있습니다. 확인 여부와 실제 복구는 별개이며, 메모만 저장할 수도 있습니다.
+
+- `POST /api/operations/incident-reviews`: `{projectId, acknowledged, items}`를 받습니다. `items`는 최대 50개의 `{deviceId, episodeId, expectedRevision, note?}`입니다. 현재 오류의 `revision`을 보내며, 메모를 생략하면 기존 메모를 유지합니다.
+- 응답의 `updated`는 실제 변경된 항목, `skipped`는 이미 변경됐거나 상태가 같은 항목입니다. 변경이 있으면 서명된 `undoToken`과 밀리초 단위 만료 시각 `undoExpiresAt`을 반환합니다.
+- `POST /api/operations/incident-review-undo`: `{projectId, undoToken}`으로 10분 이내 작업을 되돌립니다. 그사이 수정되거나 복구·재발한 오류는 건너뛰며 다른 운영자의 수정과 새 오류를 덮어쓰지 않습니다.
+- 화면의 실행 취소는 해당 프로젝트에서 가장 최근 작업에 적용됩니다. 확인된 미복구 오류의 ‘확인 취소’로 개별 확인을 해제할 수도 있습니다.
+
+두 API 모두 기존 관리자 인증과 쓰기 요청 검증이 적용됩니다. 배포 전 `0008_incident_review_revision.sql`을 적용해야 하며 기존 검토 메모는 유지됩니다.
