@@ -67,28 +67,44 @@
     }
   }
 
-  function animate(element, keyframes, duration, delay = 0) {
-    const animation = element.animate(keyframes, {
-      duration, delay, fill: 'both', easing: 'cubic-bezier(.35,0,.15,1)'
-    });
-    animations.push(animation);
-    return animation;
-  }
+  // Both directions use the same poses and timing, measured from the closed cover.
+  const duration = 1590;
+  const cordDuration = 350;
 
-  function openFolder() {
-    if (home.dataset.folio !== 'closed') return;
+  function turnFolder(opening) {
+    const expected = opening ? 'closed' : 'open';
+    if (home.dataset.folio !== expected) return;
+    const finish = opening ? showIndex : () => showCover(!home.hidden);
     if (motion.matches || !cover.animate) {
-      showIndex();
+      finish();
       return;
     }
-    home.dataset.folio = 'turning';
+
+    home.dataset.folio = opening ? 'turning' : 'closing';
+    intro.hidden = false;
+    sheet.inert = true;
     const start = performance.now();
-    function unwind(now) {
-      const progress = Math.min((now - start) / 350, 1);
-      drawCord(progress);
-      if (progress < 1) frame = requestAnimationFrame(unwind);
+
+    function animate(element, keyframes, length, offset) {
+      const animation = element.animate(keyframes, {
+        duration: length,
+        delay: opening ? offset : duration - offset - length,
+        direction: opening ? 'normal' : 'reverse',
+        fill: 'both',
+        easing: 'cubic-bezier(.35,0,.15,1)'
+      });
+      animations.push(animation);
     }
-    frame = requestAnimationFrame(unwind);
+
+    function updateCord(now) {
+      const elapsed = Math.min(now - start, duration);
+      const time = opening ? elapsed : duration - elapsed;
+      drawCord(Math.min(1, Math.max(0, time / cordDuration)));
+      if (elapsed < duration) frame = requestAnimationFrame(updateCord);
+      else finish();
+    }
+    drawCord(opening ? 0 : 1);
+    frame = requestAnimationFrame(updateCord);
     animate(cover, [
       { transform: 'translate(-50%, -50%) rotate(0deg)' },
       { transform: 'translate(-50%, -50%) rotate(90deg)' }
@@ -103,23 +119,25 @@
     animate(cover.querySelector('.folio-upper'), [
       openFlap[0], {transform: 'perspective(1000px) rotateX(-108deg)', opacity: 0}
     ], 480, 1040);
-    const reveal = animate(sheet, [
+    animate(sheet, [
       {opacity: 0, transform: 'scale(.72)'},
       {opacity: 1, transform: 'scale(1)'}
-    ], 570, 1020);
-    reveal.onfinish = showIndex;
+    ], duration - 1020, 1020);
   }
 
-  intro.addEventListener('click', openFolder);
+  intro.addEventListener('click', () => turnFolder(true));
   for (const button of sheet.querySelectorAll('[data-folio-close]')) {
     button.hidden = false;
-    button.addEventListener('click', () => showCover(true));
+    button.addEventListener('click', () => turnFolder(false));
   }
   motion.addEventListener('change', () => {
-    if (motion.matches && home.dataset.folio === 'turning') showIndex();
+    if (!motion.matches) return;
+    if (home.dataset.folio === 'turning') showIndex();
+    if (home.dataset.folio === 'closing') showCover(!home.hidden);
   });
   window.addEventListener('hashchange', () => {
     if (home.hidden && home.dataset.folio === 'turning') showIndex();
+    if (home.hidden && home.dataset.folio === 'closing') showCover();
     if (!home.hidden && home.dataset.folio === 'closed') intro.focus({preventScroll: true});
   });
   showCover();

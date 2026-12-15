@@ -107,8 +107,8 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   color: #484740;
 }
 .folio-prompt span { margin-left: 7px; }
-#homePage[data-folio="turning"] .folio-prompt { opacity: 0; }
-#homePage[data-folio="turning"] .folio-intro { background: transparent; cursor: default; }
+#homePage:is([data-folio="turning"], [data-folio="closing"]) .folio-prompt { opacity: 0; }
+#homePage:is([data-folio="turning"], [data-folio="closing"]) .folio-intro { background: transparent; cursor: default; }
 #homePage[data-folio="closed"] .folio-spread { visibility: hidden; }
 .folio-spread {
   width: min(100%, 1180px);
