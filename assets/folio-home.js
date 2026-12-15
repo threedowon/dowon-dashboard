@@ -4,7 +4,10 @@
   const sheet = document.getElementById('retroMainWindow');
   const heading = document.getElementById('homeTitle');
   const cover = intro.querySelector('.folio-object');
-  const canvas = intro.querySelector('canvas');
+  const camera = cover.parentElement;
+  const stage = sheet.querySelector('.folio-stage');
+  const paper = sheet.querySelector('.folio-sheet');
+  const canvas = cover.querySelector('canvas');
   const context = canvas.getContext('2d');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const tabs = home.querySelector('.folio-tabs');
@@ -48,12 +51,26 @@
     animations = [];
   }
 
+  function fitCoverToPaper() {
+    if (!stage.offsetWidth || !cover.offsetWidth) return;
+    camera.style.setProperty('--cover-scale-x', stage.offsetWidth / cover.offsetHeight);
+    camera.style.setProperty('--cover-scale-y', stage.offsetHeight / cover.offsetWidth);
+  }
+
+  const paperResize = new ResizeObserver(() => {
+    if (home.dataset.folio === 'open') fitCoverToPaper();
+  });
+  paperResize.observe(stage);
+  paperResize.observe(cover);
+
   function showIndex() {
     const shouldFocus = document.activeElement === intro && !home.hidden;
     home.dataset.folio = 'open';
+    stage.append(camera);
     intro.hidden = true;
     sheet.inert = false;
     stopMotion();
+    fitCoverToPaper();
     if (shouldFocus) heading.focus({preventScroll: true});
   }
 
@@ -62,6 +79,7 @@
     home.dataset.folio = 'closed';
     sheet.inert = true;
     intro.hidden = false;
+    intro.prepend(camera);
     drawCord(0);
     if (focus) {
       window.scrollTo(0, 0);
@@ -71,8 +89,7 @@
 
   // Both directions use the same poses and timing, measured from the closed cover.
   const hingeEnd = 2560;
-  const zoomStart = hingeEnd + 170;
-  const duration = zoomStart + 620;
+  const duration = hingeEnd + 790;
   const cordDuration = 500;
 
   function turnFolder(opening) {
@@ -87,6 +104,8 @@
     home.dataset.folio = opening ? 'turning' : 'closing';
     intro.hidden = false;
     sheet.inert = true;
+    stage.append(camera);
+    fitCoverToPaper();
     const start = performance.now();
 
     function animate(element, keyframes, length, offset) {
@@ -117,10 +136,8 @@
     // In portrait coordinates the upper flap extends DOWN from its hinge
     // (+Y), so positive rotateX lifts its free edge toward the viewer (+Z).
     // The lower flap extends up (-Y) and needs the opposite rotation.
-    function hinge(side, wing, degrees, offset) {
+    function hinge(side, degrees, offset) {
       const flap = cover.querySelector('.folio-' + side);
-      // Each lifted flap hands off to its matching clickable inside cover.
-      animate(wing, [{opacity: 0}, {opacity: 1}], zoomStart - hingeEnd, hingeEnd);
       animate(flap, [
         {transform: 'rotateX(0deg)'},
         {transform: 'rotateX(' + degrees + 'deg)'}
@@ -139,35 +156,35 @@
         {filter: 'brightness(.94)'}
       ], 850, offset);
     }
-    const leftWing = sheet.querySelector('.folio-left');
-    const rightWing = sheet.querySelector('.folio-right');
-    hinge('lower', leftWing, -174, 1150);
-    hinge('upper', rightWing, 174, 1710);
+    hinge('lower', -174, 1150);
+    hinge('upper', 174, 1710);
     animate(tabs, [{opacity: 0}, {opacity: 1}], 400, 2060);
 
     // Register the live page to the rotated cover's footprint. Keep it there
     // until BOTH lids have cleared it, then bring the open workspace forward.
     const spread = sheet.getBoundingClientRect();
-    const page = sheet.querySelector('.folio-sheet').getBoundingClientRect();
+    const page = paper.getBoundingClientRect();
     const viewport = intro.getBoundingClientRect();
     const centerX = viewport.left + viewport.width / 2;
     const centerY = viewport.top + viewport.height * .48;
-    const sx = cover.offsetHeight / page.width;
-    const sy = cover.offsetWidth / page.height;
+    const scale = Math.min(cover.offsetHeight / page.width, cover.offsetWidth / page.height);
     const spreadX = spread.left + spread.width / 2;
     const spreadY = spread.top + spread.height / 2;
-    const dx = centerX - spreadX - sx * (page.left + page.width / 2 - spreadX);
-    const dy = centerY - spreadY - sy * (page.top + page.height / 2 - spreadY);
-    const fitted = 'translate(' + dx + 'px,' + dy + 'px) scale(' + sx + ',' + sy + ')';
+    const dx = centerX - spreadX - scale * (page.left + page.width / 2 - spreadX);
+    const dy = centerY - spreadY - scale * (page.top + page.height / 2 - spreadY);
+    const fitted = 'translate(' + dx + 'px,' + dy + 'px) scale(' + scale + ')';
     // Separate opacity from the camera move: the page is already present
     // when the hinge starts. The paper block yields beneath the closed lids.
-    animate(sheet, [{opacity: 0}, {opacity: 1}], 100, 1040);
+    animate(camera, [
+      {transform: 'scale(' + (1 / scale) + ')'},
+      {transform: 'scale(var(--cover-scale-x), var(--cover-scale-y))'}
+    ], 820, 320);
+    animate(paper, [{opacity: 0}, {opacity: 1}], 100, 1040);
     animate(cover.querySelector('.folio-paper-block'), [
       {opacity: 1}, {opacity: 0}
     ], 100, 1040);
-    animate(sheet, [{transform: fitted}, {transform: 'none'}], duration - zoomStart, zoomStart);
-    // Hand off at rest. The paper and both full-width wings then zoom together.
-    animate(intro, [{opacity: 1}, {opacity: 0}], zoomStart - hingeEnd, hingeEnd);
+    // After the hinges stop, a single uniform zoom moves the paper and both flaps.
+    animate(sheet, [{transform: fitted}, {transform: 'none'}], duration - hingeEnd, hingeEnd);
   }
 
   intro.addEventListener('click', () => turnFolder(true));
