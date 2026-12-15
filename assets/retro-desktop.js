@@ -12,12 +12,12 @@
   async function syncComputer(){
     if(syncingComputer)return;
     if(document.documentElement.dataset.readonly==='true'){computerStatus('GitHub sync is unavailable in shared snapshots.');return;}
-    if(['localhost','127.0.0.1'].includes(location.hostname)){computerStatus('Open dashboard.3dowon.com to connect to GitHub.');return;}
+    if(['localhost','127.0.0.1'].includes(location.hostname)){computerStatus('Open dashboard.3dowon.com to sign in to the dashboard.');return;}
     syncingComputer=true;computer.disabled=true;computer.setAttribute('aria-busy','true');
     computerStatus('Checking GitHub connection…');
     try{
       const response=await fetch('https://api.3dowon.com/api/me',{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(10000)});
-      if(response.status===401){computerStatus('Opening GitHub login…');location.href='https://api.3dowon.com/auth/login';return;}
+      if(response.status===401){computerStatus('Opening dashboard login…');location.href='https://api.3dowon.com/auth/login';return;}
       if(!response.ok)throw Error('Could not check GitHub connection. Please try again.');
       const sync=$('cloudSave');
       if(typeof sync?.onclick!=='function')throw Error('GitHub sync is not ready. Please reload and try again.');
