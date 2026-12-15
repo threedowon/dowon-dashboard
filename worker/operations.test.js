@@ -392,3 +392,24 @@ test('connection context is bounded, rejects ports and invalid shapes, and legac
  await deliverOperationAlerts(f.env,{transport:async(_url,options)=>{message=JSON.parse(options.body).text;return Response.json({ok:true});}});
  assert.match(message,/대상 ID: legacy-fsr/);assert.doesNotMatch(message,/COM 포트:/);
 });
+
+test('device totals stay separate and common scope filters sessions, incidents, activity and pending alerts',async t=>{
+ const f=await fixture(t),a=await f.register(),b=await f.register(),sensor=await f.register('signal-tester');
+ const response=await operationsAdmin(new Request('https://api.3dowon.com/api/operations/devices',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({projectId:'dfesta-japan',contentId:null,source:'player',label:'Shared Player'})}),f.env);
+ assert.equal(response.status,201);const common=await response.json();
+ for(const [device,count] of [[a,2],[b,1],[common,3]]){
+  for(let i=0;i<count;i++){const sessionId=crypto.randomUUID();const fields={contentId:device.contentId,sessionId};assert.equal((await f.send(device,[f.event(device,{...fields,kind:'experience.start'}),f.event(device,{...fields,kind:'experience.complete'})])).status,200);}
+ }
+ Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});
+ await f.send(a,[f.event(a)]);await f.send(common,[f.event(common,{contentId:null})]);
+ const all=await f.summary(),byId=new Map(all.devices.map(d=>[d.id,d]));
+ assert.equal(all.counts.started,6);assert.equal(all.contents.find(c=>c.id==='SKZ').counts.started,3);
+ assert.equal(byId.get(a.deviceId).counts.started,2);assert.equal(byId.get(b.deviceId).counts.started,1);assert.equal(byId.get(sensor.deviceId).counts,null);
+ const read=async query=>(await operationsAdmin(new Request('https://api.3dowon.com/api/operations/summary?'+query),f.env)).json();
+ const shared=await read('projectId=dfesta-japan&unassigned=1');
+ assert.equal(shared.counts.started,3);assert.equal(shared.counts.completed,3);assert.equal(shared.devices.length,1);assert.equal(shared.devices[0].id,common.deviceId);
+ assert.equal(shared.incidents.errors,1);assert.equal(shared.alerts.pending,1);assert.equal(shared.hours.reduce((n,h)=>n+h.count,0),3);
+ assert.ok(shared.recent.every(e=>e.device_id===common.deviceId));assert.ok(shared.activity.every(e=>e.device_id===common.deviceId));
+ const prior=await read('projectId=dfesta-japan&date=2000-01-01');assert.equal(prior.devices.find(d=>d.id===a.deviceId).counts.started,0);
+ const invalid=await operationsAdmin(new Request('https://api.3dowon.com/api/operations/summary?unassigned=1&contentId=SKZ'),f.env);assert.equal(invalid.status,400);
+});

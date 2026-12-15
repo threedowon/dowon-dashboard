@@ -105,7 +105,7 @@ v1.4.16은 heartbeat에 선택적 `monitor: {ready, planned, ruleRuns}`를 보�
 
 ## 프로젝트 현황 화면과 관리 API
 
-프로젝트 목록 → 운영 요약 / 기기·프로그램 / 체험 통계 / 오류 기록 / 프로젝트 설정으로 이동합니다. 상세·등록·새 프로젝트 만들기는 독립 경로이며 뒤로 가기와 직접 링크를 지원합니다.
+프로젝트 목록 → 기기 현황 / 체험 통계 / 오류 기록 / 설정으로 이동합니다. 상세·등록·새 프로젝트 만들기는 독립 경로이며 뒤로 가기와 직접 링크를 지원합니다.
 
 - `POST /projects`: 기존 `name, trackExperiences` 외에 `location, start_date, end_date, timezone, description, firstContent`를 선택적으로 받습니다. 첫 콘텐츠는 프로젝트와 같은 트랜잭션에서 생성합니다.
 - `POST /project-settings`: `projectId, trackExperiences` 및 위 메타데이터를 저장합니다. 생략한 메타데이터는 유지합니다. 통계 시간대는 현재 `Asia/Tokyo`, `Asia/Seoul`(UTC+09)을 지원합니다. 운영 일정의 시간대와는 별도입니다.
@@ -117,3 +117,11 @@ v1.4.16은 heartbeat에 선택적 `monitor: {ready, planned, ruleRuns}`를 보�
 이 API들은 기존 관리자 인증과 쓰기 요청 검증을 사용합니다. 프로그램 상세·오류 기록에서 확인 메모를 저장해도 복구로 처리하지 않습니다. Signal Tester는 계속 상태·오류 전용이며 체험은 집계 권한을 가진 Player 또는 지정한 프로그램만 기록합니다.
 
 배포 시 `0005_operation_watch.sql` 이후 `0006_project_workspace.sql`을 적용합니다. 기존 프로그램 키와 체험·오류 기록은 변경하지 않습니다.
+
+### 기기 현황 집계와 공용 프로그램
+
+`GET /api/operations/summary?projectId=…&unassigned=1`은 콘텐츠에 배정하지 않은 공용 프로그램만 조회합니다. `contentId`와 함께 사용할 수 없습니다. 체험·시간대·로그·현재 오류·전송 대기 건수에 같은 범위를 적용합니다. 프로젝트/콘텐츠 목록의 요약은 전체 범위를 유지합니다.
+
+`devices[].counts`는 조회 날짜·기간에 해당 프로그램이 기록한 체험 합계입니다. 체험 집계 권한이 없거나 프로젝트의 통계 표시가 꺼져 있으면 `null`이며, 집계 대상에 기록이 없으면 0입니다. Signal Tester에는 체험 횟수를 표시하지 않습니다. 내부 연결 수는 heartbeat의 `monitor_ready / monitor_planned`가 있을 때만 표시하며 신호 수신 여부와 구분합니다.
+
+기존 `opsPage=overview` 링크는 기기 현황으로 연결됩니다. 프로젝트·프로그램의 역할/설치 위치 입력은 표시하지 않으며 기존 저장값은 유지합니다.
