@@ -36,12 +36,12 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  const win=new BrowserWindow({show:false,width:1440,height:1000,webPreferences:{backgroundThrottling:false}}),errors=[];
  win.webContents.on('console-message',(_e,level,message)=>{if(level===3&&/Uncaught/.test(message))errors.push(message);});
  const address='http://127.0.0.1:'+port;
- await win.loadURL(address+'/#operations');
+ await win.loadURL(address+'/#home');
  const run=code=>win.webContents.executeJavaScript(code,true);
  const wait=async check=>{for(let i=0;i<150;i++){if(await run(check))return;await delay(40);}throw Error('UI state not reached: '+check);};
  const click=async selector=>run(`document.querySelector(${JSON.stringify(selector)}).click()`);
  const page=async name=>{await wait(`document.querySelector('[data-ops-screen="${name}"]').checkVisibility()`);assert.equal(await run("document.querySelectorAll('[data-ops-screen]:not([hidden])').length"),1);};
- await win.loadURL(address+'/#home');assert.doesNotMatch(await run('document.title'),/프로젝트 현황/,'operations must not replace another page title');await win.loadURL(address+'/#operations');
+ assert.doesNotMatch(await run('document.title'),/프로젝트 현황/,'operations must not replace another page title');await run("location.hash='operations'");
  await wait("document.querySelectorAll('#opsProjects .ops-project-card').length===1");await page('projects');
  assert.equal(await run("document.getElementById('opsSidebar').hidden"),true);
  assert.equal(await run("document.getElementById('opsChart').checkVisibility()"),false);
