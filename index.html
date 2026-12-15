@@ -150,7 +150,7 @@ html[data-active-page="home"] .side{display:none}
 <script src="assets/hardware-sheet.js?v=20261202-purchases-default-v3" defer></script>
 <link rel="stylesheet" href="assets/poster-theme.css?v=20261122-black">
 <link rel="stylesheet" href="assets/retro-home.css?v=20261124-taskbar-nine">
-<script src="assets/retro-desktop.js?v=20261122-github-computer-v1" defer></script>
+<script src="assets/retro-desktop.js?v=20261215-folio" defer></script>
 <link rel="stylesheet" href="assets/retro-pages.css?v=20261122-pdf-previews-v1">
 <link rel="stylesheet" href="assets/retro-milestones.css?v=20261122-map-tools-v2">
 <link rel="stylesheet" href="assets/retro-wirenest.css?v=20261122-v1">
@@ -158,6 +158,8 @@ html[data-active-page="home"] .side{display:none}
 <link rel="stylesheet" href="assets/arduino-sketchbook.css?v=20261125-sketch-explorer-v1">
 <link rel="stylesheet" href="assets/operations.css">
 <link rel="stylesheet" href="assets/archive.css?v=20261126-large">
+<link rel="stylesheet" href="assets/folio-home.css">
+<script src="assets/folio-home.js" defer></script>
 </head>
 <body>
 <div class="app"><aside class="side"><div class="workspace-brand"><div class="brand"><a href="#home" aria-label="Workspace home">Workspace</a></div><p class="small editable workspace-save-status" hidden id="cloudStatus" role="status" aria-live="polite">GitHub 연결을 확인하고 있어요.</p></div>
@@ -177,12 +179,23 @@ html[data-active-page="home"] .side{display:none}
 <p class="small side-note">Plans, ideas, and tools.<br>One place for my work.</p></aside>
 <main class="main"><div class="snapshot">Read-only shared snapshot. Data reflects the time of export.</div>
 <section lang="en" id="homePage" data-screen="home" aria-labelledby="homeTitle">
-<div class="retro-window" id="retroMainWindow">
-<header class="retro-titlebar"><img src="assets/dashboard-objects/retro-v1/milestones.png" alt="" decoding="async"><h1 id="homeTitle" tabindex="-1">Workspace</h1><div class="retro-controls">
-<button type="button" class="retro-control" data-retro-action="minimize" aria-label="Minimize Workspace">_</button>
-<button type="button" class="retro-control" data-retro-action="maximize" aria-label="Maximize Workspace" aria-pressed="false">□</button>
-<button type="button" class="retro-control" data-retro-action="minimize" aria-label="Close Workspace window">×</button></div></header>
-<div class="retro-menubar" aria-label="Workspace tools"><button class="retro-tool" type="button" data-retro-action="menu">File</button><button class="retro-tool" type="button" data-retro-action="maximize" aria-pressed="false">View</button><button class="retro-tool" type="button" data-retro-action="menu">Tools</button><button class="retro-tool" type="button" data-retro-action="help">Help</button></div>
+<button class="folio-intro" id="folioIntro" type="button" aria-label="Open Workspace" aria-controls="retroMainWindow" hidden>
+  <span class="folio-object" aria-hidden="true">
+    <span class="folio-flap folio-upper">
+      <span class="folio-imprint">Dowon<br>Workspace</span>
+      <span class="folio-eyelet"></span>
+    </span>
+    <span class="folio-flap folio-lower">
+      <span class="folio-eyelet"></span><span class="folio-wordmark">Workspace</span>
+    </span>
+    <canvas class="folio-string" width="320" height="240"></canvas>
+  </span>
+  <span class="folio-prompt">Click anywhere to open <span aria-hidden="true">↗</span></span>
+</button>
+<div id="retroMainWindow" class="folio-spread">
+<nav class="folio-tabs" aria-label="Workspace folders"></nav>
+<article class="folio-sheet">
+<header class="folio-heading"><h1 id="homeTitle" tabindex="-1">Workspace</h1><button class="folio-command" id="folioClose" type="button" hidden>Close folder</button></header>
 <div class="catalog-grid"><a class="catalog-card object-card" href="#milestones" aria-labelledby="milestoneCardTitle"><div class="catalog-symbol object-0" aria-hidden="true"><img src="assets/dashboard-objects/retro-v1/milestones.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">01</span><div class="catalog-card-head"><div><h2 id="milestoneCardTitle">Milestones</h2><span class="catalog-en">Milestones</span></div></div><div class="catalog-details"><p>Plan project goals and schedules.</p><div class="catalog-status"><span id="homeMilestoneSummary">Explore projects</span></div></div></a>
 <a class="catalog-card object-card" href="#pdf" aria-labelledby="pdfCardTitle"><div class="catalog-symbol object-1" aria-hidden="true"><img src="assets/dashboard-objects/retro-v1/library.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">02</span><div class="catalog-card-head"><div><h2 id="pdfCardTitle">PDF Library</h2><span class="catalog-en">Document library</span></div></div><div class="catalog-details"><p>Keep documents to read and revisit.</p><div class="catalog-status">Upload documents · Browse by tag</div></div></a>
 <a class="catalog-card object-card" href="#ideas" aria-labelledby="ideasCardTitle"><div class="catalog-symbol object-2" aria-hidden="true"><img src="assets/dashboard-objects/retro-v1/ideas.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">03</span><div class="catalog-card-head"><div><h2 id="ideasCardTitle">Reference</h2><span class="catalog-en">Reference</span></div></div><div class="catalog-details"><p>Collect images, references, and ideas.</p><div class="catalog-status">Images · Links · Project boards</div></div></a>
@@ -192,13 +205,17 @@ html[data-active-page="home"] .side{display:none}
 <a class="catalog-card object-card" href="#hardware" aria-labelledby="hardwareCardTitle"><div class="catalog-symbol object-hardware" aria-hidden="true"><img src="assets/dashboard-objects/retro-v1/hardware.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">06</span><div class="catalog-card-head"><div><h2 id="hardwareCardTitle">Hardware Sheet</h2><span class="catalog-en">Team purchase sheet</span></div></div><div class="catalog-details"><p>Organize hardware requests and purchase quantities.</p></div></a>
 <a class="catalog-card object-card" href="http://127.0.0.1:6699/" target="_blank" rel="noopener noreferrer" title="Open the running web tester on this PC" aria-labelledby="signalTesterCardTitle"><div class="catalog-symbol" aria-hidden="true"><img src="assets/dashboard-objects/retro-v1/signaltester.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">07</span><div class="catalog-card-head"><div><h2 id="signalTesterCardTitle">Signal Tester</h2><span class="catalog-en">Sensors &amp; signals</span></div></div><div class="catalog-details"><p>Live sensor readings · Charts · Communication logs</p></div></a>
 <a class="catalog-card object-card" href="#arduino" aria-labelledby="arduinoCardTitle"><div class="catalog-symbol" aria-hidden="true"><img src="assets/dashboard-objects/retro-v1/arduino.svg" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">08</span><div class="catalog-card-head"><div><h2 id="arduinoCardTitle">Arduino Sketchbook</h2><span class="catalog-en">Reusable sketches &amp; sensor code</span></div></div><div class="catalog-details"><p>Browse Arduino code, wiring guides and project settings.</p></div></a>
-<div class="retro-welcome"><span aria-hidden="true">⚙</span><p>A place for things<br>in progress.</p></div></div>
-<footer class="retro-status"><span id="retroHomeStatus" role="status">9 tools ready</span></footer></div>
-<aside class="retro-desktop-side" aria-label="Desktop accessories">
-<button type="button" id="retroComputer" class="retro-desktop-icon" data-retro-action="restore"><img src="assets/dashboard-objects/retro-v1/computer.png" alt="" decoding="async"><span>My Computer</span></button>
-<section class="retro-window retro-note" id="retroNote" aria-labelledby="retroNoteTitle"><header class="retro-titlebar"><h2 id="retroNoteTitle">Quick Note</h2><button type="button" class="retro-control" data-retro-action="close-note" aria-label="Close Quick Note">×</button></header><textarea id="retroNoteText" aria-label="Quick Note — saved on this device" spellcheck="false" maxlength="4000">Make something today.</textarea></section>
-<figure class="retro-desktop-icon"><img src="assets/dashboard-objects/retro-v1/recycle.png" alt="" decoding="async"><figcaption>Recycle Bin</figcaption></figure>
-</aside></section>
+</div>
+<footer class="folio-footer">
+  <span id="retroHomeStatus" role="status">9 tools</span>
+  <button type="button" class="folio-command" data-retro-action="note">Quick note</button>
+  <button type="button" class="folio-command" id="retroComputer" data-sync-on-click>GitHub sync</button>
+</footer>
+<section id="retroNote" aria-labelledby="retroNoteTitle" hidden>
+  <header><h2 id="retroNoteTitle">Quick note</h2><button type="button" class="folio-command" data-retro-action="close-note">Close note</button></header>
+  <textarea id="retroNoteText" aria-label="Quick note, saved on this device" maxlength="4000" spellcheck="false">Make something today.</textarea>
+</section>
+</article></div></section>
 <section id="hardwarePage" data-screen="hardware" aria-labelledby="hardwareTitle" hidden>
 <div class="page-top"><span class="eyebrow">HARDWARE / PURCHASES</span><a class="back-link" href="#home">← 대시보드 홈</a></div>
 <div class="placeholder-heading"><div><h1 id="hardwareTitle" tabindex="-1">Hardware Sheet</h1><p class="page-intro">이름을 추가하고 필요한 수량을 입력하세요. 팀원들과 같은 신청표를 사용합니다.</p></div><a class="btn primary" href="hardware/" target="_blank" rel="noopener noreferrer">Open in new tab ↗</a></div>

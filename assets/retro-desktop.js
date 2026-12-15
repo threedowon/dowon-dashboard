@@ -27,10 +27,11 @@
     }catch(error){computerStatus(error.name==='TimeoutError'?'GitHub connection timed out. Please try again.':error instanceof TypeError?'Could not reach GitHub sync. Check your connection and try again.':error.message);}
     finally{syncingComputer=false;computer.disabled=false;computer.setAttribute('aria-busy','false');}
   }
-  computer.title='Double-click to sync with GitHub or sign in';
+  const directSync=computer.hasAttribute?.('data-sync-on-click');
+  computer.title=directSync?'Sync with GitHub or sign in':'Double-click to sync with GitHub or sign in';
   computer.addEventListener('dblclick',syncComputer);
   // Native button keyboard activation produces a click with detail 0.
-  computer.addEventListener('click',event=>{if(event.detail===0)syncComputer();});
+  computer.addEventListener('click',event=>{if(directSync||event.detail===0)syncComputer();});
   start.addEventListener('click', toggleMenu);
   document.addEventListener('click', e => { if (!menu.contains(e.target) && !start.contains(e.target) && !e.target.closest('[data-retro-action="menu"]')) closeMenu(); });
   document.addEventListener('keydown', e => { if(e.key === 'Escape' && !menu.hidden) { closeMenu(); start.focus(); } });

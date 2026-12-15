@@ -1,0 +1,125 @@
+(() => {
+  const home = document.getElementById('homePage');
+  const intro = document.getElementById('folioIntro');
+  const sheet = document.getElementById('retroMainWindow');
+  const close = document.getElementById('folioClose');
+  const heading = document.getElementById('homeTitle');
+  const cover = intro.querySelector('.folio-object');
+  const canvas = intro.querySelector('canvas');
+  const context = canvas.getContext('2d');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const tabs = home.querySelector('.folio-tabs');
+
+  for (const card of sheet.querySelectorAll('.catalog-card')) {
+    const link = document.createElement('a');
+    link.href = card.getAttribute('href');
+    link.target = card.target;
+    link.rel = card.rel;
+    link.textContent = card.querySelector('h2').textContent;
+    tabs.append(link);
+  }
+
+  // The slack end follows the lower eyelet until it unwinds, then trails the turn.
+  function drawCord(progress) {
+    if (!context) return;
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.strokeStyle = '#232220';
+    context.lineWidth = 2.8;
+    context.lineCap = 'round';
+    context.shadowColor = '#0006';
+    context.shadowBlur = 1.5;
+    context.shadowOffsetY = 2;
+    context.beginPath();
+    context.moveTo(147, 96);
+    context.bezierCurveTo(151, 117, 163, 121, 172, 143 - 35 * progress);
+    context.bezierCurveTo(180 + 28 * progress, 172 - 80 * progress,
+      144 + 65 * progress, 175 - 58 * progress, 147 + 80 * progress, 144 - 30 * progress);
+    context.bezierCurveTo(150 + 96 * progress, 124 - 11 * progress,
+      167 + 91 * progress, 111 + 18 * progress, 169 + 94 * progress, 94 + 52 * progress);
+    context.stroke();
+  }
+
+  let frame;
+  let animations = [];
+  function stopMotion() {
+    cancelAnimationFrame(frame);
+    for (const animation of animations) animation.cancel();
+    animations = [];
+  }
+
+  function showIndex() {
+    const shouldFocus = document.activeElement === intro && !home.hidden;
+    home.dataset.folio = 'open';
+    intro.hidden = true;
+    sheet.inert = false;
+    stopMotion();
+    if (shouldFocus) heading.focus({preventScroll: true});
+  }
+
+  function showCover(focus = false) {
+    stopMotion();
+    home.dataset.folio = 'closed';
+    sheet.inert = true;
+    intro.hidden = false;
+    drawCord(0);
+    if (focus) {
+      window.scrollTo(0, 0);
+      intro.focus({preventScroll: true});
+    }
+  }
+
+  function animate(element, keyframes, duration, delay = 0) {
+    const animation = element.animate(keyframes, {
+      duration, delay, fill: 'both', easing: 'cubic-bezier(.35,0,.15,1)'
+    });
+    animations.push(animation);
+    return animation;
+  }
+
+  function openFolder() {
+    if (home.dataset.folio !== 'closed') return;
+    if (motion.matches || !cover.animate) {
+      showIndex();
+      return;
+    }
+    home.dataset.folio = 'turning';
+    const start = performance.now();
+    function unwind(now) {
+      const progress = Math.min((now - start) / 350, 1);
+      drawCord(progress);
+      if (progress < 1) frame = requestAnimationFrame(unwind);
+    }
+    frame = requestAnimationFrame(unwind);
+    animate(cover, [
+      { transform: 'translate(-50%, -50%) rotate(0deg)' },
+      { transform: 'translate(-50%, -50%) rotate(90deg)' }
+    ], 690, 225);
+    animate(canvas, [{opacity: 1}, {opacity: 0}], 230, 900);
+    // Once turned clockwise, the lower short flap sits on the left.
+    const openFlap = [
+      { transform: 'perspective(1000px) rotateX(0deg)', opacity: 1 },
+      { transform: 'perspective(1000px) rotateX(108deg)', opacity: 0 }
+    ];
+    animate(cover.querySelector('.folio-lower'), openFlap, 440, 970);
+    animate(cover.querySelector('.folio-upper'), [
+      openFlap[0], {transform: 'perspective(1000px) rotateX(-108deg)', opacity: 0}
+    ], 480, 1040);
+    const reveal = animate(sheet, [
+      {opacity: 0, transform: 'scale(.72)'},
+      {opacity: 1, transform: 'scale(1)'}
+    ], 570, 1020);
+    reveal.onfinish = showIndex;
+  }
+
+  intro.addEventListener('click', openFolder);
+  close.hidden = false;
+  close.addEventListener('click', () => showCover(true));
+  motion.addEventListener('change', () => {
+    if (motion.matches && home.dataset.folio === 'turning') showIndex();
+  });
+  window.addEventListener('hashchange', () => {
+    if (home.hidden && home.dataset.folio === 'turning') showIndex();
+    if (!home.hidden && home.dataset.folio === 'closed') intro.focus({preventScroll: true});
+  });
+  showCover();
+})();
