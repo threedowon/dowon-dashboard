@@ -12,7 +12,7 @@
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const tabs = home.querySelector('.folio-tabs');
 
-  for (const card of sheet.querySelectorAll('.catalog-card')) {
+  for (const card of sheet.querySelectorAll('[data-folio-tab]')) {
     const link = document.createElement('a');
     link.href = card.getAttribute('href');
     link.target = card.target;

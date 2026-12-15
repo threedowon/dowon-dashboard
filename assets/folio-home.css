@@ -2,7 +2,8 @@
 html[data-active-page="home"] {
   --paper: #e8e4e0;
   --tabletop: radial-gradient(ellipse at 18% 8%, #f7f4f0 0%, #e9e5e2 52%, #d6d1cd 100%);
-  --bookcloth: url('folio-board.png') 0 0 / 184px 124px repeat;
+  --bookcloth: url('folio-board.png') 0 0 / 124px 84px repeat;
+  --paper-grain: url('flashcard-grain.svg') 0 0 / 260px 260px repeat;
   --ink: #21211f;
   --accent: #222;
   background: var(--paper);
@@ -80,7 +81,9 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
 .folio-outside { transform: translateZ(1px); }
 .folio-lining {
   transform: rotateX(180deg) translateZ(1px);
-  background: linear-gradient(115deg, #ded9d657, #c2bab51c 60%, #3b342f21), var(--bookcloth), #a39d99;
+  background: linear-gradient(var(--fold-light), #49433e88, #dbd5cb65 2px, #706a6455 4px, transparent 8px),
+    linear-gradient(115deg, #ded9d633, #c2bab514 60%, #3b342f26), var(--bookcloth), #a39d99;
+  box-shadow: inset 1px 1px 1px #eee8df8c, inset -1px -2px 2px #413b357a, 2px 4px 3px #3d373343;
 }
 /* Cut edge of the board, connecting the front and back at the free end. */
 .folio-flap::after {
@@ -113,8 +116,8 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
 }
 .folio-shadow-upper { top: 0; height: 67%; transform-origin: center top; }
 .folio-shadow-lower { bottom: 0; height: 33%; transform-origin: center bottom; }
-.folio-upper { inset-block-start: 0; height: 67%; transform-origin: center top; }
-.folio-lower { inset-block-end: 0; height: 33%; transform-origin: center bottom; }
+.folio-upper { --fold-light: to top; inset-block-start: 0; height: 67%; transform-origin: center top; }
+.folio-lower { --fold-light: to bottom; inset-block-end: 0; height: 33%; transform-origin: center bottom; }
 .folio-imprint, .folio-wordmark {
   position: absolute;
   left: 5%;
@@ -167,7 +170,7 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   position: relative;
   border-radius: 6px;
   --tab-height: clamp(34px, 4.8svh, 54px);
-  --lining-top: calc(2 * var(--tab-height) - 2px);
+  --lining-top: var(--tab-height);
   padding-bottom: 12px;
   isolation: isolate;
 }
@@ -210,31 +213,40 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
 .folio-right { left: 100%; width: 67%; }
 #homePage .folio-wing:focus-visible { outline: 2px solid #222; outline-offset: -2px; }
 .folio-tabs {
-  position: relative;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding: 0 2%;
-  row-gap: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-inline: 3.3%;
 }
 .folio-tabs a {
+  position: relative;
+  isolation: isolate;
   display: grid;
   place-items: center;
   min-height: var(--tab-height);
-  padding: 6px;
+  padding: 5px 3px;
+  color: #302c29;
+  font: 500 clamp(12px, 1.35vw, 19px)/1.15 "Pretendard Variable", sans-serif;
   text-align: center;
-  color: #242421;
-  font: 500 clamp(12px, 1.55vw, 20px)/1.2 "Pretendard Variable", sans-serif;
   text-decoration: none;
-  border-radius: 15px 15px 0 0;
-  background: linear-gradient(160deg, #faf7f2, #e9e4de 72%, #cfc9c1);
-  box-shadow: inset 0 1px 1px white, -2px -1px 4px #27251d24;
 }
-.folio-tabs a:hover, .folio-tabs a:focus-visible { background: #343431; color: white; }
+.folio-tabs a::before {
+  content: "";
+  position: absolute;
+  inset: 0 -1px -2px;
+  z-index: -1;
+  transform: perspective(110px) rotateX(20deg);
+  transform-origin: center bottom;
+  border: 1px solid #c7c1b8;
+  border-radius: 12px 12px 1px 1px;
+  background: linear-gradient(155deg, #faf7f2e9, #e7e1daec), var(--paper-grain), #e7e0d9;
+  box-shadow: inset 1px 1px 1px #fffc, 1px 2px 4px #40383229;
+}
+.folio-tabs a:hover, .folio-tabs a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
 .folio-sheet {
   position: relative;
   padding: clamp(20px, 4.3svh, 54px) clamp(20px, 4.7vw, 80px);
   border-radius: 3px;
-  background: linear-gradient(115deg, #fbf8f4fa, #f1ece7f6 68%, #e9e4dff7), var(--bookcloth), #f7f3ef;
+  background: linear-gradient(120deg, #fcf9f5ef, #f3efeaeb 72%, #ece7e1ea), var(--paper-grain), #f4f0ec;
   box-shadow: inset 0 1px #fffc, 0 1px 1px #7c746c, 1px 3px #f4efe9, 1px 4px #aba49b,
     2px 6px #ebe6df, 2px 7px #969087, 3px 9px #e4dfd7, 3px 10px #736c64, 3px 13px 6px #39302b63;
 }
@@ -254,7 +266,7 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   justify-content: space-between;
   gap: 10px;
 }
-.folio-heading { padding-bottom: 20px; border-bottom: 1px solid #98958f; }
+.folio-heading { padding-bottom: clamp(16px, 3svh, 36px); }
 #homePage .folio-heading h1 {
   margin: 0;
   font: 350 clamp(38px, min(7.6vw, 9svh), 108px)/1 "Pretendard Variable", sans-serif;
@@ -271,74 +283,46 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
 .folio-command:hover { background: #e9e8e4; }
 #homePage .catalog-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding: 12px 0;
-  gap: 0 24px;
-  background: transparent;
-  border: none;
-}
-#homePage .catalog-card:nth-child(n) {
-  position: relative;
-  align-items: start;
-  justify-content: center;
-  gap: 8px;
-  padding: 17px 22px 17px 0;
-  border-bottom: 1px solid #cfcdc7;
-  text-align: left;
-}
-#homePage .catalog-symbol, #homePage .catalog-en { display: none; }
-#homePage .catalog-card::after {
-  content: "↗";
-  display: block;
-  position: absolute;
-  inset: 18px 0 auto auto;
-  color: #797771;
-  background: none;
-}
-#homePage .catalog-card-head { text-align: left; }
-#homePage .catalog-card h2 {
-  display: block;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
   padding: 0;
   background: transparent;
-  color: #242421;
-  font: 500 clamp(16px, 1.5vw, 22px)/1.2 "Pretendard Variable", sans-serif;
+  border: 0;
 }
-#homePage .catalog-card .catalog-details {
-  position: static;
-  width: auto;
-  height: auto;
-  clip-path: none;
-  white-space: normal;
-  color: #57554f;
-  line-height: 1.45;
-  font-size: 13px;
+#homePage .catalog-card:nth-child(n) {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: clamp(44px, 5.6svh, 66px);
+  padding: 6px 3px;
+  border-bottom: 1px solid #b9b3aa9c;
+  text-align: left;
 }
-#homePage .catalog-details p { margin: 0; min-height: 0; }
-#homePage .catalog-status { display: none; }
-#homePage .catalog-card:hover h2 { text-decoration: underline; text-underline-offset: 4px; }
+#homePage .catalog-card:last-child { border-bottom-color: transparent; }
+#homePage .catalog-card h2 {
+  display: block;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: #302d29;
+  font: 420 clamp(19px, min(2.45vw, 3svh), 34px)/1.2 "Pretendard Variable", Arial, sans-serif;
+  letter-spacing: -.035em;
+}
+#homePage .catalog-symbol, #homePage .catalog-en, #homePage .catalog-details { display: none; }
+#homePage .catalog-card:hover h2, #homePage .catalog-card:focus-visible h2 {
+  color: #191714;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .folio-footer { justify-content: flex-end; flex-wrap: wrap; padding-top: 10px; }
 #retroHomeStatus { margin-right: auto; font-size: 12px; }
 #retroNote { margin-top: 16px; }
 #retroNote h2 { font-size: 16px; font-weight: 500; }
 #retroNote textarea { margin-top: 6px; background: white; color: #272723; border: 1px solid #aaa; }
-@media (min-width: 651px) {
-  #homePage .catalog-grid { grid-template-columns: 1fr; gap: 0; }
-  #homePage .catalog-card:nth-child(n) {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    padding: 8px 26px 8px 0;
-    min-height: clamp(36px, 5.6svh, 66px);
-    align-items: center;
-  }
-  #homePage .catalog-card::after { top: 50%; transform: translateY(-50%); }
-  #homePage .catalog-card h2 { font-size: clamp(18px, min(2.3vw, 2.8svh), 32px); }
-  #homePage .catalog-card .catalog-details { font-size: clamp(13px, min(1.5vw, 1.8svh), 19px); }
-}
 @media (max-width: 650px) {
   #homePage:not([hidden]) { padding: 24px clamp(20px, 6vw, 28px); }
-  .folio-sheet { padding: 17px 13px; }
-  .folio-spread { --tab-height: 34px; --lining-top: 100px; }
-  .folio-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  #homePage .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
-  #homePage .catalog-card:nth-child(n) { padding-block: 12px; }
+  .folio-sheet { padding: 24px 16px 18px; }
+  .folio-spread { --tab-height: 44px; }
+  .folio-tabs { margin-inline: 1%; }
 }
