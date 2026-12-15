@@ -5,34 +5,36 @@
  const today=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
  const time=value=>value?new Date(value).toLocaleString('ko-KR',{timeZone:'Asia/Tokyo',hour12:false}):'아직 수신 없음';
  const clock=value=>new Date(value).toLocaleTimeString('ko-KR',{timeZone:'Asia/Tokyo',hour12:false});
- const names={projects:'프로젝트 목록',overview:'개요',stats:'체험 통계',programs:'프로그램',logs:'기록',settings:'설정','new-project':'프로젝트 추가',register:'프로그램 등록'};
- const descriptions={projects:'운영 상태를 확인할 프로젝트를 선택하세요.',overview:'현재 상태를 확인하고 필요한 페이지로 이동하세요.',stats:'선택한 날짜의 체험 횟수와 완료 결과를 확인하세요.',programs:'연결된 프로그램의 상태를 확인하고 새 프로그램을 등록하세요.',logs:'프로그램이 보낸 오류·복구·체험 기록을 확인하세요.',settings:'이 프로젝트의 통계 표시와 콘텐츠, 알림을 관리하세요.','new-project':'프로젝트를 만든 뒤 필요한 프로그램을 연결하세요.',register:'연결할 프로그램과 설치 위치를 입력하세요.'};
+ const names={projects:'프로젝트 목록',overview:'개요',stats:'체험 통계',programs:'프로그램',logs:'기록',settings:'설정','new-project':'프로젝트 추가',register:'프로그램 등록',program:'프로그램 상세'};
+ const descriptions={projects:'운영 상태를 확인할 프로젝트를 선택하세요.',overview:'현재 상태를 확인하고 필요한 페이지로 이동하세요.',stats:'선택한 날짜의 체험 횟수와 완료 결과를 확인하세요.',programs:'연결된 프로그램의 상태를 확인하고 새 프로그램을 등록하세요.',logs:'프로그램이 보낸 오류·복구·체험 기록을 확인하세요.',settings:'이 프로젝트의 통계 표시와 콘텐츠, 알림을 관리하세요.','new-project':'프로젝트를 만든 뒤 필요한 프로그램을 연결하세요.',program:'상태와 오류를 확인하고 프로그램 정보를 관리하세요.',register:'연결할 프로그램과 설치 위치를 입력하세요.'};
  const kindNames={error:'오류',recovered:'복구','experience.start':'체험 시작','experience.complete':'정상 완료','experience.abandoned':'중도 종료','experience.interrupted':'종료 확인 불가'};
  const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
- const registrationResults=new Map();
+ const registrationResults=new Map(),reviewDrafts=new Map();
+ const stateNames={unconnected:'연결 전',running:'실행 중',stopped:'정상 종료',disconnected:'연결 끊김',maintenance:'점검 중',archived:'운영 종료'};
+ let detailDraft='',editDirty=false;
  let route=readRoute(),data=null,busy=false,queued=false,connection=null,draftProject='',focusPage=false,settingsDirty=false;
  function readRoute(){
   const q=new URL(location.href).searchParams,project=q.get('opsProject')||'';
   let page=q.get('opsPage')||(project?'overview':'projects');if(!Object.hasOwn(names,page))page=project?'overview':'projects';
   if(!project&&!['projects','new-project'].includes(page))page='projects';
   const global=['projects','new-project'].includes(page),day=q.get('opsDate');
-  return {page,project:global?'':project,content:global?'':q.get('opsContent')||'',date:day&&/^\d{4}-\d\d-\d\d$/.test(day)?day:today(),kind:['error','recovered','experience'].includes(q.get('opsKind'))?q.get('opsKind'):'all',status:['issues','waiting','revoked'].includes(q.get('opsState'))?q.get('opsState'):'all'};
+  return {page,device:page==='program'?q.get('opsDevice')||'':'',project:global?'':project,content:global?'':q.get('opsContent')||'',date:day&&/^\d{4}-\d\d-\d\d$/.test(day)?day:today(),kind:['error','recovered','experience'].includes(q.get('opsKind'))?q.get('opsKind'):'all',status:['attention','issues','unconnected','running','stopped','disconnected','maintenance','waiting','revoked'].includes(q.get('opsState'))?q.get('opsState'):'all'};
  }
  function urlFor(change={}){
   const next={...route,...change},url=new URL(location.href);url.hash='operations';
   if(['projects','new-project'].includes(next.page)){next.project='';next.content='';}
-  for(const [key,value] of Object.entries({opsPage:next.page==='projects'?'':next.page,opsProject:next.project,opsContent:next.content,opsDate:next.date,opsKind:next.kind==='all'?'':next.kind,opsState:next.status==='all'?'':next.status}))value?url.searchParams.set(key,value):url.searchParams.delete(key);
+  for(const [key,value] of Object.entries({opsPage:next.page==='projects'?'':next.page,opsDevice:next.page==='program'?next.device:'',opsProject:next.project,opsContent:next.content,opsDate:next.date,opsKind:next.kind==='all'?'':next.kind,opsState:next.status==='all'?'':next.status}))value?url.searchParams.set(key,value):url.searchParams.delete(key);
   return url;
  }
  function bindLink(link,change,fresh=false){link.href=urlFor(change).href;link.dataset.opsRoute='';if(fresh)link.dataset.opsFresh='';else delete link.dataset.opsFresh;return link;}
  function link(text,change,cls){return bindLink(node('a',text,cls),change);}
  function navigate(change,replace=false){const url=urlFor(change);if(url.href!==location.href)history[replace?'replaceState':'pushState'](null,'',url);route=readRoute();focusPage=true;enter();}
- const scopeKey=r=>[r.project,r.content,r.date].join('|');
- const matches=()=>data&&scopeKey(route)===[data.projectId,data.contentId,data.date].join('|');
+ const scopeKey=r=>[r.project,r.content,r.date,r.device||''].join('|');
+ const matches=()=>data&&scopeKey(route)===[data.projectId,data.contentId,data.date,data.deviceId||''].join('|');
  const project=()=>data?.projects.find(p=>p.id===route.project);
  const contents=()=>data?.contents.filter(c=>c.project_id===route.project)||[];
  const activeDevices=()=>data?.devices.filter(d=>!d.revoked)||[];
- const fresh=d=>!!d.last_seen&&Date.parse(data.asOf)-Date.parse(d.last_seen)<90000;
+ const fresh=d=>!!d.receiving;
  function notice(text,error=false){$('opsStatus').textContent=text;$('opsStatus').hidden=!text;$('opsStatus').classList.toggle('is-error',error);}
  async function request(path,body){
   if(readonly)throw Error('공유 문서에서는 운영 기록을 조회하거나 변경할 수 없습니다.');
@@ -68,9 +70,9 @@
   if(p){crumb.append(node('span','/'),link(p.name,{page:'overview',content:''}));}
   if(route.page!=='overview'&&route.page!=='projects')crumb.append(node('span','/'),node('span',names[route.page]));
   bindLink($('opsBackToList'),{page:'projects'});bindLink($('opsCancelProject'),{page:'projects'});
-  for(const a of root.querySelectorAll('[data-ops-page]')){const page=a.dataset.opsPage;a.hidden=page==='stats'&&!!p&&!p.track_experiences;bindLink(a,{page});a.setAttribute('aria-current',(route.page===page||(route.page==='register'&&page==='programs'))?'page':'false');}
-  const primary=$('opsPrimaryAction');primary.hidden=['new-project','register','logs','stats','settings'].includes(route.page);primary.textContent=global?'+ 프로젝트 추가':'+ 프로그램 등록';bindLink(primary,{page:global?'new-project':'register'},!global);
-  bindLink($('opsAttentionLink'),{page:'programs',status:'issues'});bindLink($('opsContentSettings'),{page:'settings'});bindLink($('opsCancelRegister'),{page:'programs'});bindLink($('opsRegistrationDone'),{page:'programs'});
+  for(const a of root.querySelectorAll('[data-ops-page]')){const page=a.dataset.opsPage;a.hidden=page==='stats'&&!!p&&!p.track_experiences;bindLink(a,{page});a.setAttribute('aria-current',(route.page===page||(['register','program'].includes(route.page)&&page==='programs'))?'page':'false');}
+  const primary=$('opsPrimaryAction');primary.hidden=['new-project','register','program','logs','stats','settings'].includes(route.page);primary.textContent=global?'+ 프로젝트 추가':'+ 프로그램 등록';bindLink(primary,{page:global?'new-project':'register'},!global);
+  bindLink($('opsAttentionLink'),{page:'programs',status:'attention'});bindLink($('opsContentSettings'),{page:'settings'});bindLink($('opsCancelRegister'),{page:'programs'});bindLink($('opsRegistrationDone'),{page:'programs'});
   const scoped=['overview','stats','programs','logs'].includes(route.page);$('opsScopeBar').hidden=!scoped;
   $('opsContentScopeLabel').hidden=!contents().length;
   $('opsDateLabel').hidden=route.page==='programs';$('opsToday').hidden=route.page==='programs';
@@ -91,10 +93,10 @@
   const devices=activeDevices(),open=devices.reduce((n,d)=>n+d.open_errors,0),host=$('opsOverviewMetrics');host.replaceChildren();
   host.append(metric('수신 중인 프로그램',devices.filter(fresh).length+' / '+devices.length,'프로그램 연결 상태 확인',{page:'programs',status:'all'}),metric('미복구 오류',open+'건','날짜와 관계없이 현재 오류',{page:'programs',status:'issues'}));
   if(project()?.track_experiences)host.append(metric(route.date===today()?'오늘 체험':'선택 날짜 체험',data.counts.started+'회','완료 결과와 시간대별 통계',{page:'stats'}));
-  const list=$('opsAttentionList'),problems=devices.filter(d=>d.open_errors||!fresh(d));list.replaceChildren();
+  const list=$('opsAttentionList'),problems=devices.filter(d=>d.needs_attention);list.replaceChildren();
   if(!problems.length)list.append(node('p',devices.length?'연결된 프로그램에 확인할 오류나 수신 지연이 없습니다.':'아직 연결된 프로그램이 없습니다. 프로그램 페이지에서 등록하세요.','ops-panel-message'));
-  for(const d of problems.slice(0,5)){const row=link('',{page:'programs',status:d.open_errors?'issues':'waiting'},'ops-attention-row');row.append(node('strong',d.program_name),node('span',d.label),node('span',d.open_errors?'오류 '+d.open_errors+'건':'수신 대기',d.open_errors?'ops-warning-text':'ops-muted'),node('span','→'));list.append(row);}
-  if(problems.length>5)list.append(link('나머지 '+(problems.length-5)+'개 프로그램 보기 →',{page:'programs'},'ops-panel-message'));
+  for(const d of problems.slice(0,5)){const row=link('',{page:'program',device:d.id},'ops-attention-row');row.append(node('strong',d.program_name),node('span',d.label),node('span',d.unacknowledged_errors?'미확인 오류 '+d.unacknowledged_errors+'건':stateNames[d.status],d.unacknowledged_errors?'ops-warning-text':'ops-muted'),node('span','→'));list.append(row);}
+  if(problems.length>5)list.append(link('나머지 '+(problems.length-5)+'개 프로그램 보기 →',{page:'programs',status:'attention'},'ops-panel-message'));
   const contentHost=$('opsContents');contentHost.replaceChildren();$('opsContentSection').hidden=!!route.content||!contents().length;
   for(const c of contents()){const a=link('',{page:'overview',content:c.id},'ops-content-card');a.append(node('strong',c.name),node('span','프로그램 '+c.deviceCount+'개 · 수신 '+c.receiving+'개'),node('small',c.openErrors?'미복구 오류 '+c.openErrors+'건':'미복구 오류 없음'),node('span','콘텐츠 보기 →'));contentHost.append(a);}
  }
@@ -107,16 +109,46 @@
  }
  function renderPrograms(){
   for(const b of $('opsProgramFilters').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.state===route.status));
-  const active=activeDevices();$('opsProgramSummary').textContent='등록 '+active.length+'개 · 수신 중 '+active.filter(fresh).length+'개 · 오류 있음 '+active.filter(d=>d.open_errors).length+'개';
-  const q=$('opsProgramSearch').value.trim().toLowerCase(),devices=data.devices.filter(d=>(route.status==='revoked'?!!d.revoked:!d.revoked)&&(route.status!=='issues'||d.open_errors)&&(route.status!=='waiting'||!fresh(d))&&[d.program_name,d.label,d.program_role].some(v=>(v||'').toLowerCase().includes(q))),host=$('opsDevices');host.replaceChildren();
-  for(const d of devices){const row=node('article',undefined,'ops-device'),info=node('div',undefined,'ops-device-info');info.append(node('h3',d.program_name),node('p',d.label+(d.program_role?' · '+d.program_role:'')),node('small',(d.content_name||'프로젝트 직접 연결')+' · '+(d.counts_experiences?'체험 집계':'상태·오류 기록')));const state=node('div',undefined,'ops-device-state');state.append(node('span',d.revoked?'연결 해제':d.open_errors?'오류 '+d.open_errors+'건':fresh(d)?'수신 중':'수신 대기','ops-badge'+(d.open_errors&&!d.revoked?' is-warning':fresh(d)&&!d.revoked?' is-live':'')),node('small','마지막 수신 '+time(d.last_seen)));row.append(node('span',d.counts_experiences?'▣':'▤','ops-program-icon'),info,state);
-   if(!d.revoked){const details=node('details',undefined,'ops-device-more');details.append(node('summary','관리'));const revoke=node('button','연결 해제');revoke.type='button';revoke.onclick=async()=>{if(!confirm(d.label+'의 기록 수신을 해제할까요? 기존 기록은 보관됩니다.'))return;revoke.disabled=true;try{await request('revoke',{deviceId:d.id});load();}catch(e){notice(e.message,true);revoke.disabled=false;}};details.append(revoke);row.append(details);}host.append(row);}
-  if(!devices.length){const empty=node('div',undefined,'ops-empty');empty.append(node('h3',active.length?'조건에 맞는 프로그램이 없습니다.':'아직 등록된 프로그램이 없습니다.'),node('p',active.length?'다른 상태나 검색어로 확인해 보세요.':'프로그램을 등록하고 연결 설정을 해당 PC에 가져오세요.'));if(!active.length&&route.status!=='revoked'){const add=link('+ 프로그램 등록',{page:'register'},'ops-button ops-primary');add.dataset.opsFresh='';empty.append(add);}host.append(empty);}
+  const active=activeDevices();$('opsProgramSummary').textContent='등록 '+active.length+'개 · 실행 중 '+active.filter(fresh).length+'개 · 확인 필요 '+active.filter(d=>d.needs_attention).length+'개';
+  const q=$('opsProgramSearch').value.trim().toLowerCase(),devices=data.devices.filter(d=>
+   (route.status==='revoked'?!!d.revoked:!d.revoked)&&
+   (route.status!=='issues'||d.open_errors)&&(route.status!=='attention'||d.needs_attention)&&
+   (!Object.hasOwn(stateNames,route.status)||d.status===route.status)&&(route.status!=='waiting'||d.status==='unconnected'||d.status==='disconnected')&&
+   [d.program_name,d.label,d.program_role,d.location].some(v=>(v||'').toLowerCase().includes(q))),host=$('opsDevices');host.replaceChildren();
+  for(const d of devices){const row=node('article',undefined,'ops-device'),info=node('div',undefined,'ops-device-info');info.append(node('h3',d.program_name),node('p',d.label+(d.program_role?' · '+d.program_role:'')),node('small',(d.content_name||'프로젝트 직접 연결')+(d.location?' · '+d.location:'')+' · '+(d.counts_experiences?'체험 집계':'상태·오류 기록')));const state=node('div',undefined,'ops-device-state');state.append(node('span',stateNames[d.status],'ops-badge'+(d.status==='disconnected'?' is-warning':fresh(d)?' is-live':'')),node('small','마지막 수신 '+time(d.last_seen)));if(d.open_errors)state.append(node('small','미복구 '+d.open_errors+'건 · 미확인 '+d.unacknowledged_errors+'건','ops-warning-text'));row.append(node('span',d.counts_experiences?'▣':'▤','ops-program-icon'),info,state,link('상세·관리 →',{page:'program',device:d.id},'ops-button'));host.append(row);}
+  if(!devices.length){const empty=node('div',undefined,'ops-empty');empty.append(node('h3','조건에 맞는 프로그램이 없습니다.'),node('p',route.status==='revoked'?'운영 종료한 프로그램은 이곳에 보관됩니다.':'필터를 바꾸거나 새 프로그램을 등록하세요.'));host.append(empty);}
+ }
+ function renderProgram(){
+  const info=data.program,d=info?.device;$('opsProgramNotFound').hidden=!!d;$('opsProgramDetail').hidden=!d;if(!d)return;
+  $('opsPageTitle').textContent=d.program_name;$('opsDetailState').textContent=stateNames[d.status];$('opsDetailState').className='ops-badge'+(d.needs_attention?' is-warning':d.receiving?' is-live':'');
+  $('opsDetailIdentity').textContent=d.label+' · '+(d.content_name||'프로젝트 직접 연결');$('opsDetailSeen').textContent='마지막 수신 '+time(d.last_seen);
+  $('opsDetailStateNote').textContent=d.status==='unconnected'?'아직 연결한 적이 없습니다. 확인 필요 대상에 포함하지 않습니다.':d.status==='stopped'?'프로그램의 정상 종료 신호를 받았습니다.':d.status==='disconnected'?'90초 이상 수신이 없습니다. PC 전원이나 네트워크를 확인하세요.'+(d.lifecycle_state===null?' 이 버전에서는 정상 종료 여부를 확인할 수 없습니다.':''):d.status==='archived'?'운영이 종료되어 새 기록을 받지 않습니다. 기존 기록은 아래에서 확인할 수 있습니다.':d.status==='maintenance'?'점검 중에는 확인 필요 표시와 텔레그램 알림을 쉽니다.':'프로그램이 서버에 상태를 보내고 있습니다. 내부 센서 연결과는 별개입니다.';
+  bindLink($('opsDetailBack'),{page:'programs'});
+  if(detailDraft!==d.id){detailDraft=d.id;editDirty=false;for(const id of ['opsEditStatus','opsMaintenanceStatus','opsLifecycleStatus'])$(id).textContent='';$('opsMaintenanceReason').value='';}
+  if(!editDirty){$('opsEditName').value=d.program_name;$('opsEditLabel').value=d.label;$('opsEditRole').value=d.program_role;$('opsEditLocation').value=d.location;}
+  $('opsMaintenanceInfo').textContent=d.status==='maintenance'?'점검 종료 예정 '+time(d.maintenance_until)+(d.maintenance_reason?' · '+d.maintenance_reason:''):'필요한 시간 동안만 점검 상태로 전환하세요.';
+  $('opsMaintenanceEnd').hidden=d.status!=='maintenance';$('opsMaintenanceStart').textContent=d.status==='maintenance'?'점검 시간 변경':'점검 시작';
+  for(const el of $('opsMaintenanceForm').elements)el.disabled=!!d.revoked||readonly;
+  $('opsArchive').disabled=!!d.revoked||readonly;$('opsArchive').textContent=d.revoked?'보관된 프로그램':'운영 종료·보관';$('opsCancelEnrollment').hidden=!info.canCancel;$('opsCancelEnrollment').disabled=readonly;
+  $('opsDetailIncidentCount').textContent='미복구 '+d.open_errors+'건 · 미확인 '+d.unacknowledged_errors+'건';
+  const host=$('opsDetailIncidents');
+  if(!host.contains(document.activeElement)){
+   host.replaceChildren();
+   for(const i of info.incidents){const form=node('form',undefined,'ops-incident'),key=d.id+':'+i.episode_id,title=node('div',undefined,'ops-incident-heading');title.append(node('strong',i.message||i.code),node('span',i.acknowledged_at?'확인함 · 미복구':'확인 필요','ops-badge'+(i.acknowledged_at?'':' is-warning')));
+    const label=node('label','확인 메모'),note=node('textarea');note.maxLength=1000;note.rows=2;note.value=reviewDrafts.get(key)??i.note??'';note.placeholder='확인한 내용이나 조치 예정 사항';note.disabled=readonly;note.oninput=()=>reviewDrafts.set(key,note.value);label.append(note);
+    const actions=node('div',undefined,'ops-action-row'),save=node('button',i.acknowledged_at?'메모 저장':'확인함으로 표시','ops-primary');save.type='submit';save.disabled=readonly;actions.append(save);const status=node('p',undefined,'ops-form-status');status.setAttribute('role','status');
+    if(i.acknowledged_at){const undo=node('button','확인 취소');undo.type='button';undo.disabled=readonly;undo.onclick=()=>review(false);actions.append(undo);}
+    async function review(ack){for(const b of actions.querySelectorAll('button'))b.disabled=true;try{await request('incident-review',{deviceId:d.id,episodeId:i.episode_id,acknowledged:ack,note:note.value});reviewDrafts.delete(key);document.activeElement?.blur();await load();}catch(e){status.textContent=e.message;}finally{for(const b of actions.querySelectorAll('button'))b.disabled=readonly;}}
+    form.onsubmit=e=>{e.preventDefault();void review(true);};form.append(title,node('p',(i.target||'프로그램')+' · 최초 '+time(i.first_at)+' · 최근 '+time(i.at)),...(i.acknowledged_at?[node('p','확인 시각 '+time(i.acknowledged_at))]:[]),label,actions,status);host.append(form);
+   }
+   if(!info.incidents.length)host.append(node('p','현재 미복구 오류가 없습니다.','ops-panel-message'));
+  }
+  const rows=$('opsDetailRecent');rows.replaceChildren();for(const e of info.recent){const row=node('tr');row.append(node('td',time(e.at)),node('td',kindNames[e.kind]||e.kind),node('td',e.target||'—'),node('td',e.message||'—'));rows.append(row);}if(!info.recent.length){const tr=node('tr'),td=node('td','아직 수신한 기록이 없습니다.','ops-table-empty');td.colSpan=4;tr.append(td);rows.append(tr);}
  }
  function renderLogs(){
   for(const b of $('opsRecordFilters').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.kind===route.kind));
   const rows=data.recent.filter(e=>route.kind==='all'||(route.kind==='experience'?e.kind.startsWith('experience.'):e.kind===route.kind));$('opsRecordCount').textContent=rows.length+'개 기록';const host=$('opsRecent');host.replaceChildren();
-  for(const e of rows){const row=node('tr');row.append(node('td',clock(e.at)),node('td',e.content_name||'프로젝트 직접 연결'));const device=node('td');device.append(node('strong',e.label),node('small',e.program_name));row.append(device,node('td',kindNames[e.kind]||e.kind,e.kind==='error'?'ops-warning-text':e.kind==='recovered'?'ops-live':''),node('td',e.message||'—'));host.append(row);}
+  for(const e of rows){const row=node('tr');row.append(node('td',clock(e.at)),node('td',e.content_name||'프로젝트 직접 연결'));const device=node('td');device.append(node('strong',e.label),node('small',e.program_name));device.replaceChildren(link(e.label,{page:'program',device:e.device_id}),node('small',e.program_name));row.append(device,node('td',kindNames[e.kind]||e.kind,e.kind==='error'?'ops-warning-text':e.kind==='recovered'?'ops-live':''),node('td',e.message||'—'));host.append(row);}
   if(!rows.length){const tr=node('tr'),td=node('td','선택한 날짜·콘텐츠·종류에 해당하는 기록이 없습니다.');td.colSpan=5;td.className='ops-table-empty';tr.append(td);host.append(tr);}
  }
  function renderSettings(){
@@ -129,18 +161,18 @@
   if(location.hash==='#operations'&&route.page==='stats'&&project()&&!project().track_experiences){navigate({page:'overview'},true);return;}
   prepareForms();chrome();$('opsTelegramBadge').textContent=data.alerts.configured?'● 텔레그램 연결됨':'○ 텔레그램 미연결';
   if(!matches())return;
-  const renders={projects:renderProjects,overview:renderOverview,stats:renderStats,programs:renderPrograms,logs:renderLogs,settings:renderSettings};renders[route.page]?.();
+  const renders={projects:renderProjects,overview:renderOverview,stats:renderStats,programs:renderPrograms,logs:renderLogs,settings:renderSettings,program:renderProgram};renders[route.page]?.();
  }
  async function load(){
   if(readonly){notice('공유 문서에는 운영 기록이 포함되지 않습니다.');return;}if(busy){queued=true;return;}busy=true;$('opsRefresh').disabled=true;chrome();
   const requested={...route},key=scopeKey(requested),query=new URLSearchParams({date:requested.date,...(requested.project?{projectId:requested.project}:{}),...(requested.content?{contentId:requested.content}:{})});
-  try{const result=await request('summary?'+query);if(scopeKey(route)===key){data=result;notice('');render();$('opsSyncStatus').textContent=clock(result.asOf)+' 갱신';}}
+  try{const [result,program]=await Promise.all([request('summary?'+query),requested.page==='program'?request('program?'+new URLSearchParams({projectId:requested.project,deviceId:requested.device})):Promise.resolve(null)]);if(scopeKey(route)===key){data={...result,deviceId:requested.device,program};notice('');render();$('opsSyncStatus').textContent=clock(result.asOf)+' 갱신';}}
   catch(e){if(scopeKey(route)===key){notice(e.message+(matches()?' 이전 조회 결과를 표시합니다.':''),true);$('opsSyncStatus').textContent='조회 실패';}}
   finally{busy=false;$('opsRefresh').disabled=false;$('opsLoading').hidden=true;if(queued){queued=false;load();}}
  }
  function enter(){notice('');chrome();if(matches())render();if(!matches())load();}
  root.addEventListener('click',event=>{const a=event.target.closest('a[data-ops-route]');if(!a||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();const reset=a.hasAttribute('data-ops-fresh');if(a.href!==location.href)history.pushState(null,'',a.href);route=readRoute();focusPage=true;enter();if(reset)resetRegistration();});
- $('opsProjectSwitch').onchange=()=>navigate({project:$('opsProjectSwitch').value,content:'',page:route.page==='register'?'programs':route.page});
+ $('opsProjectSwitch').onchange=()=>navigate({project:$('opsProjectSwitch').value,content:'',device:'',page:['register','program'].includes(route.page)?'programs':route.page});
  $('opsContentScope').onchange=()=>navigate({content:$('opsContentScope').value});$('opsDate').onchange=()=>{if($('opsDate').value)navigate({date:$('opsDate').value});};$('opsToday').onclick=()=>navigate({date:today()});$('opsRefresh').onclick=load;
  $('opsProjectSearch').oninput=()=>{if(matches())renderProjects();};$('opsProgramSearch').oninput=()=>{if(matches())renderPrograms();};
  for(const b of $('opsProgramFilters').querySelectorAll('button'))b.onclick=()=>navigate({status:b.dataset.state});for(const b of $('opsRecordFilters').querySelectorAll('button'))b.onclick=()=>navigate({kind:b.dataset.kind});
@@ -151,6 +183,13 @@
  submit('opsProjectSettings','opsSettingsStatus',async()=>{const pid=route.project;await request('project-settings',{projectId:pid,trackExperiences:$('opsDisplayExperiences').checked});if(pid===route.project){settingsDirty=false;$('opsSettingsStatus').textContent='표시 설정을 저장했습니다.';await load();}});
  submit('opsContentForm','opsContentStatus',async()=>{const pid=route.project;await request('contents',{projectId:pid,name:$('opsContentName').value});if(pid===route.project){$('opsContentForm').reset();$('opsContentStatus').textContent='콘텐츠를 추가했습니다. 프로그램 등록 시 선택할 수 있습니다.';await load();}});
  submit('opsRegister','opsRegisterStatus',async()=>{if(connection)return;const pid=route.project,result=await request('devices',{projectId:pid,contentId:$('opsDeviceContent').value||null,source:$('opsSource').value,label:$('opsLabel').value,programName:$('opsProgramName').value,programRole:$('opsProgramRole').value,countsExperiences:$('opsCountsExperiences').checked});registrationResults.set(pid,result);if(pid===route.project){$('opsRegisterStatus').textContent='';showRegistrationResult();$('opsRegistrationResult').scrollIntoView({block:'center'});await load();}});
+ $('opsProgramEdit').oninput=()=>{editDirty=true;};
+ submit('opsProgramEdit','opsEditStatus',async()=>{const id=route.device;await request('program-settings',{deviceId:id,programName:$('opsEditName').value,label:$('opsEditLabel').value,programRole:$('opsEditRole').value,location:$('opsEditLocation').value});if(id===route.device){editDirty=false;$('opsEditStatus').textContent='정보를 저장했습니다.';await load();}});
+ submit('opsMaintenanceForm','opsMaintenanceStatus',async()=>{await request('program-maintenance',{deviceId:route.device,minutes:Number($('opsMaintenanceMinutes').value),reason:$('opsMaintenanceReason').value});$('opsMaintenanceStatus').textContent='점검 시간을 저장했습니다.';await load();});
+ async function lifecycle(action,button,body={}){button.disabled=true;try{await request(action,{deviceId:route.device,...body});if(action==='program-cancel'){data=null;navigate({page:'programs',device:'',status:'all'});}else{document.activeElement?.blur();await load();}}catch(e){$('opsLifecycleStatus').textContent=e.message;}finally{button.disabled=readonly||!!data?.program?.device.revoked;}}
+ $('opsMaintenanceEnd').onclick=()=>lifecycle('program-maintenance',$('opsMaintenanceEnd'),{minutes:0});
+ $('opsArchive').onclick=()=>{if(confirm('이 프로그램의 운영을 종료하고 보관할까요? 이후 기록 수신은 차단되고 기존 통계와 로그는 유지됩니다. 다시 사용하려면 새로 등록해야 합니다.'))void lifecycle('program-archive',$('opsArchive'));};
+ $('opsCancelEnrollment').onclick=()=>{if(confirm('한 번도 수신하지 않은 이 등록을 삭제할까요? 기존 연결 설정은 사용할 수 없으며 되돌릴 수 없습니다.'))void lifecycle('program-cancel',$('opsCancelEnrollment'));};
  $('opsDownload').onclick=()=>{if(!connection)return;const url=URL.createObjectURL(new Blob([JSON.stringify(connection,null,2)],{type:'application/json'})),a=node('a');a.href=url;a.download='operations-'+connection.source+'-'+connection.deviceId.slice(0,8)+'.connection.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('opsTestAlert').onclick=async()=>{const b=$('opsTestAlert');b.disabled=true;try{await request('test-alert',{});$('opsAlertStatus').textContent='테스트 알림을 보냈습니다.';}catch(e){$('opsAlertStatus').textContent=e.message;}finally{b.disabled=!data?.alerts.configured;}};
  const active=()=>location.hash==='#operations'&&document.visibilityState!=='hidden';

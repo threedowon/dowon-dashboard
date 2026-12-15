@@ -9,6 +9,7 @@ export function database(){
  const sql=new DatabaseSync(':memory:');sql.exec(readFileSync(new URL('./migrations/0001_operations.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('./migrations/0002_operation_projects.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('./migrations/0003_flexible_programs.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('./migrations/0004_program_lifecycle.sql',import.meta.url),'utf8'));
  const wrap=(query,params=[])=>({bind:(...values)=>wrap(query,values),first:async()=>sql.prepare(query).get(...params)||null,all:async()=>({results:sql.prepare(query).all(...params)}),run:async()=>({meta:sql.prepare(query).run(...params)})});
  return {sql,prepare:wrap,batch:async statements=>{sql.exec('BEGIN');try{const result=[];for(const s of statements)result.push(await s.all());sql.exec('COMMIT');return result;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 }
@@ -159,9 +160,77 @@ test('flexible program migration preserves populated keys, sessions, pending ale
  for(const name of ['0001_operations','0002_operation_projects'])sql.exec(readFileSync(new URL('./migrations/'+name+'.sql',import.meta.url),'utf8'));
  sql.exec("INSERT INTO operation_devices(id,source,project_id,content_id,label,token_hash,created_at) VALUES('legacy','player','dfesta-japan','SKZ','Player','saved-key','2026-01-01'); INSERT INTO operation_events(device_id,id,at,received_at,kind,body) VALUES('legacy','event','2026-01-01','2026-01-01','error','{}'); INSERT INTO operation_sessions(device_id,id,started_at) VALUES('legacy','session','2026-01-01'); INSERT INTO operation_alerts(device_id,event_id,gate) VALUES('legacy','event','gate');");
  sql.exec(readFileSync(new URL('./migrations/0003_flexible_programs.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('./migrations/0004_program_lifecycle.sql',import.meta.url),'utf8'));
  const d=sql.prepare('SELECT * FROM operation_devices').get();assert.equal(d.token_hash,'saved-key');assert.equal(d.program_name,'Player');assert.equal(d.counts_experiences,1);
  for(const table of ['operation_events','operation_sessions','operation_alerts'])assert.equal(sql.prepare('SELECT count(*) n FROM '+table).get().n,1);
  assert.deepEqual(sql.prepare('PRAGMA foreign_key_check').all(),[]);
  assert.throws(()=>sql.prepare('UPDATE operation_devices SET content_id=NULL WHERE id=?').run('legacy'),/immutable/);
  }finally{sql.close();}
+});
+
+const programPost=(f,path,payload)=>operationsAdmin(new Request('https://api.3dowon.com/api/operations/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)}),f.env);
+const programDetail=async(f,d)=>(await operationsAdmin(new Request('https://api.3dowon.com/api/operations/program?projectId=dfesta-japan&deviceId='+d.deviceId),f.env)).json();
+test('program state distinguishes never-connected, running, orderly shutdown and lost contact; stale heartbeat cannot undo shutdown',async t=>{
+ const f=await fixture(t),d=await f.register('signal-tester'),bootId=crypto.randomUUID();
+ assert.equal((await programDetail(f,d)).device.status,'unconnected');assert.equal((await programDetail(f,d)).device.needs_attention,false);
+ const heartbeat=(state,sequence)=>operationsNative(new Request('https://api.3dowon.com/native/operations/events',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+d.token},body:JSON.stringify({events:[],heartbeat:{bootId,mode:state,state,sequence}})}),f.env);
+ assert.equal((await heartbeat('running',1)).status,200);assert.equal((await programDetail(f,d)).device.status,'running');
+ f.db.sql.prepare('UPDATE operation_devices SET last_seen=? WHERE id=?').run(new Date(Date.now()-100000).toISOString(),d.deviceId);
+ assert.equal((await programDetail(f,d)).device.status,'disconnected');assert.equal((await programDetail(f,d)).device.needs_attention,true);
+ await heartbeat('stopped',3);await heartbeat('running',2);
+ const detail=await programDetail(f,d);assert.equal(detail.device.status,'stopped');assert.equal(detail.device.needs_attention,false);assert.equal(detail.device.receiving,false);
+ assert.equal((await heartbeat('other',4)).status,400);
+});
+test('maintenance keeps records, silences queued and new notifications, and expires automatically',async t=>{
+ const f=await fixture(t),d=await f.register();Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});
+ await f.send(d,[f.event(d)]);assert.equal((await programPost(f,'program-maintenance',{deviceId:d.deviceId,minutes:30,reason:'교체'})).status,200);
+ await f.send(d,[f.event(d,{target:'new'})]);let count=0;const transport=async()=>{count++;return Response.json({ok:true});};
+ await deliverOperationAlerts(f.env,{transport});assert.equal(count,0);
+ let detail=await programDetail(f,d);assert.equal(detail.device.status,'maintenance');assert.equal(detail.device.open_errors,2);assert.equal(detail.device.needs_attention,false);assert.equal(detail.recent.length,2);
+ f.db.sql.prepare('UPDATE operation_devices SET maintenance_until=?').run(Date.now()-1);
+ detail=await programDetail(f,d);assert.equal(detail.device.status,'running');assert.equal(detail.device.needs_attention,true);
+ await f.send(d,[f.event(d,{target:'after'})]);await deliverOperationAlerts(f.env,{transport});assert.equal(count,1);
+});
+test('archiving retains historical statistics, blocks uploads, and excludes the device from active totals',async t=>{
+ const f=await fixture(t),d=await f.register();await f.send(d,[f.event(d,{kind:'experience.start',sessionId:crypto.randomUUID()}),f.event(d)]);
+ assert.equal((await programPost(f,'program-archive',{deviceId:d.deviceId})).status,200);
+ assert.equal((await f.send(d,[])).status,401);const s=await f.summary();assert.equal(s.counts.started,1);assert.equal(s.projects[0].deviceCount,0);assert.equal(s.projects[0].openErrors,0);
+ const detail=await programDetail(f,d);assert.equal(detail.device.status,'archived');assert.equal(detail.recent.length,2);assert.equal(detail.device.needs_attention,false);
+});
+test('unused registration cancellation is atomic and refuses devices with a heartbeat or events',async t=>{
+ const f=await fixture(t),a=await f.register(),b=await f.register();await f.send(b,[]);
+ assert.equal((await programPost(f,'program-cancel',{deviceId:a.deviceId})).status,200);assert.equal((await f.send(a,[])).status,401);
+ assert.equal((await programPost(f,'program-cancel',{deviceId:b.deviceId})).status,409);assert.equal((await programDetail(f,b)).canCancel,false);
+ const c=await f.register();await f.send(c,[f.event(c)]);f.db.sql.prepare('UPDATE operation_devices SET last_seen=NULL WHERE id=?').run(c.deviceId);
+ assert.equal((await programPost(f,'program-cancel',{deviceId:c.deviceId})).status,409);
+});
+test('acknowledgment survives reminders without faking recovery, and an actual recovery then recurrence starts a new episode',async t=>{
+ const f=await fixture(t),d=await f.register();Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});
+ const start=Date.now()-20000,make=(offset,kind='error')=>f.event(d,{at:new Date(start+offset).toISOString(),kind});
+ const first=make(0);await f.send(d,[first]);
+ assert.equal((await programPost(f,'incident-review',{deviceId:d.deviceId,episodeId:first.id,acknowledged:true,note:'확인 중'})).status,200);
+ await f.send(d,[make(1000)]);let detail=await programDetail(f,d);assert.equal(detail.device.open_errors,1);assert.equal(detail.device.unacknowledged_errors,0);assert.equal(detail.device.needs_attention,false);assert.equal(detail.incidents[0].note,'확인 중');
+ let count=0;const transport=async()=>{count++;return Response.json({ok:true});};await deliverOperationAlerts(f.env,{transport});assert.equal(count,0);
+ await f.send(d,[make(2000,'recovered')]);detail=await programDetail(f,d);assert.equal(detail.incidents.length,0);await deliverOperationAlerts(f.env,{transport});assert.equal(count,1);
+ assert.equal((await programPost(f,'incident-review',{deviceId:d.deviceId,episodeId:first.id,acknowledged:true,note:''})).status,409);
+ const next=make(3000);await f.send(d,[next]);detail=await programDetail(f,d);assert.equal(detail.incidents[0].episode_id,next.id);assert.equal(detail.device.unacknowledged_errors,1);assert.equal(detail.device.needs_attention,true);
+ await deliverOperationAlerts(f.env,{transport});assert.equal(count,2);
+ // A late old reminder cannot become the latest incident or adopt the new acknowledgment.
+ await f.send(d,[make(500)]);assert.equal((await programDetail(f,d)).incidents[0].episode_id,next.id);
+});
+test('metadata editing preserves program membership, keys and counting capability; detail is project-scoped and contains no key',async t=>{
+ const f=await fixture(t),d=await f.register();assert.equal((await programPost(f,'program-settings',{deviceId:d.deviceId,programName:'Main',programRole:'체험',label:'PC2',location:'2층'})).status,200);
+ const detail=await programDetail(f,d);assert.equal(detail.device.label,'PC2');assert.equal(detail.device.location,'2층');assert.equal(detail.device.counts_experiences,1);assert.equal(JSON.stringify(detail).includes(d.token),false);assert.equal(JSON.stringify(detail).includes('token_hash'),false);
+ assert.equal((await operationsAdmin(new Request('https://api.3dowon.com/api/operations/program?projectId=wrong&deviceId='+d.deviceId),f.env)).status,404);
+ assert.equal((await f.send(d,[])).status,200);
+});
+
+test('a recurrence notifies within five minutes even if the previous episode already sent an alert',async t=>{
+ const f=await fixture(t),d=await f.register();Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});let count=0;
+ const transport=async()=>{count++;return Response.json({ok:true});},base=Date.now()-10000;
+ const make=(offset,kind='error')=>f.event(d,{at:new Date(base+offset).toISOString(),kind});const first=make(0);
+ await f.send(d,[first]);await deliverOperationAlerts(f.env,{transport});assert.equal(count,1);
+ await programPost(f,'incident-review',{deviceId:d.deviceId,episodeId:first.id,acknowledged:true,note:''});
+ await f.send(d,[make(1000),make(2000,'recovered')]);await deliverOperationAlerts(f.env,{transport});assert.equal(count,2,'only recovery sends, not the acknowledged reminder');
+ await f.send(d,[make(3000)]);await deliverOperationAlerts(f.env,{transport});assert.equal(count,3);
 });

@@ -6,6 +6,7 @@ const root=path.resolve(__dirname,'..'),sql=new DatabaseSync(':memory:');
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0001_operations.sql'),'utf8'));
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0002_operation_projects.sql'),'utf8'));
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0003_flexible_programs.sql'),'utf8'));
+sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0004_program_lifecycle.sql'),'utf8'));
 const wrap=(q,p=[])=>({bind:(...v)=>wrap(q,v),first:async()=>sql.prepare(q).get(...p)||null,all:async()=>({results:sql.prepare(q).all(...p)}),run:async()=>({meta:sql.prepare(q).run(...p)})});
 const db={prepare:wrap,batch:async statements=>{sql.exec('BEGIN');try{const r=[];for(const s of statements)r.push(await s.all());sql.exec('COMMIT');return r;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -89,6 +90,29 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  assert.equal(await run("document.getElementById('opsCountsExperiences').disabled"),true);assert.equal(await run("document.getElementById('opsCountsExperiences').checked"),false);
  await run("document.getElementById('opsRegister').requestSubmit()");await wait("document.getElementById('opsRegistrationResult').checkVisibility()");
  await click('#opsRegistrationDone');await page('programs');await wait("document.querySelectorAll('.ops-device').length===1");
+ // Detail management never calls external services: all changes use the local in-memory API.
+ await click('.ops-device a');await page('program');await wait("document.getElementById('opsDetailState').textContent==='연결 전'");
+ assert.equal(await run("document.getElementById('opsCancelEnrollment').hidden"),false);
+ await run("window.confirm=()=>true;true");await click('#opsCancelEnrollment');await page('programs');await wait("document.querySelectorAll('.ops-device').length===0");
+ await click('#opsBackToList');await page('projects');await click('#opsProjects a');await page('overview');
+ await click('.ops-attention-row');await page('program');await wait("document.querySelectorAll('.ops-incident').length===1");
+ if(process.env.OPERATIONS_SCREENSHOT){await delay(150);fs.writeFileSync(process.env.OPERATIONS_SCREENSHOT.replace('.png','-detail.png'),(await win.webContents.capturePage()).toPNG());}
+ await run("document.querySelector('.ops-incident textarea').value='현장 확인';document.querySelector('.ops-incident textarea').dispatchEvent(new Event('input'));document.querySelector('.ops-incident').requestSubmit()");
+ await wait("document.getElementById('opsDetailIncidentCount').textContent.includes('미확인 0건')");
+ assert.match(await run("document.getElementById('opsDetailIncidents').textContent"),/확인함 · 미복구/);
+ await run("document.getElementById('opsEditLabel').value='Sensor renamed';document.getElementById('opsEditLocation').value='2층 입구';document.getElementById('opsProgramEdit').dispatchEvent(new Event('input'));document.getElementById('opsProgramEdit').requestSubmit()");
+ await wait("document.getElementById('opsEditStatus').textContent.includes('저장')");
+ await run("document.getElementById('opsMaintenanceForm').requestSubmit()");await wait("document.getElementById('opsDetailState').textContent==='점검 중'");
+ const detailUrl=await run('location.href');await win.loadURL(detailUrl);await page('program');await run("window.confirm=()=>true;true");
+ assert.equal(await run("document.getElementById('opsEditLocation').value"),'2층 입구');
+ await click('#opsMaintenanceEnd');await wait("document.getElementById('opsDetailState').textContent==='실행 중'");
+ await click('#opsArchive');await wait("document.getElementById('opsDetailState').textContent==='운영 종료'");
+ assert.equal(await run("document.querySelectorAll('#opsDetailRecent tr').length"),1);
+ await click('#opsDetailBack');await page('programs');await wait("document.querySelectorAll('.ops-device').length===1");
+ await click('#opsProgramFilters [data-state=revoked]');await wait("document.querySelectorAll('.ops-device').length===1");assert.match(await run("document.getElementById('opsDevices').textContent"),/Sensor renamed/);
+ await click('.ops-device a');await page('program');win.setSize(390,844);await delay(150);assert.equal(await run('document.documentElement.scrollWidth<=window.innerWidth'),true,'mobile detail must not overflow');
+ if(process.env.OPERATIONS_SCREENSHOT)fs.writeFileSync(process.env.OPERATIONS_SCREENSHOT.replace('.png','-detail-mobile.png'),(await win.webContents.capturePage()).toPNG());
+ win.setSize(1440,1000);
  const monitorId=sql.prepare("SELECT id FROM operation_projects WHERE name='Monitoring Lab'").get().id;
  await win.loadURL(address+'/?opsProject='+monitorId+'&opsPage=stats#operations');await page('overview');
  assert.equal(await run("new URL(location.href).searchParams.get('opsPage')"),'overview','disabled stats deep links return to overview');

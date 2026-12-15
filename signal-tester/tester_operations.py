@@ -46,6 +46,7 @@ class Operations:
         self.lock, self.network = threading.RLock(), threading.Lock()
         self.cipher, self.transport, self.clock = cipher, transport or self.http, clock
         self.boot_id = str(uuid.uuid4())
+        self.heartbeat_sequence = 0
         self.error, self.last_sent, self.failures, self.next_try = '', None, 0, 0
         self.config, self.token = self.get('config') or {'enabled': False}, ''
         self.incidents = {key: json.loads(value) for key, value in self.db.execute("SELECT key,value FROM meta WHERE key LIKE 'incident:%'")}
@@ -147,20 +148,21 @@ class Operations:
         request = urllib.request.Request(url, data=json.dumps(body).encode(), headers={
             'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token,
             'User-Agent': f'SignalTester/{VERSION} (+https://github.com/threedowon/dowon-dashboard)'})
-        with urllib.request.build_opener(NoRedirect()).open(request, timeout=8) as response:
+        with urllib.request.build_opener(NoRedirect()).open(request, timeout=2 if body.get('heartbeat', {}).get('state') == 'stopped' else 8) as response:
             return json.loads(response.read(65536))
 
-    def flush(self):
+    def flush(self, state='running'):
         if not self.network.acquire(blocking=False):
             return
         try:
             with self.lock:
-                if not self.config.get('enabled') or not self.token or self.clock() < self.next_try:
+                if not self.config.get('enabled') or not self.token or (self.clock() < self.next_try and state != 'stopped'):
                     return
                 rows = self.db.execute('SELECT id,body FROM events WHERE sent=0 ORDER BY rowid LIMIT 40').fetchall()
                 config, token = dict(self.config), self.token
+            self.heartbeat_sequence += 1
             data = self.transport(config['endpoint'] + '/native/operations/events',
-                                  {'events': [json.loads(r[1]) for r in rows], 'heartbeat': {'bootId': self.boot_id, 'mode': 'running'}}, token)
+                                  {'events': [json.loads(r[1]) for r in rows], 'heartbeat': {'bootId': self.boot_id, 'mode': state, 'state': state, 'sequence': self.heartbeat_sequence}}, token)
             if not isinstance(data.get('accepted'), list) or any(row[0] not in data['accepted'] for row in rows):
                 raise ValueError('서버 저장 확인을 받지 못했습니다.')
             with self.lock, self.db:
@@ -193,5 +195,6 @@ class Operations:
         if self.thread:
             self.thread.join(9)
         if not self.thread or not self.thread.is_alive():
+            self.flush(state='stopped')
             with self.lock:
                 self.db.close()
