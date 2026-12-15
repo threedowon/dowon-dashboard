@@ -160,6 +160,8 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
 #homePage:is([data-folio="turning"], [data-folio="closing"]) .folio-intro { background: transparent; cursor: default; }
 #homePage[data-folio="closed"] .folio-spread { visibility: hidden; }
 .folio-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   width: 100%;
   margin: auto;
   position: relative;
@@ -169,35 +171,43 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   padding-bottom: 12px;
   isolation: isolate;
 }
+.folio-stage, .folio-sheet { grid-area: 2 / 1; }
+.folio-stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.folio-stage .folio-camera {
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-origin: center;
+  transform-style: flat;
+  perspective: max(1400px, 210vw);
+  transform: scale(var(--cover-scale-x), var(--cover-scale-y));
+}
+.folio-stage .folio-object { transform: translate(-50%, -50%) rotate(90deg); }
+.folio-stage .folio-lower { transform: rotateX(-174deg); }
+.folio-stage .folio-upper { transform: rotateX(174deg); }
+.folio-stage .folio-paper-block { opacity: 0; }
+.folio-stage .folio-imprint, .folio-stage .folio-wordmark { color: #171714; }
 .folio-wing {
   appearance: none;
   position: absolute;
   z-index: 1;
   inset-block: var(--lining-top) 0;
-  background: linear-gradient(var(--grazing-light), #f9f1e730, #c1b7ae15 62%, #342e2b4a 96%, #e2dcd46b 98%, #5149437a),
-    var(--bookcloth), #958f8c;
-  box-shadow: inset 1px 1px 1px #fff8, inset -1px -2px 1px #514944aa,
-    0 3px 0 #514c48, 5px 12px 11px -6px #3a353168, 13px 28px 30px -12px #3b353185;
+  background: transparent;
+  box-shadow: none;
   padding: 0;
   border: 0;
   cursor: pointer;
 }
-.folio-left {
-  right: 100%;
-  width: 33%;
-  --grazing-light: to right;
-  transform-origin: right bottom;
-  transform: perspective(1100px) rotateY(12deg) skewY(7deg);
-  border-radius: 7px 1px 1px 7px;
-}
-.folio-right {
-  left: 100%;
-  width: 67%;
-  --grazing-light: to left;
-  transform-origin: left bottom;
-  transform: perspective(1100px) rotateY(-12deg) skewY(-7deg);
-  border-radius: 1px 7px 7px 1px;
-}
+.folio-left { right: 100%; width: 33%; }
+.folio-right { left: 100%; width: 67%; }
 #homePage .folio-wing:focus-visible { outline: 2px solid #222; outline-offset: -2px; }
 .folio-tabs {
   position: relative;
@@ -221,6 +231,7 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
 }
 .folio-tabs a:hover, .folio-tabs a:focus-visible { background: #343431; color: white; }
 .folio-sheet {
+  position: relative;
   padding: clamp(20px, 4.3svh, 54px) clamp(20px, 4.7vw, 80px);
   border-radius: 3px;
   background: linear-gradient(115deg, #fbf8f4fa, #f1ece7f6 68%, #e9e4dff7), var(--bookcloth), #f7f3ef;
@@ -231,7 +242,8 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   content: "";
   position: absolute;
   z-index: -1;
-  inset: var(--lining-top) -5px 0;
+  inset: auto -3px -12px;
+  height: 3px;
   border-radius: 3px;
   background: linear-gradient(#89827c, #69635e);
   box-shadow: 2px 4px 3px #3c35316b, 8px 17px 15px -7px #392f2982, 17px 27px 37px -9px #41393470;
