@@ -14,7 +14,7 @@
 #operationsPage .ops-col-check{width:40px}#operationsPage .ops-col-time{width:112px}#operationsPage .ops-col-program{width:180px}#operationsPage .ops-col-connection{width:175px}#operationsPage .ops-col-state{width:135px}#operationsPage .ops-col-action{width:90px}#operationsPage .ops-col-expand{width:40px}
 #operationsPage #opsLogsPage .ops-log-table :is(th,td){padding:12px 10px}
 #operationsPage #opsLogsPage .ops-log-row td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;height:52px}
-#operationsPage #opsLogsPage .ops-log-table :is(th,td):is(:first-child,:last-child){padding-inline:6px;text-align:center;min-width:0;text-overflow:clip}
+#operationsPage #opsLogsPage :is(.ops-log-table th,.ops-log-row td):is(:first-child,:last-child){padding-inline:6px;text-align:center;min-width:0;text-overflow:clip}
 #operationsPage #opsLogsPage .ops-log-table input[type=checkbox]{margin:0;vertical-align:middle}
 #operationsPage #opsLogsPage .ops-log-row td:nth-child(3) a{font-weight:550}
 #operationsPage #opsLogsPage .ops-log-row{cursor:pointer}
