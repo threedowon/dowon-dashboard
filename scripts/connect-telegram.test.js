@@ -25,6 +25,7 @@ function run(mode){
   if(method==='getMe')result={username:'test_bot'};
   else if(method==='getWebhookInfo')result={url:${JSON.stringify(mode)}==='webhook'?'https://existing.example/hook':''};
   else if(method==='getUpdates'){
+   if(${JSON.stringify(mode)}==='conflict')return Response.json({ok:false,description:url},{status:409});
    assert.ok(nonce);assert.deepEqual(body,{timeout:0,limit:100});
    result=[{message:{text:'different',date:Math.floor(Date.now()/1000),chat:{id:99,type:'private'},from:{id:99}}},{message:{text:nonce,date:Math.floor(Date.now()/1000),chat:{id:12345,type:'private'},from:{id:12345}}}];
   }else if(method==='sendMessage'){assert.equal(body.chat_id,'12345');assert.deepEqual(saved,['TELEGRAM_BOT_TOKEN','TELEGRAM_CHAT_ID']);result={message_id:1};}
@@ -42,5 +43,8 @@ test('Telegram setup preserves an existing webhook and saves nothing',()=>{
  const result=run('webhook');assert.equal(result.status,1);assert.match(result.stderr,/existing webhook/);assert.doesNotMatch(result.stdout,/Saved/);
 });
 test('Telegram setup hides credential-bearing API errors',()=>{
- const result=run('invalid');assert.equal(result.status,1);assert.match(result.stderr,/HTTP 401/);assert.ok(!(result.stdout+result.stderr).includes(token));
+ const result=run('invalid');assert.equal(result.status,1);assert.match(result.stderr,/HTTP 401/);assert.match(result.stderr,/complete current token/);assert.doesNotMatch(result.stderr,/another program/i);assert.doesNotMatch(result.stdout,/Saved/);assert.ok(!(result.stdout+result.stderr).includes(token));
+});
+test('Telegram setup distinguishes an update-consumer conflict from an invalid token',()=>{
+ const result=run('conflict');assert.equal(result.status,1);assert.match(result.stderr,/HTTP 409/);assert.match(result.stderr,/Another program/);assert.doesNotMatch(result.stdout,/Saved/);assert.ok(!(result.stdout+result.stderr).includes(token));
 });

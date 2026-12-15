@@ -13,7 +13,11 @@ async function telegram(method,data={}){
  catch{throw Error('Telegram connection failed. Check the network and retry.');}
  const result=await response.json().catch(()=>({}));
  // Never print request URLs or raw API errors: they could contain credentials.
- if(!response.ok||!result.ok)throw Error(`Telegram ${method} failed (HTTP ${response.status}). Check the token, or whether another program is using this bot.`);
+ if(!response.ok||!result.ok){
+  if(response.status===401)throw Error('Telegram rejected the bot token (HTTP 401). Copy the complete current token from @BotFather, including the digits and colon. The token may be incorrect or revoked.');
+  if(response.status===409&&method==='getUpdates')throw Error('Telegram getUpdates conflict (HTTP 409). Another program may be receiving updates from this bot; use a known chat ID instead.');
+  throw Error(`Telegram ${method} failed (HTTP ${response.status}). No raw API details are shown to protect the token.`);
+ }
  return result.result;
 }
 function save(name,value){

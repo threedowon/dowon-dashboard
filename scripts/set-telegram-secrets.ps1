@@ -8,7 +8,7 @@ try {
         try {
             $secretValue = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
             $secretValue | & node scripts/connect-telegram.mjs
-            if ($LASTEXITCODE -ne 0) { throw 'Telegram setup did not complete. See the message above.' }
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         } finally {
             $secretValue = $null
             [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer)
