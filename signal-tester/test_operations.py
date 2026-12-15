@@ -5,6 +5,7 @@ import unittest
 import threading
 import urllib.request
 import urllib.error
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from tester_operations import Operations
 from signal_tester import Store, create_server
 
@@ -13,6 +14,39 @@ CONNECTION = {'version': 1, 'endpoint': 'https://api.3dowon.com', 'deviceId': '1
 
 
 class OperationsTests(unittest.TestCase):
+    def test_native_transport_identifies_the_application_and_refuses_redirects(self):
+        requests = []
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *_args):
+                pass
+            def do_POST(self):
+                requests.append((self.path, self.headers.get('User-Agent'), self.headers.get('Authorization')))
+                self.rfile.read(int(self.headers['Content-Length']))
+                if self.path == '/redirect':
+                    self.send_response(307)
+                    self.send_header('Location', '/unexpected')
+                    self.end_headers()
+                else:
+                    self.send_response(200)
+                    self.end_headers()
+                    self.wfile.write(b'{"accepted":[]}')
+        server = HTTPServer(('127.0.0.1', 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = 'http://127.0.0.1:' + str(server.server_port)
+        try:
+            self.assertEqual(Operations.http(base+'/events', {'events': []}, 'test-key'), {'accepted': []})
+            self.assertTrue(requests[0][1].startswith('SignalTester/'))
+            self.assertEqual(requests[0][2], 'Bearer test-key')
+            with self.assertRaises(urllib.error.HTTPError) as caught:
+                Operations.http(base+'/redirect', {}, 'test-key')
+            caught.exception.close()
+            self.assertEqual([r[0] for r in requests], ['/events', '/redirect'])
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(3)
+
     def test_durable_retry_acks_and_no_experience_events(self):
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder)/'operations.sqlite'

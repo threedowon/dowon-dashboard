@@ -4,12 +4,17 @@
 기존 owner GitHub 로그인으로만 조회·장치 등록·연결 해제·알림 테스트를 할 수 있습니다.
 각 프로그램은 별도의 장치 키와 로컬 SQLite 전송 대기열을 사용합니다.
 
+2026-12-15 수집 API와 전체 현황 화면을 운영 서비스에 배포했습니다.
+접속 주소는 https://dashboard.3dowon.com/#operations 입니다. 기존 탭은 새로고침하고
+**GitHub 연결**로 로그인합니다. 장치 연결과 텔레그램 설정은 아래 절차로 완료합니다.
+
 ## 최초 서비스 연결
 
 현재 코드만으로 기존 서비스에 자동 배포되지는 않습니다. 이 순서로 연결합니다.
 
 1. 이 저장소에서 `npm.cmd ci`, `npx.cmd wrangler login`을 실행합니다. 기존 로그인에
    `d1:write`가 없으면 D1 API가 10000 인증 오류를 반환하므로 재인증이 필요합니다.
+   권한이 계속 누락되면 `npx.cmd wrangler login --scopes user:read account:read workers:write workers_scripts:write workers_routes:write zone:read d1:write`로 명시해서 허용합니다.
 2. `node scripts/setup-operations.mjs --provision`으로 `dowon-operations` DB를
    만들거나 찾아서 `OPERATIONS_DB` 바인딩을 추가하고 마이그레이션을 적용합니다.
    생성된 실제 DB ID가 들어간 `wrangler.toml`도 코드와 함께 보관합니다.
@@ -28,7 +33,19 @@
    센서 연결 끊김·복구, 영상 완료·중도 종료를 검증합니다.
 
 봇을 다시 만들 필요는 없습니다. 기존 봇 설정에 저장된 `chat_id`를 사용하면 됩니다.
-코드는 봇 토큰이나 채팅 ID를 읽어내거나, 운영 봇에 테스트 메시지를 자동 발송하지 않습니다.
+토큰은 Telegram의 공식 @BotFather에서 `/mybots` → 기존 봇 → API Token으로 확인합니다.
+다른 프로그램에서 사용하지 않는 봇이고 채팅 ID를 모르면 아래 명령을 실행합니다.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/set-telegram-secrets.ps1 -FindChat
+```
+
+토큰을 가려진 입력창에 입력하고, 안내되는 봇의 **개인 채팅**으로 화면의 `SKZ-…`
+확인 코드를 보냅니다. 5분 안에 일치하는 메시지를 찾으면 채팅 ID를 자동으로 확인하고,
+두 값을 Cloudflare에 저장한 뒤 테스트 메시지를 한 번 보냅니다. 토큰은 파일·명령행·로그에
+남기지 않습니다. 기존 webhook이 있으면 중단하며, 수신 메시지를 확인 처리하거나 삭제하지
+않습니다. 다른 프로그램이 사용 중인 봇에는 알려진 채팅 ID를 입력하는 기본 모드를 사용하세요.
+설정 후 대시보드의 테스트 알림 버튼으로 서버를 통한 발송도 확인합니다.
 
 ## 집계와 장애 처리
 

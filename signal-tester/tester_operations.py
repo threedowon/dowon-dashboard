@@ -140,7 +140,8 @@ class Operations:
             def redirect_request(self, *_args, **_kwargs):
                 return None
         request = urllib.request.Request(url, data=json.dumps(body).encode(), headers={
-            'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token})
+            'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token,
+            'User-Agent': 'SignalTester/1.4.4 (+https://github.com/threedowon/dowon-dashboard)'})
         with urllib.request.build_opener(NoRedirect()).open(request, timeout=8) as response:
             return json.loads(response.read(65536))
 
