@@ -88,3 +88,29 @@ a.index-row:focus-visible .index-tab { text-decoration:underline; text-underline
   .index-tab { padding-inline:14px; gap:4px; font-size:clamp(13px,3.5vw,16px); }
 }
 @media(forced-colors:active) { .index-front { clip-path:none; border:1px solid; } .index-tab::before { border-bottom:1px solid; } }
+
+/* Pull the sheet without shifting the pointer targets in the stack. */
+.index-row .index-preview {
+  position:absolute; left:3%; top:calc(var(--tab-height) + 4px);
+  opacity:0; pointer-events:none; color:var(--index-ink);
+  font:400 clamp(12px,1.25vw,15px)/1.2 Arial,Helvetica,sans-serif;
+}
+.index-row::before,.index-row .index-tab,.index-preview { transform:translateY(var(--lift,0px)); }
+#homePage a.index-row::before,#homePage a.index-row .index-tab,#homePage .index-preview {
+  transition:transform 170ms cubic-bezier(.2,.75,.25,1),opacity 130ms;
+}
+@media (hover:hover) and (pointer:fine) {
+  a.index-row:hover { --lift:calc(-.85 * var(--tab-height)); }
+  a.index-row:hover .index-preview { opacity:1; }
+}
+a.index-row:focus-visible { --lift:calc(-.85 * var(--tab-height)); }
+a.index-row:focus-visible .index-preview { opacity:1; }
+.index-curtain {
+  position:fixed; z-index:2147483000; pointer-events:none;
+  background:#dededc; border:1.4px solid #151614; border-radius:8px 8px 0 0;
+}
+.index-curtain .index-tab { --stroke:1.4px; --index-ink:#151614; color:#151614; }
+.index-curtain .index-tab::before { background:#fff17a; border-color:#151614; border-width:1.4px; }
+@media(prefers-reduced-motion:reduce) {
+  #homePage a.index-row::before,#homePage a.index-row .index-tab,#homePage .index-preview { transition:none; }
+}
