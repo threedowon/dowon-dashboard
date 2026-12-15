@@ -30,21 +30,27 @@ async function main(){
  const bot=await telegram('getMe'),hook=await telegram('getWebhookInfo');
  if(hook.url)throw Error('This bot has an existing webhook. No settings were changed. Use the known chat ID with the regular setup script instead.');
  const nonce='SKZ-'+randomBytes(12).toString('hex').toUpperCase();
- const started=Math.floor(Date.now()/1000),deadline=Date.now()+300000;
- console.log(`\nOpen https://t.me/${bot.username} in Telegram. Press Start if needed.`);
+ const deadline=Date.now()+300000;
+ console.log(`\nOpen https://t.me/${bot.username}?start=${nonce} in Telegram and press START.`);
+ console.log('This link sends the verification code to the correct bot automatically.');
  console.log(`Send this exact code in a PRIVATE chat with that bot:\n\n${nonce}\n`);
  console.log('Waiting up to 5 minutes. Existing bot updates will not be acknowledged or deleted.');
  let chatId;
  while(Date.now()<deadline){
   // No offset or allowed_updates: preserve the bot's existing update settings.
   const updates=await telegram('getUpdates',{timeout:0,limit:100});
-  const matches=updates.map(v=>v.message).filter(m=>m&&m.text===nonce&&m.date>=started-5&&m.chat?.type==='private'&&m.from?.id===m.chat.id);
+  const matches=updates.map(v=>v.message).filter(m=>{
+   const value=typeof m?.text==='string'?m.text.trim():'';
+   // The freshly generated random challenge supplies freshness without relying on the PC clock.
+   return (value===nonce||value==='/start '+nonce)&&m.chat?.type==='private'&&m.from?.id===m.chat.id;
+  });
   const ids=[...new Set(matches.map(m=>String(m.chat.id)))];
   if(ids.length>1)throw Error('More than one matching chat. Nothing was saved; retry with a new code.');
   if(ids.length===1){chatId=ids[0];break;}
   await new Promise(resolve=>setTimeout(resolve,3000));
  }
  if(!chatId)throw Error('No matching message received. Rerun and send the new code to the selected bot.');
+ console.log('Verification received. Saving Telegram settings to Cloudflare...');
  save('TELEGRAM_BOT_TOKEN',token);
  save('TELEGRAM_CHAT_ID',chatId);
  await telegram('sendMessage',{chat_id:chatId,text:'SKZ 운영 알림 연결 테스트\n텔레그램 설정을 저장했습니다. Player와 Signal Tester의 오류 알림을 이 채팅으로 받습니다.'});
