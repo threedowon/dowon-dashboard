@@ -2,7 +2,6 @@
   const home = document.getElementById('homePage');
   const intro = document.getElementById('folioIntro');
   const sheet = document.getElementById('retroMainWindow');
-  const close = document.getElementById('folioClose');
   const heading = document.getElementById('homeTitle');
   const cover = intro.querySelector('.folio-object');
   const canvas = intro.querySelector('canvas');
@@ -112,8 +111,10 @@
   }
 
   intro.addEventListener('click', openFolder);
-  close.hidden = false;
-  close.addEventListener('click', () => showCover(true));
+  for (const button of sheet.querySelectorAll('[data-folio-close]')) {
+    button.hidden = false;
+    button.addEventListener('click', () => showCover(true));
+  }
   motion.addEventListener('change', () => {
     if (motion.matches && home.dataset.folio === 'turning') showIndex();
   });
