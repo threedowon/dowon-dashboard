@@ -59,6 +59,11 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  await click('#opsPageNav [data-ops-page=programs]');await page('programs');
  assert.equal(await run("document.querySelectorAll('.ops-device').length"),2);await shot('-devices-issue');
  await run("document.getElementById('opsProgramSearch').value='COM9';document.getElementById('opsProgramSearch').dispatchEvent(new Event('input'))");assert.equal(await run("document.querySelectorAll('.ops-device').length"),1);await run("document.getElementById('opsProgramSearch').value='';document.getElementById('opsProgramSearch').dispatchEvent(new Event('input'))");
+ await click('#opsContentChips a:last-child');await wait("new URL(location.href).searchParams.get('opsContent')==='__common__' && !document.getElementById('opsScreens').hidden");assert.equal(await run("document.querySelectorAll('.ops-device').length"),0);
+ await click('#opsPageNav [data-ops-page=stats]');await page('stats');assert.equal(await run("document.getElementById('opsStarted').textContent"),'0회');
+ await click('#opsPageNav [data-ops-page=programs]');await page('programs');await click('#opsContentChips a:nth-child(2)');await wait("new URL(location.href).searchParams.get('opsContent')==='SKZ' && !document.getElementById('opsScreens').hidden");
+ assert.match(await run("Array.from(document.querySelectorAll('.ops-device')).find(row=>row.textContent.includes('Player')).textContent"),/1회/);
+ await click('#opsPageNav [data-ops-page=stats]');await page('stats');await click('#opsPageNav [data-ops-page=programs]');await page('programs');
  await click('#opsProgramFilters [data-state=issues]');assert.equal(await run("document.querySelectorAll('.ops-device').length"),1);
  await run('history.back()');await wait("new URL(location.href).searchParams.get('opsState')===null");assert.equal(await run("document.querySelectorAll('.ops-device').length"),2);
  await run('history.back()');await page('stats');
@@ -94,6 +99,7 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  await wait("document.getElementById('opsRegistrationResult').checkVisibility()");
  assert.equal(sql.prepare("SELECT content_id FROM operation_devices WHERE program_name='조명 제어'").get().content_id,null);assert.equal(sql.prepare("SELECT location FROM operation_devices WHERE program_name='조명 제어'").get().location,'');await click('#opsCheckConnection');await wait("document.getElementById('opsConnectionStatus').textContent.includes('아직 신호가 없습니다')");
  assert.equal(await run("document.getElementById('opsDownload').checkVisibility()"),true);await shot('-connection');
+ sql.prepare("UPDATE operation_devices SET last_seen=? WHERE program_name='조명 제어'").run(new Date().toISOString());await click('#opsCheckConnection');await wait("document.getElementById('opsConnectionBadge').textContent==='신호 수신 완료'");
  await click('#opsRegistrationDone');await page('programs');await wait("document.querySelectorAll('.ops-device').length===1");
  assert.match(await run("document.getElementById('opsDevices').textContent"),/조명 제어/);
  await click('#opsPageNav [data-ops-page=settings]');await page('settings');
