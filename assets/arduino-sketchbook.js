@@ -17,7 +17,7 @@
   async function request(options) {
     let response;
     try{response=await fetch(api,{credentials:'include',...options,signal:AbortSignal.timeout(20000)});}catch{$('sketchConnection').textContent='Connection unavailable';$('sketchConnection').classList.remove('is-connected');throw Error(location.hostname==='127.0.0.1'||location.hostname==='localhost'?'로컬 미리보기에서는 계정 저장을 사용할 수 없습니다. 운영 사이트에서 저장해주세요.':'서버에 연결하지 못했습니다. 연결을 확인한 후 다시 시도해주세요.');}
-    if(response.status===401) {$('sketchConnection').textContent='Not connected';$('sketchConnection').classList.remove('is-connected');$('sketchLogin').hidden=false;$('sketchEditorLogin').hidden=false;throw Error('GitHub 연결 후 저장할 수 있습니다. 입력 내용은 이 브라우저에 임시 보관됩니다.');}
+    if(response.status===401) {$('sketchConnection').textContent='Not connected';$('sketchConnection').classList.remove('is-connected');$('sketchLogin').hidden=false;$('sketchEditorLogin').hidden=false;throw Error('로그인 후 저장할 수 있습니다. 입력 내용은 이 브라우저에 임시 보관됩니다.');}
     const data=await response.json();
     if(!response.ok)throw Error(data.error||'요청을 처리하지 못했습니다.');
     $('sketchConnection').textContent='GitHub connected';$('sketchConnection').classList.add('is-connected');
@@ -147,7 +147,7 @@
       const {document:doc}=await request({method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({document:editing,revision:editing.revision||null})});
       documents.set(doc.id,doc);selectedId=doc.id;render();
       try{localStorage.removeItem(draftKey);}catch{}
-      $('sketchRestore').hidden=true;dirty=false;editing=null;$('sketchEditor').close();message('저장했습니다. 다른 기기에서도 GitHub에 연결하면 확인할 수 있습니다.');
+      $('sketchRestore').hidden=true;dirty=false;editing=null;$('sketchEditor').close();message('저장했습니다. 다른 기기에서도 대시보드에 로그인하면 확인할 수 있습니다.');
     }catch(error){$('sketchEditorStatus').textContent=error.message+' 입력한 내용은 그대로 유지됩니다.';}
     finally{saving=false;controls.forEach(el=>el.disabled=false);}
   };

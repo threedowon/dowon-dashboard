@@ -18,7 +18,7 @@
     $('archiveUsage').textContent=ready?documents.length+'개 파일 · '+size(documents.reduce((n,d)=>n+d.size,0))+' 사용 중':'';
     const query=$('archiveSearch').value.toLowerCase();
     const rows=documents.filter(d=>d.filename.toLowerCase().includes(query)).map(d=>'<tr><td>'+esc(d.filename)+'</td><td>'+size(d.size)+'</td><td>'+esc(new Date(d.createdAt).toLocaleString('ko-KR'))+'</td><td class="transfer-actions"><button class="btn" data-download="'+esc(d.id)+'" '+(busy?'disabled':'')+'>다운로드</button><button class="btn editable" data-delete="'+esc(d.id)+'" '+(busy?'disabled':'')+'>삭제</button></td></tr>').join('');
-    $('archiveList').innerHTML='<table class="transfer-table" aria-label="보관된 파일"><thead><tr><th>파일</th><th>크기</th><th>보관일</th><th>작업</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" class="transfer-empty">'+(readonly?'공유 문서에는 보관 파일이 포함되지 않습니다.':ready?(query?'검색 결과가 없습니다.':'보관된 파일이 없습니다.'):'GitHub 연결 후 보관 파일을 확인할 수 있습니다.')+'</td></tr>')+'</tbody></table>';
+    $('archiveList').innerHTML='<table class="transfer-table" aria-label="보관된 파일"><thead><tr><th>파일</th><th>크기</th><th>보관일</th><th>작업</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" class="transfer-empty">'+(readonly?'공유 문서에는 보관 파일이 포함되지 않습니다.':ready?(query?'검색 결과가 없습니다.':'보관된 파일이 없습니다.'):'로그인 후 보관 파일을 확인할 수 있습니다.')+'</td></tr>')+'</tbody></table>';
   }
   async function request(path='',options={}){
     const response=await fetch(base+'/api/archive'+path,{credentials:'include',...options});

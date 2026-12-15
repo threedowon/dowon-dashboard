@@ -84,7 +84,7 @@ globalThis.IdeaCloud={
    if(j?.dirty){const copy={...clone(j.record),projectId:crypto.randomUUID(),name:(j.record.name+' (이 기기 복사)').slice(0,200),_cloudRevision:null,_dirty:true,_conflict:false};const backup=job(copy);await persist(backup);schedule(backup);}
    const next=j||job(record);next.record=record;next.revision=remote.revision;next.dirty=false;next.conflict=false;next.error='';await persist(next);emit(id);return clone(next.record);
   }
-  function message(id){const j=jobs.get(id);if(j?.conflict)return '다른 컴퓨터의 변경이 있어요. 내 변경은 이 기기에 보관 중입니다.';if(j?.error)return '이 기기에 저장됨 · '+j.error;if(!connected)return '이 기기에 저장됨 · GitHub 연결 후 자동 동기화됩니다.';if(j?.running)return 'GitHub에 이미지와 보드를 저장 중…';if(j?.dirty)return '이 기기에 저장됨 · GitHub 자동 저장 대기 중';return '● GitHub 자동 저장 · 다른 컴퓨터에서도 이어서 볼 수 있어요.';}
+  function message(id){const j=jobs.get(id);if(j?.conflict)return '다른 컴퓨터의 변경이 있어요. 내 변경은 이 기기에 보관 중입니다.';if(j?.error)return '이 기기에 저장됨 · '+j.error;if(!connected)return '이 기기에 저장됨 · 로그인 후 자동 동기화됩니다.';if(j?.running)return 'GitHub에 이미지와 보드를 저장 중…';if(j?.dirty)return '이 기기에 저장됨 · GitHub 자동 저장 대기 중';return '● GitHub 자동 저장 · 다른 컴퓨터에서도 이어서 볼 수 있어요.';}
   return {all,get,put,message,isCloud:true,get connected(){return connected;},hasConflict:id=>!!jobs.get(id)?.conflict,subscribe(fn){listeners.add(fn);return ()=>listeners.delete(fn);},resolve,
    async retry(id){await all();const j=jobs.get(id);if(j&&!j.conflict){clearTimeout(j.timer);await save(j);}return get(id);},
    async flush(){for(const j of jobs.values()){clearTimeout(j.timer);await save(j);}},
