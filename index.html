@@ -182,7 +182,7 @@ html[data-active-page="home"] .side{display:none}
 <button class="folio-intro" id="folioIntro" type="button" aria-label="Open Workspace" aria-controls="retroMainWindow" hidden>
   <span class="folio-object" aria-hidden="true">
     <span class="folio-flap folio-upper">
-      <span class="folio-imprint">Dowon<br>Workspace</span>
+      <span class="folio-imprint">3Dowon<br>Workspace</span>
       <span class="folio-eyelet"></span>
     </span>
     <span class="folio-flap folio-lower">
@@ -193,9 +193,11 @@ html[data-active-page="home"] .side{display:none}
   <span class="folio-prompt">Click anywhere to open <span aria-hidden="true">↗</span></span>
 </button>
 <div id="retroMainWindow" class="folio-spread">
+<button type="button" class="folio-fastener folio-left" data-folio-close aria-label="Close folder" title="Close folder" hidden></button>
+<button type="button" class="folio-fastener folio-right" data-folio-close aria-label="Close folder" title="Close folder" hidden></button>
 <nav class="folio-tabs" aria-label="Workspace folders"></nav>
 <article class="folio-sheet">
-<header class="folio-heading"><h1 id="homeTitle" tabindex="-1">Workspace</h1><button class="folio-command" id="folioClose" type="button" hidden>Close folder</button></header>
+<header class="folio-heading"><h1 id="homeTitle" tabindex="-1">Workspace</h1><button class="folio-command" id="folioClose" data-folio-close type="button" hidden>Close folder</button></header>
 <div class="catalog-grid"><a class="catalog-card object-card" href="#milestones" aria-labelledby="milestoneCardTitle"><div class="catalog-symbol object-0" aria-hidden="true"><img src="assets/dashboard-objects/retro-v1/milestones.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">01</span><div class="catalog-card-head"><div><h2 id="milestoneCardTitle">Milestones</h2><span class="catalog-en">Milestones</span></div></div><div class="catalog-details"><p>Plan project goals and schedules.</p><div class="catalog-status"><span id="homeMilestoneSummary">Explore projects</span></div></div></a>
 <a class="catalog-card object-card" href="#pdf" aria-labelledby="pdfCardTitle"><div class="catalog-symbol object-1" aria-hidden="true"><img src="assets/dashboard-objects/retro-v1/library.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">02</span><div class="catalog-card-head"><div><h2 id="pdfCardTitle">PDF Library</h2><span class="catalog-en">Document library</span></div></div><div class="catalog-details"><p>Keep documents to read and revisit.</p><div class="catalog-status">Upload documents · Browse by tag</div></div></a>
 <a class="catalog-card object-card" href="#ideas" aria-labelledby="ideasCardTitle"><div class="catalog-symbol object-2" aria-hidden="true"><img src="assets/dashboard-objects/retro-v1/ideas.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">03</span><div class="catalog-card-head"><div><h2 id="ideasCardTitle">Reference</h2><span class="catalog-en">Reference</span></div></div><div class="catalog-details"><p>Collect images, references, and ideas.</p><div class="catalog-status">Images · Links · Project boards</div></div></a>
