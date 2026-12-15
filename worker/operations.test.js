@@ -10,6 +10,8 @@ export function database(){
  sql.exec(readFileSync(new URL('./migrations/0002_operation_projects.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('./migrations/0003_flexible_programs.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('./migrations/0004_program_lifecycle.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('./migrations/0005_operation_watch.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('./migrations/0006_project_workspace.sql',import.meta.url),'utf8'));
  const wrap=(query,params=[])=>({bind:(...values)=>wrap(query,values),first:async()=>sql.prepare(query).get(...params)||null,all:async()=>({results:sql.prepare(query).all(...params)}),run:async()=>({meta:sql.prepare(query).run(...params)})});
  return {sql,prepare:wrap,batch:async statements=>{sql.exec('BEGIN');try{const result=[];for(const s of statements)result.push(await s.all());sql.exec('COMMIT');return result;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 }
@@ -17,7 +19,7 @@ async function fixture(t){
  const db=database();t.after(()=>db.sql.close());
  const env={OPERATIONS_DB:db};
  const register=async(source='player')=>{const r=await operationsAdmin(new Request('https://api.3dowon.com/api/operations/devices',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({source,contentId:'SKZ',label:'SKZ-01'})}),env);assert.equal(r.status,201);return r.json();};
- const send=(device,events,extra={})=>operationsNative(new Request('https://api.3dowon.com/native/operations/events',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+device.token,...extra},body:JSON.stringify({events,heartbeat:{bootId:crypto.randomUUID(),mode:'running'}})}),env);
+ const send=(device,events,extra={},launches=[])=>operationsNative(new Request('https://api.3dowon.com/native/operations/events',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+device.token,...extra},body:JSON.stringify({events,launches,heartbeat:{bootId:crypto.randomUUID(),mode:'running'}})}),env);
  const event=(d,fields={})=>({id:crypto.randomUUID(),bootId:crypto.randomUUID(),deviceId:d.deviceId,contentId:'SKZ',source:d.source,at:new Date().toISOString(),kind:'error',code:'playback',target:'',message:'테스트 오류',...fields});
  const summary=async date=>(await operationsAdmin(new Request('https://api.3dowon.com/api/operations/summary'+(date?'?date='+date:'')),env)).json();
  return {db,env,register,send,event,summary};
@@ -49,6 +51,21 @@ test('JST boundary uses occurrence time; invalid batches commit nothing; raw dat
  await f.send(d,[a,b]);assert.equal((await f.summary('2026-01-01')).counts.started,1);assert.equal((await f.summary('2026-01-02')).counts.started,1);
  assert.ok(!f.db.sql.prepare('SELECT body FROM operation_events WHERE id=?').get(b.id).body.includes('private'));
  assert.throws(()=>japanDay('2026-02-30'));
+});
+test('login launches notify once per Signal Tester boot without counting an incident or experience',async t=>{
+ const f=await fixture(t),d=await f.register('signal-tester'),player=await f.register();
+ Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});
+ const make=(device)=>{const id=crypto.randomUUID();return f.event(device,{id,bootId:id,kind:'program.autostart',code:'windows-login',message:'Windows 로그인으로 자동 실행되었습니다.'});};
+ const first=make(d),second=make(d),messages=[];
+ const deliver=()=>deliverOperationAlerts(f.env,{transport:async(url,options)=>{messages.push(JSON.parse(options.body).text);return Response.json({ok:true});}});
+ assert.equal((await f.send(player,[],{},[make(player)])).status,400);
+ assert.equal((await f.send(d,[],{},[{...first,id:crypto.randomUUID()}])).status,400);
+ assert.deepEqual((await (await f.send(d,[],{},[first])).json()).accepted,[first.id]);
+ await deliver();await f.send(d,[],{},[first,second]);await deliver();
+ assert.equal(messages.length,2);for(const msg of messages)assert.match(msg,/자동 실행/);
+ const summary=await f.summary();assert.equal(summary.incidents.errors,0);assert.equal(summary.incidents.recovered,0);assert.equal(summary.counts.started,0);
+ f.db.sql.prepare('UPDATE operation_devices SET maintenance_until=? WHERE id=?').run(Date.now()+60000,d.deviceId);
+ await f.send(d,[],{},[make(d)]);await deliver();assert.equal(messages.length,2);
 });
 test('telegram retries independently, leases concurrent dispatches, and suppresses repeated incidents',async t=>{
  const f=await fixture(t),d=await f.register();Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});
@@ -233,4 +250,116 @@ test('a recurrence notifies within five minutes even if the previous episode alr
  await programPost(f,'incident-review',{deviceId:d.deviceId,episodeId:first.id,acknowledged:true,note:''});
  await f.send(d,[make(1000),make(2000,'recovered')]);await deliverOperationAlerts(f.env,{transport});assert.equal(count,2,'only recovery sends, not the acknowledged reminder');
  await f.send(d,[make(3000)]);await deliverOperationAlerts(f.env,{transport});assert.equal(count,3);
+});
+
+const {runOperationWatch,windowsAt,validateSchedule}=await import('./src/operation-watch.js');
+const {sendTelegram}=await import('./src/operations.js');
+function weekly(extra={}) {
+ return {enabled:true,zone:'Asia/Tokyo',week:Array(7).fill({open:'10:00',close:'18:00'}),prep:30,summary:10,exceptions:[],...extra};
+}
+test('project schedule validates holidays, time zone, and overnight local dates',async t=>{
+ const f=await fixture(t);
+ const post=s=>programPost(f,'schedule',{projectId:'dfesta-japan',schedule:s});
+ const sample=weekly({week:Array(7).fill({open:'22:00',close:'02:00'}),exceptions:[{date:'2026-12-16',hours:null}]});
+ assert.equal((await post(sample)).status,200);
+ assert.deepEqual((await f.summary()).projects[0].schedule,sample);
+ const at=Date.parse('2026-12-16T01:30:00+09:00');
+ const active=windowsAt(sample,at).filter(w=>at>=w.open&&at<w.close);
+ assert.deepEqual(active.map(w=>w.date),['2026-12-15']);
+ for(const bad of [weekly({zone:'bad'}),weekly({prep:-1}),weekly({exceptions:[{date:'2026-02-30',hours:null}]}),weekly({week:[null]})])assert.equal((await post(bad)).status,400);
+ const dst=validateSchedule(weekly({zone:'America/New_York',week:Array(7).fill({open:'01:00',close:'04:00'})}));
+ const shift=windowsAt(dst,Date.parse('2026-03-08T06:30:00Z')).find(w=>w.date==='2026-03-08');
+ assert.equal(shift.close-shift.open,2*3600000);
+});
+test('clock-driven monitoring reports a never-started PC, one recovery reply, missing heartbeats, and intentional stop separately',async t=>{
+ const f=await fixture(t),d=await f.register('signal-tester');
+ Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});
+ const sent=[],clockAt=t=>Date.parse('2026-12-16T'+t+':00+09:00');
+ const watch=time=>runOperationWatch(f.env,sendTelegram,{clock:()=>clockAt(time),transport:async(_url,o)=>{sent.push(JSON.parse(o.body));return Response.json({ok:true,result:{message_id:sent.length}});}});
+ f.db.sql.prepare('UPDATE operation_devices SET created_at=? WHERE id=?').run('2026-12-10T00:00:00Z',d.deviceId);
+ await watch('09:40'); assert.equal(sent.length,0);
+ await programPost(f,'schedule',{projectId:'dfesta-japan',schedule:weekly()});
+ await watch('09:34');assert.equal(sent.length,0);
+ await watch('09:35');await watch('09:36');assert.equal(sent.length,1);assert.match(sent[0].text,/첫 응답 대기/);
+ const boot=crypto.randomUUID();
+ const heartbeat=async(time,state,sequence,bootId=boot,runs=7)=>{
+  t.mock.method(Date,'now',()=>clockAt(time));
+  try {
+   const req=new Request('http://localhost/native/operations/events',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+d.token},body:JSON.stringify({events:[],heartbeat:{bootId,state,mode:state,sequence,monitor:{ready:2,planned:3,ruleRuns:runs}}})});
+   const resp=await operationsNative(req,f.env);assert.equal(resp.status,200,await resp.text());
+  } finally {Date.now.mock.restore();}
+ };
+ await heartbeat('09:38','running',1);await watch('09:38');assert.equal(sent[1].reply_parameters.message_id,1);
+ await watch('09:43');assert.match(sent[2].text,/PC 미응답/);
+ await heartbeat('09:44','stopped',2);await heartbeat('09:45','running',1);
+ await watch('09:45');assert.match(sent[3].text,/정상 종료/);assert.equal(sent[3].disable_notification,true);
+ await watch('09:49');assert.match(sent[4].text,/정상 종료 후 미실행/);
+ await watch('09:50');await watch('09:51');assert.equal(sent.filter(m=>m.text.includes('개장 전 요약')).length,1);
+ assert.match(sent.at(-1).text,/PC 응답 0\/1.*정상 종료 1대/);
+ const next=crypto.randomUUID();await heartbeat('09:52','running',1,next,2);await heartbeat('09:53','stopped',99,boot);
+ const stored=f.db.sql.prepare('SELECT boot_id,lifecycle_state FROM operation_devices WHERE id=?').get(d.deviceId);
+ assert.equal(stored.boot_id,next);assert.equal(stored.lifecycle_state,'running');
+ assert.equal(f.db.sql.prepare('SELECT runs FROM operation_rule_totals WHERE device_id=?').get(d.deviceId).runs,9);
+});
+test('pre-open digest is project-scoped, survives send failure and is skipped on closed days',async t=>{
+ const f=await fixture(t);Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});
+ await programPost(f,'schedule',{projectId:'dfesta-japan',schedule:weekly({exceptions:[{date:'2026-12-17',hours:null}]})});
+ let now=Date.parse('2026-12-16T09:50:00+09:00'),attempts=0;
+ const delivery=()=>runOperationWatch(f.env,sendTelegram,{clock:()=>now,transport:async()=>{attempts++;return Response.json({ok:attempts>1});}});
+ await delivery();await delivery();assert.equal(attempts,1);
+ now+=60000;await Promise.all([delivery(),delivery()]);assert.equal(attempts,2);
+ now+=86400000;await delivery();assert.equal(attempts,2);
+ assert.match(f.db.sql.prepare("SELECT message FROM operation_watch_notices WHERE kind='summary'").get().message,/등록된 Signal Tester 없음/);
+});
+
+
+test('opening digest reports prior local-day outages, longest duration, observed rule runs and current device readiness',async t=>{
+ const f=await fixture(t),device=await f.register('signal-tester');
+ const now=Date.parse('2026-12-16T09:50:00+09:00'),id=device.deviceId;
+ f.db.sql.prepare('UPDATE operation_projects SET schedule=? WHERE id=?').run(JSON.stringify(weekly()),'dfesta-japan');
+ f.db.sql.prepare("UPDATE operation_devices SET monitor_ready=2,monitor_planned=3,lifecycle_state='running',last_seen=? WHERE id=?").run(new Date(now).toISOString(),id);
+ f.db.sql.prepare('INSERT INTO operation_rule_totals VALUES(?,?,?)').run(id,'2026-12-15',1240);
+ const put=f.db.sql.prepare("INSERT INTO operation_events(device_id,id,at,received_at,kind,code,target,message,body) VALUES(?,?,?,?,?,'connection','DMX','','{}')");
+ for(const [offset,kind] of [[0,'error'],[1000,'error'],[4000,'recovered']]){
+  const stamp=new Date(now-86400000+offset).toISOString();put.run(id,crypto.randomUUID(),stamp,stamp,kind);
+ }
+ Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});
+ const messages=[];
+ await runOperationWatch(f.env,sendTelegram,{clock:()=>now,transport:async(_,o)=>{messages.push(JSON.parse(o.body));return Response.json({ok:true});}});
+ assert.equal(messages.length,1);assert.match(messages[0].text,/자동 연결 장치 2\/3/);
+ assert.match(messages[0].text,/연결 장애 1회 · 최장 4초/);assert.match(messages[0].text,/규칙 실행 1240회/);
+});
+
+test('project workspace persists metadata and first content atomically; archival preserves history and requires retired programs',async t=>{
+ const f=await fixture(t),post=(route,body)=>operationsAdmin(new Request('https://api.3dowon.com/api/operations/'+route,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),f.env);
+ const fields={name:'Workspace',location:'Tokyo',start_date:'2026-12-01',end_date:'2027-02-28',timezone:'Asia/Tokyo',trackExperiences:true,firstContent:'Interactive'};
+ const created=await post('projects',fields);assert.equal(created.status,201);const p=await created.json();
+ const content=f.db.sql.prepare('SELECT * FROM operation_contents WHERE project_id=?').get(p.id);assert.equal(content.name,'Interactive');
+ assert.equal((await post('projects',{...fields,name:'Bad dates',end_date:'2026-02-30'})).status,400);
+ assert.equal((await post('projects',{...fields,name:'Reversed dates',end_date:'2026-01-01'})).status,400);
+ assert.equal((await post('projects',{...fields,name:'Bad zone',timezone:'America/New_York'})).status,400);
+ assert.equal((await post('projects',fields)).status,409);
+ assert.equal((await post('project-settings',{projectId:p.id,trackExperiences:false,description:'입구 안내'})).status,200);
+ let saved=f.db.sql.prepare('SELECT * FROM operation_projects WHERE id=?').get(p.id);assert.equal(saved.location,'Tokyo');assert.equal(saved.description,'입구 안내');assert.equal(saved.start_date,'2026-12-01');
+ const d=await (await post('devices',{projectId:p.id,contentId:content.id,source:'custom',programName:'Guide',label:'PC-01',location:'入口'})).json();assert.ok(d.deviceId);
+ assert.equal(f.db.sql.prepare('SELECT location FROM operation_devices WHERE id=?').get(d.deviceId).location,'入口');
+ assert.equal((await post('project-archive',{projectId:p.id,archived:true})).status,409);
+ assert.equal((await post('content-settings',{projectId:p.id,contentId:content.id,name:'Entrance'})).status,200);
+ assert.equal((await post('content-settings',{projectId:'dfesta-japan',contentId:content.id,name:'Wrong project'})).status,404);
+ await post('program-archive',{deviceId:d.deviceId});assert.equal((await post('project-archive',{projectId:p.id,archived:true})).status,200);
+ saved=(await f.summary()).projects.find(v=>v.id===p.id);assert.ok(saved.archived_at);assert.equal(saved.deviceCount,0);
+ assert.equal((await post('devices',{projectId:p.id,source:'player',label:'blocked'})).status,400);
+ assert.equal((await post('project-archive',{projectId:p.id,archived:false})).status,200);
+ assert.equal(f.db.sql.prepare('SELECT count(*) n FROM operation_devices WHERE project_id=?').get(p.id).n,1);
+});
+
+test('dashboard ranges use local dates, keep current problems independent of date, and return no device credentials',async t=>{
+ const f=await fixture(t),d=await f.register(),sessionId=crypto.randomUUID();
+ await f.send(d,[f.event(d,{kind:'experience.start',sessionId,at:'2026-01-01T15:00:00.000Z'}),f.event(d,{kind:'experience.complete',sessionId,at:'2026-01-01T15:03:00.000Z'}),f.event(d,{at:'2026-01-01T15:04:00.000Z',message:'Historical issue'})]);
+ const read=async query=>{const r=await operationsAdmin(new Request('https://api.3dowon.com/api/operations/summary?'+query),f.env);assert.equal(r.status,200);return r.json();};
+ const daily=await read('date=2026-01-08&projectId=dfesta-japan');assert.equal(daily.counts.started,0);assert.equal(daily.recent.length,0);assert.equal(daily.activity[0].message,'Historical issue');
+ const weekly=await read('date=2026-01-08&days=7&projectId=dfesta-japan');assert.equal(weekly.counts.started,1);assert.equal(weekly.counts.completed,1);assert.equal(weekly.hours.reduce((sum,h)=>sum+h.count,0),1);assert.equal(weekly.contents[0].counts.started,1);assert.equal(weekly.days,7);
+ assert.equal(weekly.devices[0].current_issues[0].message,'Historical issue');assert.equal(weekly.projects[0].attention,1);
+ const json=JSON.stringify(weekly);assert.ok(!json.includes(d.token));assert.ok(!json.includes('token_hash'));
+ assert.equal((await operationsAdmin(new Request('https://api.3dowon.com/api/operations/summary?days=31'),f.env)).status,400);
 });

@@ -1,8 +1,10 @@
+import {projectAdmin} from './operation-projects.js';
 import {programFields,currentIncidentsSQL,describeProgram,programAdmin} from './operation-programs.js';
+import {heartbeatStatements,validateSchedule} from './operation-watch.js';
 const legacyProject='dfesta-japan';
 const identifier=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(value);
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
-const kinds=new Set(['experience.start','experience.complete','experience.abandoned','experience.interrupted','error','recovered']);
+const kinds=new Set(['experience.start','experience.complete','experience.abandoned','experience.interrupted','error','recovered','program.autostart']);
 const response=(body,status=200,headers={})=>Response.json(body,{status,headers:{'cache-control':'no-store',...headers}});
 const sha=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),v=>v.toString(16).padStart(2,'0')).join('');
 function requireDB(env){if(!env.OPERATIONS_DB)throw Object.assign(Error('운영 기록 DB 설정이 필요합니다.'),{status:503});return env.OPERATIONS_DB;}
@@ -20,6 +22,7 @@ export function validateEvent(event,device,now=Date.now()){
  if(event?.projectId!==undefined&&event.projectId!==(device.project_id||legacyProject))fail('Invalid project identity');
  if(!event||!uuid.test(event.id)||!uuid.test(event.bootId)||event.deviceId!==device.id||event.source!==device.source||event.contentId!==device.content_id||!kinds.has(event.kind))fail('Invalid event identity or kind');
  if(!text(event.at,30)||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(event.at)||!Number.isFinite(Date.parse(event.at))||new Date(event.at).toISOString()!==event.at||Date.parse(event.at)>now+300000||Date.parse(event.at)<Date.UTC(2020,0,1))fail('Invalid event time; check PC clock');
+ if(event.kind==='program.autostart'&&(device.source!=='signal-tester'||event.id!==event.bootId||event.code!=='windows-login'))fail('Invalid login launch');
  if(event.kind.startsWith('experience.')){
    if(device.source==='signal-tester'||!device.counts_experiences)fail('This program is not authorized to count experiences');
    if(!uuid.test(event.sessionId))fail('Invalid session');
@@ -35,12 +38,16 @@ export async function operationsNative(req,env,ctx){
   if(new URL(req.url).pathname!=='/native/operations/events'||req.method!=='POST')return response({error:'Not found'},404);
   const db=requireDB(env),credential=(req.headers.get('authorization')||'').match(/^Bearer ([A-Za-z0-9_-]{40,100})$/)?.[1];
   if(!credential)return response({error:'Device key required'},401);
-  const device=await db.prepare('SELECT d.*,p.track_experiences FROM operation_devices d JOIN operation_projects p ON p.id=d.project_id WHERE d.token_hash=? AND d.revoked=0').bind(await sha(credential)).first();
+  const device=await db.prepare('SELECT d.*,p.track_experiences,p.schedule,p.name AS project_name FROM operation_devices d JOIN operation_projects p ON p.id=d.project_id WHERE d.token_hash=? AND d.revoked=0').bind(await sha(credential)).first();
   if(!device)return response({error:'Device key invalid or revoked'},401);
   const input=await body(req);if(!Array.isArray(input.events)||input.events.length>40)fail('Send at most 40 events');
   if(!input.heartbeat||!uuid.test(input.heartbeat.bootId)||!text(input.heartbeat.mode,40))fail('Invalid heartbeat');
   if((input.heartbeat.state!==undefined||input.heartbeat.sequence!==undefined)&&(!['running','stopped'].includes(input.heartbeat.state)||!Number.isSafeInteger(input.heartbeat.sequence)||input.heartbeat.sequence<0))fail('Invalid heartbeat lifecycle');
-  const now=Date.now(),received=new Date(now).toISOString(),events=input.events.map(e=>validateEvent(e,device,now)),statements=[];
+  const monitor=input.heartbeat.monitor;
+  if(monitor!==undefined && (device.source!=='signal-tester'||!monitor||!['ready','planned','ruleRuns'].every(k=>Number.isSafeInteger(monitor[k])&&monitor[k]>=0)||monitor.ready>monitor.planned))fail('Invalid monitor counts');
+  const launches=input.launches===undefined?[]:input.launches;
+  if(!Array.isArray(launches)||input.events.length+launches.length>40||launches.some(e=>e?.kind!=='program.autostart'))fail('Invalid launch records');
+  const now=Date.now(),received=new Date(now).toISOString(),events=[...input.events,...launches].map(e=>validateEvent(e,device,now)),statements=[];
   if(new Set(events.map(e=>e.id)).size!==events.length)fail('Duplicate IDs in batch');
   for(const event of events){
    statements.push(db.prepare('INSERT INTO operation_events(device_id,id,at,received_at,kind,session_id,code,target,message,body) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING')
@@ -52,9 +59,9 @@ export async function operationsNative(req,env,ctx){
      ON CONFLICT(device_id,id) DO UPDATE SET started_at=coalesce(operation_sessions.started_at,excluded.started_at),ended_at=coalesce(operation_sessions.ended_at,excluded.ended_at),outcome=coalesce(operation_sessions.outcome,excluded.outcome)`)
      .bind(device.id,event.id));
    else statements.push(db.prepare(`INSERT INTO operation_alerts(device_id,event_id,gate,state)
-     SELECT device_id,id,device_id||':'||kind||':'||code||':'||target,CASE WHEN EXISTS(SELECT 1 FROM operation_devices d WHERE d.id=device_id AND d.maintenance_until>${now}) OR (kind='error' AND EXISTS(SELECT 1 FROM operation_current_incidents i JOIN operation_incident_reviews r ON r.device_id=i.device_id AND r.episode_id=i.episode_id WHERE i.device_id=operation_events.device_id AND i.code=operation_events.code AND i.target=operation_events.target AND operation_events.at>=i.first_at AND r.acknowledged_at IS NOT NULL)) THEN 'suppressed' ELSE 'pending' END FROM operation_events WHERE device_id=? AND id=? AND kind IN ('error','recovered') ON CONFLICT DO NOTHING`).bind(device.id,event.id));
+     SELECT device_id,id,device_id||':'||kind||':'||code||':'||target,CASE WHEN EXISTS(SELECT 1 FROM operation_devices d WHERE d.id=device_id AND d.maintenance_until>${now}) OR (kind='error' AND EXISTS(SELECT 1 FROM operation_current_incidents i JOIN operation_incident_reviews r ON r.device_id=i.device_id AND r.episode_id=i.episode_id WHERE i.device_id=operation_events.device_id AND i.code=operation_events.code AND i.target=operation_events.target AND operation_events.at>=i.first_at AND r.acknowledged_at IS NOT NULL)) THEN 'suppressed' ELSE 'pending' END FROM operation_events WHERE device_id=? AND id=? AND kind IN ('error','recovered','program.autostart') ON CONFLICT DO NOTHING`).bind(device.id,event.id));
   }
-  statements.push(db.prepare(`UPDATE operation_devices SET last_seen=?,mode=?,boot_id=?,lifecycle_state=?,heartbeat_seq=? WHERE id=? AND revoked=0 AND (boot_id IS NOT ? OR heartbeat_seq<? OR ?=-1)`).bind(received,input.heartbeat.mode,input.heartbeat.bootId,input.heartbeat.state||null,input.heartbeat.sequence??-1,device.id,input.heartbeat.bootId,input.heartbeat.sequence??-1,input.heartbeat.sequence??-1));
+  statements.push(...heartbeatStatements(db,device,input.heartbeat,monitor,now));
   await db.batch(statements);
   if(ctx&&env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID)ctx.waitUntil(deliverOperationAlerts(env));
   return response({accepted:events.map(e=>e.id),receivedAt:received});
@@ -72,22 +79,16 @@ export async function operationsAdmin(req,env,headers={}){
  try{
   const db=requireDB(env),url=new URL(req.url),route=url.pathname.replace('/api/operations','');
   const program=await programAdmin(route,req,db,body);if(program)return response(program,200,headers);
-  if(route==='/projects'&&req.method==='POST'){
-   const input=await body(req,4096);
-   if(!text(input.name,80)||!input.name.trim()||typeof input.trackExperiences!=='boolean')fail('프로젝트 이름과 체험 통계 사용 여부를 확인하세요.');
-   const name=input.name.trim();
-   if(await db.prepare('SELECT id FROM operation_projects WHERE name=?').bind(name).first())return response({error:'같은 이름의 프로젝트가 있습니다.'},409,headers);
-   const project={id:crypto.randomUUID(),name,track_experiences:input.trackExperiences?1:0,created_at:new Date().toISOString()};
-   try{await db.prepare('INSERT INTO operation_projects(id,name,track_experiences,created_at) VALUES(?,?,?,?)').bind(project.id,name,project.track_experiences,project.created_at).run();}
-   catch(e){if(String(e.message).includes('UNIQUE'))return response({error:'같은 이름의 프로젝트가 있습니다.'},409,headers);throw e;}
-   return response(project,201,headers);
-  }
-  if(route==='/project-settings'&&req.method==='POST'){
-   const input=await body(req,4096);
-   if(!identifier(input.projectId)||typeof input.trackExperiences!=='boolean')fail('프로젝트와 체험 통계 표시 여부를 확인하세요.');
-   const project=await db.prepare('UPDATE operation_projects SET track_experiences=? WHERE id=? RETURNING *').bind(input.trackExperiences?1:0,input.projectId).first();
-   if(!project)fail('프로젝트를 찾을 수 없습니다.');
-   return response(project,200,headers);
+  const projectResult=await projectAdmin(route,req,db,body);if(projectResult)return response(projectResult,route==='/projects'?201:200,headers);
+  if(route==='/schedule' && req.method==='POST'){
+   const input=await body(req,32768);
+   if(!identifier(input.projectId))fail('프로젝트를 확인하세요.');
+   const schedule=validateSchedule(input.schedule);
+   if(!await db.prepare('SELECT id FROM operation_projects WHERE id=?').bind(input.projectId).first())fail('프로젝트를 찾을 수 없습니다.');
+   const writes=[db.prepare('UPDATE operation_projects SET schedule=? WHERE id=?').bind(JSON.stringify(schedule),input.projectId)];
+   if(!schedule.enabled)writes.push(db.prepare('UPDATE operation_watch_notices SET resolved=? WHERE project_id=? AND resolved IS NULL').bind(Date.now(),input.projectId));
+   await db.batch(writes);
+   return response({schedule},200,headers);
   }
   if(route==='/contents'&&req.method==='POST'){
    const input=await body(req,4096);
@@ -105,6 +106,7 @@ export async function operationsAdmin(req,env,headers={}){
    if(!['player','signal-tester','custom'].includes(input.source)||!identifier(projectId)||(contentId!==null&&!identifier(contentId))||!text(input.label,80)||!input.label.trim())fail('프로젝트·프로그램·장치 이름을 확인하세요.');
    const project=await db.prepare('SELECT * FROM operation_projects WHERE id=?').bind(projectId).first();
    if(!project)fail('프로젝트를 찾을 수 없습니다.');
+   if(project.archived_at)fail('운영 종료된 프로젝트입니다. 설정에서 다시 열어주세요.');
    const content=contentId?await db.prepare('SELECT name FROM operation_contents WHERE project_id=? AND id=?').bind(projectId,contentId).first():null;
    if(contentId&&!content)fail('선택한 프로젝트의 콘텐츠를 찾을 수 없습니다.');
    const defaults={player:['Player','체험 재생'],'signal-tester':['Signal Tester','신호·센서'],custom:['','']};
@@ -112,8 +114,9 @@ export async function operationsAdmin(req,env,headers={}){
    if(!text(programName,80)||!programName.trim()||!text(programRole,80))fail('프로그램 이름과 역할을 확인하세요.');
    const counts=input.countsExperiences??(input.source==='player'&&!!project.track_experiences);
    if(typeof counts!=='boolean'||(input.source==='signal-tester'&&counts))fail('Signal Tester는 체험 횟수를 집계하지 않습니다.');
+   if(!text(input.location||'',160))fail('설치 위치를 확인하세요.');
    const id=crypto.randomUUID(),token=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
-   await db.prepare('INSERT INTO operation_devices(id,source,project_id,content_id,label,token_hash,created_at,program_name,program_role,counts_experiences) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(id,input.source,projectId,contentId,input.label.trim(),await sha(token),new Date().toISOString(),programName.trim(),programRole.trim(),counts?1:0).run();
+   await db.prepare('INSERT INTO operation_devices(id,source,project_id,content_id,label,token_hash,created_at,program_name,program_role,counts_experiences,location) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(id,input.source,projectId,contentId,input.label.trim(),await sha(token),new Date().toISOString(),programName.trim(),programRole.trim(),counts?1:0,(input.location||'').trim()).run();
    return response({version:1,deviceId:id,source:input.source,projectId,projectName:project.name,contentId,contentName:content?.name||null,programName:programName.trim(),programRole:programRole.trim(),experienceEnabled:counts,label:input.label.trim(),endpoint:url.origin,token},201,headers);
   }
   if(route==='/revoke'&&req.method==='POST'){
@@ -137,7 +140,9 @@ export async function operationsAdmin(req,env,headers={}){
 }
 
 export async function operationSummary(db,url){
- const {date,start,end}=japanDay(url.searchParams.get('date'));
+ const {date,start:dayStart,end}=japanDay(url.searchParams.get('date'));
+ const days=Number(url.searchParams.get('days')||1);if(![1,7,30].includes(days))fail('조회 기간을 확인하세요.');
+ const start=new Date(Date.parse(dayStart)-(days-1)*86400000).toISOString();
  const projectId=url.searchParams.get('projectId')||'',contentId=url.searchParams.get('contentId')||'';
  const projects=(await db.prepare('SELECT * FROM operation_projects ORDER BY created_at,id').all()).results;
  const contents=(await db.prepare('SELECT * FROM operation_contents ORDER BY created_at,id').all()).results;
@@ -145,7 +150,7 @@ export async function operationSummary(db,url){
  if(contentId&&(!projectId||!contents.some(c=>c.project_id===projectId&&c.id===contentId)))fail('선택한 프로젝트의 콘텐츠를 찾을 수 없습니다.');
  const allDevices=(await db.prepare(`SELECT ${programFields},p.name AS project_name,c.name AS content_name FROM operation_devices d JOIN operation_projects p ON p.id=d.project_id LEFT JOIN operation_contents c ON c.project_id=d.project_id AND c.id=d.content_id ORDER BY d.created_at`).all()).results;
  const incidentsOpen=(await db.prepare(currentIncidentsSQL).all()).results;
- for(const device of allDevices)describeProgram(device,incidentsOpen);
+ for(const device of allDevices){describeProgram(device,incidentsOpen);device.current_issues=incidentsOpen.filter(i=>i.device_id===device.id).sort((a,b)=>b.at.localeCompare(a.at)).map(i=>({id:i.id,episode_id:i.episode_id,message:i.message,code:i.code,target:i.target,at:i.at,first_at:i.first_at,acknowledged_at:i.acknowledged_at,note:i.note}));}
  const sessions=(await db.prepare(`SELECT d.project_id,d.content_id,count(*) AS started,sum(outcome='complete') AS completed,sum(outcome='abandoned') AS abandoned,sum(outcome='interrupted') AS interrupted,sum(outcome IS NULL) AS unfinished
   FROM operation_sessions s JOIN operation_devices d ON s.device_id=d.id JOIN operation_projects p ON p.id=d.project_id WHERE d.counts_experiences=1 AND p.track_experiences=1 AND started_at>=? AND started_at<? GROUP BY d.project_id,d.content_id`).bind(start,end).all()).results;
  const incidents=(await db.prepare(`SELECT d.project_id,d.content_id,sum(kind='error') AS errors,sum(kind='recovered') AS recovered FROM operation_events e JOIN operation_devices d ON e.device_id=d.id WHERE at>=? AND at<? GROUP BY d.project_id,d.content_id`).bind(start,end).all()).results;
@@ -155,22 +160,24 @@ export async function operationSummary(db,url){
  const now=Date.now();
  function metrics(pid,cid){
   const member=d=>d.project_id===pid&&(!cid||d.content_id===cid),devices=allDevices.filter(d=>member(d)&&!d.revoked);
-  return {counts:totals(sessions.filter(member),keys),incidents:totals(incidents.filter(member),['errors','recovered']),deviceCount:devices.length,receiving:devices.filter(d=>d.receiving).length,openErrors:devices.reduce((n,d)=>n+d.open_errors,0),lastSeen:devices.map(d=>d.last_seen).filter(Boolean).sort().at(-1)||null};
+  return {counts:totals(sessions.filter(member),keys),incidents:totals(incidents.filter(member),['errors','recovered']),attention:devices.filter(d=>d.needs_attention).length,deviceCount:devices.length,receiving:devices.filter(d=>d.receiving).length,openErrors:devices.reduce((n,d)=>n+d.open_errors,0),lastSeen:devices.map(d=>d.last_seen).filter(Boolean).sort().at(-1)||null};
  }
  const where='(?=\'\' OR d.project_id=?) AND (?=\'\' OR d.content_id=?)',scope=[projectId,projectId,contentId,contentId];
  const hours=(await db.prepare(`SELECT strftime('%H',started_at,'+9 hours') AS hour,count(*) AS count FROM operation_sessions s JOIN operation_devices d ON s.device_id=d.id JOIN operation_projects p ON p.id=d.project_id WHERE d.counts_experiences=1 AND p.track_experiences=1 AND ${where} AND started_at>=? AND started_at<? GROUP BY hour ORDER BY hour`).bind(...scope,start,end).all()).results;
- const recent=(await db.prepare(`SELECT e.id,e.device_id,e.at,e.received_at,e.kind,e.code,e.message,d.label,d.source,d.program_name,d.program_role,d.project_id,d.content_id,p.name AS project_name,c.name AS content_name FROM operation_events e JOIN operation_devices d ON e.device_id=d.id JOIN operation_projects p ON p.id=d.project_id LEFT JOIN operation_contents c ON c.project_id=d.project_id AND c.id=d.content_id WHERE ${where} AND at>=? AND at<? ORDER BY at DESC,e.rowid DESC LIMIT 50`).bind(...scope,start,end).all()).results;
+ const recent=(await db.prepare(`SELECT e.id,e.device_id,e.at,e.received_at,e.kind,e.code,e.target,e.message,d.label,d.source,d.program_name,d.program_role,d.project_id,d.content_id,p.name AS project_name,c.name AS content_name FROM operation_events e JOIN operation_devices d ON e.device_id=d.id JOIN operation_projects p ON p.id=d.project_id LEFT JOIN operation_contents c ON c.project_id=d.project_id AND c.id=d.content_id WHERE ${where} AND at>=? AND at<? ORDER BY at DESC,e.rowid DESC LIMIT 50`).bind(...scope,start,end).all()).results;
+ const activity=(await db.prepare(`SELECT e.id,e.device_id,e.at,e.kind,e.code,e.message,d.label,d.program_name FROM operation_events e JOIN operation_devices d ON e.device_id=d.id WHERE ${where} AND e.kind IN ('error','recovered') ORDER BY e.at DESC,e.rowid DESC LIMIT 20`).bind(...scope).all()).results;
  const alerts=await db.prepare(`SELECT count(*) AS pending FROM operation_alerts a JOIN operation_devices d ON d.id=a.device_id WHERE a.state='pending' AND d.revoked=0 AND ${where}`).bind(...scope).first();
- return {date,timezone:'Asia/Tokyo',projectId,contentId,projects:projects.map(p=>({...p,...metrics(p.id)})),contents:contents.map(c=>({...c,...metrics(c.project_id,c.id)})),counts:totals(sessions.filter(selected),keys),incidents:totals(incidents.filter(selected),['errors','recovered']),devices:allDevices.filter(selected),hours,recent,alerts,asOf:new Date(now).toISOString()};
+ return {date,days,timezone:projects.find(p=>p.id===projectId)?.timezone||'Asia/Tokyo',projectId,contentId,projects:projects.map(p=>({...p,schedule:p.schedule?JSON.parse(p.schedule):null,...metrics(p.id)})),contents:contents.map(c=>({...c,...metrics(c.project_id,c.id)})),counts:totals(sessions.filter(selected),keys),incidents:totals(incidents.filter(selected),['errors','recovered']),devices:allDevices.filter(selected),hours,recent,activity,alerts,asOf:new Date(now).toISOString()};
 }
 
-export async function sendTelegram(env,message,transport=fetch){
+export async function sendTelegram(env,message,transport=fetch,silent=false,replyTo=null){
  if(!env.TELEGRAM_BOT_TOKEN||!env.TELEGRAM_CHAT_ID)throw Object.assign(Error('텔레그램 봇 설정이 필요합니다.'),{status:503});
  // This Worker's compatibility date supports manual redirects. Non-2xx replies
  // are rejected below, so credentials are never forwarded to another URL.
- const result=await transport('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:message,link_preview_options:{is_disabled:true}}),signal:AbortSignal.timeout(8000),redirect:'manual'});
+ const result=await transport('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:message,...(replyTo?{reply_parameters:{message_id:replyTo,allow_sending_without_reply:true}}:{}),...(silent?{disable_notification:true}:{}),link_preview_options:{is_disabled:true}}),signal:AbortSignal.timeout(8000),redirect:'manual'});
  const data=await result.json().catch(()=>({}));
  if(!result.ok||data.ok!==true)throw Object.assign(Error('텔레그램 전송 실패 ('+result.status+')'),{retryAfter:Math.min(86400,Math.max(1,Number(data.parameters?.retry_after)||30))});
+ return data.result?.message_id??null;
 }
 
 export async function deliverOperationAlerts(env,{clock=()=>Date.now(),transport=fetch}={}){
@@ -184,7 +191,7 @@ export async function deliverOperationAlerts(env,{clock=()=>Date.now(),transport
   if(incident?.acknowledged_at){await db.prepare("UPDATE operation_alerts SET state='suppressed' WHERE device_id=? AND event_id=? AND state='pending'").bind(row.device_id,row.event_id).run();continue;}
   // A recovered incident that recurs is a new episode, even within the reminder window.
   if(incident)row.gate+=':'+incident.episode_id;
-  else if(row.kind==='recovered')row.gate+=':'+row.event_id;
+  else if(row.kind==='recovered'||row.kind==='program.autostart')row.gate+=':'+row.event_id;
   const claimed=await db.prepare("UPDATE operation_alerts SET lease_until=? WHERE device_id=? AND event_id=? AND state='pending' AND lease_until<? RETURNING event_id").bind(now+60000,row.device_id,row.event_id,now).first();if(!claimed)continue;
   const gate=await db.prepare(`INSERT INTO operation_alert_gates(id,last_sent,lease_until) VALUES(?,0,?) ON CONFLICT(id) DO UPDATE SET lease_until=excluded.lease_until WHERE operation_alert_gates.lease_until<? RETURNING last_sent`).bind(row.gate,now+60000,now).first();
   if(!gate){await db.prepare('UPDATE operation_alerts SET lease_until=0,retry_at=? WHERE device_id=? AND event_id=?').bind(now+60000,row.device_id,row.event_id).run();continue;}
@@ -192,10 +199,13 @@ export async function deliverOperationAlerts(env,{clock=()=>Date.now(),transport
    await db.batch([db.prepare("UPDATE operation_alerts SET state='suppressed',lease_until=0 WHERE device_id=? AND event_id=?").bind(row.device_id,row.event_id),db.prepare('UPDATE operation_alert_gates SET lease_until=0 WHERE id=?').bind(row.gate)]);continue;
   }
   const delayed=now-Date.parse(row.at)>120000?'\n지연 수신 · 과거 기록':'';
-  const message=`${[row.project_name,row.content_name,row.kind==='recovered'?'복구':'오류'].filter(Boolean).join(' · ')}\n장치: ${row.label}\n발생: ${row.program_name}\n시각: ${new Date(row.at).toLocaleString('ko-KR',{timeZone:'Asia/Tokyo',hour12:false})} (UTC+09)\n${row.message||row.code}${delayed}`;
+  const cancelled=row.kind==='recovered' && ['startup','startup-wait','device-reconnect'].includes(row.code) && /수동|자동 연결 해제|다음 시작/.test(row.message);
+  const title=row.kind==='program.autostart'?'자동 실행':cancelled?'자동 대기 해제':row.kind==='recovered'?'복구':row.code==='startup-wait'?'자동 시작 대기':row.code==='device-reconnect'?'장치 자동 복구 지연':'오류';
+  const message=`${[row.project_name,row.content_name,title].filter(Boolean).join(' · ')}\n장치: ${row.label}\n발생: ${row.program_name}\n시각: ${new Date(row.at).toLocaleString('ko-KR',{timeZone:'Asia/Tokyo',hour12:false})} (UTC+09)\n${row.message||row.code}${delayed}`;
   try{
-   await sendTelegram(env,message,transport);
-   await db.batch([db.prepare("UPDATE operation_alerts SET state='sent',lease_until=0,last_error=NULL WHERE device_id=? AND event_id=?").bind(row.device_id,row.event_id),db.prepare('UPDATE operation_alert_gates SET last_sent=?,lease_until=0 WHERE id=?').bind(now,row.gate)]);
+   const parent=row.kind==='recovered'?await db.prepare("SELECT a.telegram_id FROM operation_events e JOIN operation_alerts a ON a.device_id=e.device_id AND a.event_id=e.id WHERE e.device_id=? AND e.code=? AND e.target=? AND e.at<=? AND e.kind='error' AND a.telegram_id IS NOT NULL ORDER BY e.at DESC,e.rowid DESC LIMIT 1").bind(row.device_id,row.code,row.target,row.at).first():null;
+   const telegramId=await sendTelegram(env,message,transport,row.kind==='program.autostart'||row.kind==='recovered'||(row.source==='signal-tester'&&row.code==='connection'),parent?.telegram_id);
+   await db.batch([db.prepare("UPDATE operation_alerts SET state='sent',lease_until=0,last_error=NULL,telegram_id=? WHERE device_id=? AND event_id=?").bind(telegramId,row.device_id,row.event_id),db.prepare('UPDATE operation_alert_gates SET last_sent=?,lease_until=0 WHERE id=?').bind(now,row.gate)]);
   }catch(e){
    const retry=now+1000*Math.max(e.retryAfter||0,Math.min(3600,30*2**Math.min(row.attempts,7)));
    await db.batch([db.prepare('UPDATE operation_alerts SET attempts=attempts+1,retry_at=?,lease_until=0,last_error=? WHERE device_id=? AND event_id=?').bind(retry,'텔레그램 전송 실패 · 재시도 대기',row.device_id,row.event_id),db.prepare('UPDATE operation_alert_gates SET lease_until=0 WHERE id=?').bind(row.gate)]);
