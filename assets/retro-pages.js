@@ -12,12 +12,12 @@
     hardware: ['Hardware Sheet','hardware',[],'Choose a project to edit its shared sheet. Product photos and purchase links appear in each item column. Open in new tab keeps the original green workbook design.']
   };
   const labels = {
-    sketchNew:'New sketch',sketchRefresh:'Sync',sketchLogin:'Connect GitHub',newProject:'New project',cloudSave:'Sync',connectGithub:'Connect GitHub',backup:'Export JSON',import:'Import JSON',
+    sketchNew:'New sketch',sketchRefresh:'Sync',sketchLogin:'Sign in',newProject:'New project',cloudSave:'Sync',connectGithub:'Sign in',backup:'Export JSON',import:'Import JSON',
     deleteSelectedProjects:'Delete selected',selectAllProjects:'Select all',clearProjects:'Clear selection',share:'Export HTML',exportPng:'Export PNG',printRoadmap:'Print / PDF',
     mapFitWidth:'Fit width',mapFitAll:'Fit all',editProject:'Edit project',addDetailMilestone:'Add milestone',addMilestone:'Add milestone',addOnDate:'Add milestone',addNote:'Add note',today:'Today',
-    pdfConnect:'Connect GitHub',pdfAdd:'Upload PDF',pdfRefresh:'Sync',pdfClearSelection:'Clear selection',pdfBulkTags:'Add tags',pdfBulkDelete:'Delete',
-    ideasNewProject:'New project',ideasImage:'Image',ideasLink:'Link',ideasNote:'Note',ideasUndo:'Undo',ideasRedo:'Redo',ideasEdit:'Edit',ideasDelete:'Delete',ideasFit:'Fit all',ideasConnect:'Connect GitHub',ideasRefresh:'Sync',ideasExport:'Export board',ideasImport:'Import board',ideasRetry:'Retry save',cardScheduleEdit:'Edit schedule',
-    wnConnect:'Connect GitHub',wnRefresh:'Sync',transferConnect:'Connect GitHub',transferUpload:'Add files',transferRefresh:'Refresh',transferRetry:'Retry upload',
+    pdfConnect:'Sign in',pdfAdd:'Upload PDF',pdfRefresh:'Sync',pdfClearSelection:'Clear selection',pdfBulkTags:'Add tags',pdfBulkDelete:'Delete',
+    ideasNewProject:'New project',ideasImage:'Image',ideasLink:'Link',ideasNote:'Note',ideasUndo:'Undo',ideasRedo:'Redo',ideasEdit:'Edit',ideasDelete:'Delete',ideasFit:'Fit all',ideasConnect:'Sign in',ideasRefresh:'Sync',ideasExport:'Export board',ideasImport:'Import board',ideasRetry:'Retry save',cardScheduleEdit:'Edit schedule',
+    wnConnect:'Sign in',wnRefresh:'Sync',transferConnect:'Sign in',transferUpload:'Add files',transferRefresh:'Refresh',transferRetry:'Retry upload',
     signalBackupConnect:'Connect account',signalBackupRefresh:'Sync',signalPairButton:'Connect',signalForget:'Disconnect',signalRemoteConnect:'Connect',signalRemoteRefresh:'Refresh'
   };
   const $=id=>document.getElementById(id);

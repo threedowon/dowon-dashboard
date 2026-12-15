@@ -7,6 +7,7 @@ workers_dev = false
 routes = [{ pattern = "api.3dowon.com", custom_domain = true }]
 
 [vars]
+DASHBOARD_LOGIN_MODE = "telegram"
 DASHBOARD_ORIGIN = "https://dashboard.3dowon.com"
 DASHBOARD_URL = "https://dashboard.3dowon.com/"
 ALLOWED_GITHUB_LOGIN = "threedowon"

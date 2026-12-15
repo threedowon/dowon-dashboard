@@ -31,7 +31,7 @@ function render(){
  const rows=dropUploads.map(job=>{const doc=job.document&&shown.find(d=>d.id===job.document.id);return job.document?(doc?documentCard(doc):''):uploadCard(job);}).join('')+shown.filter(d=>!completedIds.has(d.id)).map(documentCard).join('');
  const active=dropUploads.filter(job=>!job.document).length;
  if(ready&&active)$('pdfCount').textContent+=' · 업로드 '+active+'개';
- $('pdfList').innerHTML=rows||'<div class="empty">'+(!ready?'GitHub 연결 후 자료실을 불러와 주세요.':docs.length?'조건에 맞는 문서가 없어요.<br>검색어나 태그를 바꿔보세요.':'아직 보관한 PDF가 없어요.<br>PDF를 올리고 태그로 정리해 보세요.')+'</div>';
+ $('pdfList').innerHTML=rows||'<div class="empty">'+(!ready?'로그인 후 자료실을 불러와 주세요.':docs.length?'조건에 맞는 문서가 없어요.<br>검색어나 태그를 바꿔보세요.':'아직 보관한 PDF가 없어요.<br>PDF를 올리고 태그로 정리해 보세요.')+'</div>';
 }
 function documentCard(d){
  const title=/\.pdf$/i.test(d.title)?d.title:d.title+'.pdf';
@@ -96,7 +96,7 @@ $('pdfPage').addEventListener('dragleave',e=>{if(fileDrag(e)&&--dragDepth<=0)cle
 $('pdfPage').addEventListener('drop',e=>{
  if(!fileDrag(e))return;e.preventDefault();clearDrag();
  if(busy||$('pdfModal').open||$('pdfViewer').open||$('pdfDeleteModal').open||$('pdfBulkTagModal').open){message('현재 작업을 마친 뒤 파일을 다시 놓아주세요.',true);return;}
- if(!ready){message('먼저 GitHub에 연결하고 자료실을 불러와 주세요.',true);return;}
+ if(!ready){message('먼저 대시보드에 로그인하고 자료실을 불러와 주세요.',true);return;}
  const files=Array.from(e.dataTransfer.files);
  if(!files.length||files.some(f=>!f.name.toLowerCase().endsWith('.pdf')||f.size>10*1024*1024||!f.size)){message('폴더 대신 10MB 이하의 PDF 파일을 선택해서 놓아주세요.',true);return;}
  const jobs=files.map(file=>({id:String(++uploadSequence),file,state:'waiting',error:'',document:null}));

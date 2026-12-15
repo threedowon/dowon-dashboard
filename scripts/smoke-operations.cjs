@@ -19,7 +19,7 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  const player=await register('player'),sensor=await register('signal-tester'),sessionId=crypto.randomUUID();
  for(const d of [player,sensor]){
   const fields={bootId:crypto.randomUUID(),deviceId:d.deviceId,source:d.source,contentId:'SKZ',at:new Date().toISOString()};
-  const events=d===player?['experience.start','experience.complete'].map(kind=>({...fields,id:crypto.randomUUID(),kind,sessionId})):[{...fields,id:crypto.randomUUID(),kind:'error',code:'connection',target:'sensor',message:'센서 연결 끊김 · 로컬 테스트'}];
+  const events=d===player?['experience.start','experience.complete'].map(kind=>({...fields,id:crypto.randomUUID(),kind,sessionId})):[{...fields,id:crypto.randomUUID(),kind:'error',code:'connection',target:'sensor',connection:{id:'sensor',name:'FSR 입구',type:'serial',port:'COM9'},message:'센서 연결 끊김 · 로컬 테스트'}];
   assert.equal((await operationsNative(new Request('https://api.3dowon.com/native/operations/events',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+d.token},body:JSON.stringify({events,heartbeat:{bootId:fields.bootId,mode:'running'}})}),env)).status,200);
  }
  let fail=false;
@@ -64,6 +64,10 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  await click('#opsPageNav [data-ops-page=logs]');await page('logs');
  assert.equal(await run("document.querySelectorAll('#opsRecent tr').length"),3);
  await click('#opsRecordFilters [data-kind=error]');assert.equal(await run("document.querySelectorAll('#opsRecent tr').length"),1);
+ assert.match(await run("document.getElementById('opsLogDetail').textContent"),/연결 이름FSR 입구COM 포트COM9연결 IDsensor/);
+ await run("document.getElementById('opsLogSearch').value='COM9';document.getElementById('opsLogSearch').dispatchEvent(new Event('input'))");assert.equal(await run("document.querySelectorAll('#opsRecent tr').length"),1);
+ await run("document.getElementById('opsLogSearch').value='COM99';document.getElementById('opsLogSearch').dispatchEvent(new Event('input'))");assert.match(await run("document.getElementById('opsRecent').textContent"),/조건에 맞는 기록/);
+ await run("document.getElementById('opsLogSearch').value='';document.getElementById('opsLogSearch').dispatchEvent(new Event('input'))");
  const deepLink=await run('location.href');await win.loadURL(deepLink);await page('logs');
  assert.equal(await run("document.querySelectorAll('#opsRecent tr').length"),1);assert.equal(await run("document.getElementById('opsContentScope').value"),'SKZ');
  await click('#opsReviewFilters [data-review=unreviewed]');await wait("document.querySelectorAll('#opsRecent tr').length===1 && document.querySelector('#opsLogDetail form')!==null");
@@ -84,9 +88,9 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  assert.equal(await run("document.querySelector('#opsPageNav [data-ops-page=stats]').hidden"),true);
  await click('#opsPrimaryAction');await page('register');
  if(process.env.OPERATIONS_SCREENSHOT)fs.writeFileSync(process.env.OPERATIONS_SCREENSHOT.replace('.png','-register.png'),(await win.webContents.capturePage()).toPNG());
- await run("document.getElementById('opsSource').value='custom';document.getElementById('opsSource').dispatchEvent(new Event('change'));document.getElementById('opsProgramName').value='조명 제어';document.getElementById('opsProgramRole').value='DMX';document.getElementById('opsLabel').value='Control PC';document.getElementById('opsRegisterLocation').value='Entrance';document.getElementById('opsRegister').requestSubmit()");
+ await run("document.getElementById('opsSource').value='custom';document.getElementById('opsSource').dispatchEvent(new Event('change'));document.getElementById('opsProgramName').value='조명 제어';document.getElementById('opsLabel').value='Control PC';document.getElementById('opsRegister').requestSubmit()");
  await wait("document.getElementById('opsRegistrationResult').checkVisibility()");
- assert.equal(sql.prepare("SELECT content_id FROM operation_devices WHERE program_name='조명 제어'").get().content_id,null);assert.equal(sql.prepare("SELECT location FROM operation_devices WHERE program_name='조명 제어'").get().location,'Entrance');await click('#opsCheckConnection');await wait("document.getElementById('opsConnectionStatus').textContent.includes('아직 신호가 없습니다')");
+ assert.equal(sql.prepare("SELECT content_id FROM operation_devices WHERE program_name='조명 제어'").get().content_id,null);assert.equal(sql.prepare("SELECT location FROM operation_devices WHERE program_name='조명 제어'").get().location,'');await click('#opsCheckConnection');await wait("document.getElementById('opsConnectionStatus').textContent.includes('아직 신호가 없습니다')");
  assert.equal(await run("document.getElementById('opsDownload').checkVisibility()"),true);
  await click('#opsRegistrationDone');await page('programs');await wait("document.querySelectorAll('.ops-device').length===1");
  assert.match(await run("document.getElementById('opsDevices').textContent"),/조명 제어/);
@@ -117,11 +121,11 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  await run("document.querySelector('#opsDetailIncidents .ops-incident textarea').value='현장 확인';document.querySelector('#opsDetailIncidents .ops-incident textarea').dispatchEvent(new Event('input'));document.querySelector('#opsDetailIncidents .ops-incident').requestSubmit()");
  await wait("document.getElementById('opsDetailIncidentCount').textContent.includes('미확인 0건')");
  assert.match(await run("document.getElementById('opsDetailIncidents').textContent"),/확인함 · 미복구/);
- await click('#opsEditToggle');await run("document.getElementById('opsEditLabel').value='Sensor renamed';document.getElementById('opsEditLocation').value='2층 입구';document.getElementById('opsProgramEdit').dispatchEvent(new Event('input'));document.getElementById('opsProgramEdit').requestSubmit()");
+ await click('#opsEditToggle');await run("document.getElementById('opsEditLabel').value='Sensor renamed';document.getElementById('opsProgramEdit').dispatchEvent(new Event('input'));document.getElementById('opsProgramEdit').requestSubmit()");
  await wait("document.getElementById('opsEditStatus').textContent.includes('저장')");
  await run("document.getElementById('opsMaintenanceForm').requestSubmit()");await wait("document.getElementById('opsDetailState').textContent==='점검 중'");
  const detailUrl=await run('location.href');await win.loadURL(detailUrl);await page('program');await run("window.confirm=()=>true;true");
- assert.equal(await run("document.getElementById('opsEditLocation').value"),'2층 입구');
+ assert.equal(await run("document.getElementById('opsEditLabel').value"),'Sensor renamed');
  await click('#opsMaintenanceEnd');await wait("document.getElementById('opsDetailState').textContent==='실행 중'");
  await click('#opsArchive');await wait("document.getElementById('opsDetailState').textContent==='운영 종료'");
  assert.equal(await run("document.querySelectorAll('#opsDetailRecent tr').length"),1);

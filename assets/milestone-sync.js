@@ -26,7 +26,7 @@ globalThis.MilestoneCloud=(()=>{
   try{const meta=JSON.parse(storage.getItem(metaKey));if(meta?.version===1){baseline=meta.data===null?null:normalize(meta.data);sha=meta.sha;known=true;}}catch{}
   const dirty=()=>known?fingerprint(data())!==fingerprint(baseline):!pristine(data());
   function emit(){
-   let message=conflict?'다른 컴퓨터의 변경이 있어요. 내 변경은 이 기기에 보관 중입니다.':error?'이 기기에 보관 중 · '+error:!connected?'GitHub 연결 후 자동 저장됩니다.':running?'GitHub와 일정을 동기화하고 있어요…':deferred?'편집을 마치면 최신 일정을 불러옵니다.':dirty()?'이 기기에 저장됨 · GitHub 자동 저장 대기 중':'● GitHub 자동 저장 · 다른 컴퓨터에서도 이어서 볼 수 있어요.';
+   let message=conflict?'다른 컴퓨터의 변경이 있어요. 내 변경은 이 기기에 보관 중입니다.':error?'이 기기에 보관 중 · '+error:!connected?'로그인 후 자동 저장됩니다.':running?'GitHub와 일정을 동기화하고 있어요…':deferred?'편집을 마치면 최신 일정을 불러옵니다.':dirty()?'이 기기에 저장됨 · GitHub 자동 저장 대기 중':'● GitHub 자동 저장 · 다른 컴퓨터에서도 이어서 볼 수 있어요.';
    notify({message,connected,conflict,busy:!!running,dirty:dirty(),error});
   }
   function remember(next,nextSha){

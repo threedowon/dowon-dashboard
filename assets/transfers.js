@@ -22,7 +22,7 @@
       const expiry=expires(d),expired=!Number.isFinite(expiry)||expiry<=Date.now();
       return '<tr><td><div class="transfer-file">'+fileIcon(d.filename)+'<span>'+esc(d.filename)+'</span></div></td><td>'+sizeLabel(d.size)+'</td><td><span data-ready="'+esc(d.id)+'">'+(expired?'File expired':'Ready to download')+'</span><time class="transfer-countdown" data-expires="'+expiry+'" data-file="'+esc(d.id)+'">'+countdown(expiry)+'</time></td><td class="transfer-actions"><button class="btn" data-download="'+esc(d.id)+'"'+(busy||expired||!ready?' disabled':'')+'>Download</button><button class="btn transfer-delete editable" data-delete="'+esc(d.id)+'"'+(busy||!ready?' disabled':'')+' aria-label="Delete '+esc(d.filename)+'">Delete</button></td></tr>';
     }).join('');
-    const empty='<tr><td colspan="4" class="transfer-empty">'+(readonly?'Temporary files are not included in shared documents.':ready?'No files yet. Add files or drop them here.':'Connect GitHub to send and receive files.')+'</td></tr>';
+    const empty='<tr><td colspan="4" class="transfer-empty">'+(readonly?'Temporary files are not included in shared documents.':ready?'No files yet. Add files or drop them here.':'Sign in to send and receive files.')+'</td></tr>';
     $('transferList').innerHTML='<table class="transfer-table" aria-label="File transfers"><thead><tr><th scope="col">File</th><th scope="col">Size</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody>'+((uploading+rows)||empty)+'</tbody></table>';
   }
   function updateCountdowns(){
@@ -118,7 +118,7 @@
   $('transferUpload').onclick=()=>$('transferFiles').click();
   $('transferFiles').onchange=()=>{upload($('transferFiles').files);$('transferFiles').value='';};
   $('transfersPage').addEventListener('dragover',e=>{if(Array.from(e.dataTransfer?.types||[]).includes('Files'))e.preventDefault();});
-  $('transfersPage').addEventListener('drop',e=>{e.preventDefault();if(!ready||busy){message('Connect GitHub and wait for the current transfer to finish before adding files.');return;}upload(e.dataTransfer.files);});
+  $('transfersPage').addEventListener('drop',e=>{e.preventDefault();if(!ready||busy){message('Sign in and wait for the current transfer to finish before adding files.');return;}upload(e.dataTransfer.files);});
   $('transferList').onclick=async e=>{
     const button=e.target.closest('button');if(!button||readonly||!ready)return;
     if(button.dataset.cancel!==undefined){const job=jobs[Number(button.dataset.cancel)];if(job&&['queued','uploading'].includes(job.state)){job.controller.abort();job.state='cancelled';renderRows();}return;}

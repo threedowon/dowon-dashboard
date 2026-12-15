@@ -15,6 +15,21 @@ from tester_version import VERSION
 API = 'https://api.3dowon.com'
 
 
+def connection_context(profile):
+    """Copy only public connection identity; never packets, URLs or credentials."""
+    import re
+    if not isinstance(profile, dict):
+        return None
+    result = {key: str(profile.get(key) or '')[:limit] for key, limit in (('id', 100), ('name', 160))}
+    kind = profile.get('type')
+    if kind in ('serial', 'enttec', 'udp', 'http'):
+        result['type'] = kind
+    port = str(profile.get('device', profile.get('port', ''))).strip().upper()
+    if kind in ('serial', 'enttec') and re.fullmatch(r'COM[1-9][0-9]{0,8}', port):
+        result['port'] = port
+    return result if result['id'] else None
+
+
 def stamp(now):
     return datetime.fromtimestamp(now, timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
 
@@ -49,6 +64,7 @@ class Operations:
         self.heartbeat_sequence = 0
         self.error, self.last_sent, self.failures, self.next_try = '', None, 0, 0
         self.config, self.token = self.get('config') or {'enabled': False}, ''
+        self.connection_contexts = {}
         self.incidents = {key: json.loads(value) for key, value in self.db.execute("SELECT key,value FROM meta WHERE key LIKE 'incident:%'")}
         try:
             if self.config.get('secret'):
@@ -91,10 +107,11 @@ class Operations:
             self.wake.set()
             return self.status()
 
-    def incident(self, code, target, message, recovered=False):
+    def incident(self, code, target, message, recovered=False, connection=None):
         with self.lock:
             if not self.config.get('enabled'):
                 return
+            connection = connection_context(connection)
             key, now = 'incident:' + code + ':' + target, self.clock()
             previous = self.incidents.get(key)
             kind = 'recovered' if recovered else 'error'
@@ -105,6 +122,8 @@ class Operations:
             event = {'id': str(uuid.uuid4()), 'at': stamp(now), 'bootId': self.boot_id,
                      'deviceId': self.config['deviceId'], 'projectId': self.config.get('projectId', 'dfesta-japan'), 'contentId': self.config.get('contentId', 'SKZ'), 'source': 'signal-tester',
                      'kind': kind, 'code': code, 'target': target[:100], 'message': message[:500]}
+            if connection:
+                event['connection'] = dict(connection)
             with self.db:
                 self.db.execute('INSERT INTO events(id,at,body) VALUES(?,?,?)', (event['id'], event['at'], json.dumps(event, ensure_ascii=False)))
                 self.put(key, {'kind': kind, 'at': now})
@@ -113,32 +132,38 @@ class Operations:
 
     def observe(self, event):
         """Called from Store.emit; failures must never stop sensor delivery."""
+        context = connection_context(event.get('target'))
+        if context:
+            self.connection_contexts[context['id']] = context
         if not self.config.get('enabled'):
             return
         try:
             status, stage = event.get('status'), event.get('stage')
             if stage == 'cooldown' or status in ('busy', 'ignored', 'matched', 'queued', 'stopped', 'closed'):
                 return
+            connection = connection_context(event.get('target'))
             target = str((event.get('target') or {}).get('id') or event.get('monitorId') or event.get('targetId') or 'default')
             direction = event.get('direction')
             code = 'connection' if direction == 'SYSTEM' and stage != 'send' else 'transmit' if direction == 'TX' else 'receive'
             if event.get('ok') is False:
-                self.incident(code, target, str(event.get('label') or '통신 오류') + ' · ' + str(event.get('detail') or '')[:350])
+                self.incident(code, target, str(event.get('label') or '통신 오류') + ' · ' + str(event.get('detail') or '')[:350], connection=connection)
             elif event.get('ok') is True:
-                self.incident(code, target, '연결 복구' if code == 'connection' else '통신 복구', recovered=True)
+                self.incident(code, target, '연결 복구' if code == 'connection' else '통신 복구', recovered=True, connection=connection)
         except Exception:
             self.error = '운영 기록 저장 실패 · 디스크 상태를 확인하세요.'
 
-    def monitor(self, snapshot):
+    def monitor(self, snapshot, profiles=None):
         if not self.config.get('enabled') or not snapshot.get('armedSources'):
             return
         for monitor in snapshot.get('monitors', []):
             if monitor.get('sourceId') not in snapshot['armedSources']:
                 continue
+            source = monitor.get('sourceId')
+            connection = self.connection_contexts.get(source) or connection_context((profiles or {}).get(source, {'id': source}))
             if monitor.get('status') in ('Data timeout', 'Parse error'):
-                self.incident('sensor-data', monitor['id'], '센서 데이터 수신 중단' if monitor['status'] == 'Data timeout' else '센서 데이터 해석 실패')
+                self.incident('sensor-data', monitor['id'], '센서 데이터 수신 중단' if monitor['status'] == 'Data timeout' else '센서 데이터 해석 실패', connection=connection)
             elif monitor.get('live'):
-                self.incident('sensor-data', monitor['id'], '센서 데이터 수신 복구', recovered=True)
+                self.incident('sensor-data', monitor['id'], '센서 데이터 수신 복구', recovered=True, connection=connection)
 
     @staticmethod
     def http(url, body, token):
@@ -180,7 +205,10 @@ class Operations:
         def run():
             while not self.stop.is_set():
                 try:
-                    self.monitor(sensors.snapshot(selected='__operations_no_graph__'))
+                    with sensors.lock:
+                        snapshot = sensors.snapshot(selected='__operations_no_graph__')
+                        profiles = {key: connection_context(profile) for key, profile in sensors.targets.items()}
+                    self.monitor(snapshot, profiles)
                     self.flush()
                 except Exception:
                     self.error = '운영 기록 저장 실패 · 디스크 상태를 확인하세요.'

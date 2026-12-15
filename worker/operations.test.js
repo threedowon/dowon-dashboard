@@ -363,3 +363,32 @@ test('dashboard ranges use local dates, keep current problems independent of dat
  const json=JSON.stringify(weekly);assert.ok(!json.includes(d.token));assert.ok(!json.includes('token_hash'));
  assert.equal((await operationsAdmin(new Request('https://api.3dowon.com/api/operations/summary?days=31'),f.env)).status,400);
 });
+
+
+test('connection identity survives duplicate delivery and is visible in all dashboard views and Telegram recovery',async t=>{
+ const f=await fixture(t),d=await f.register('signal-tester');Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});
+ const connection={id:'fsr-serial',name:'FSR 입구',type:'serial',port:'COM9'};
+ const event=f.event(d,{code:'connection',target:'fsr-serial',connection:{...connection,token:'do-not-store',raw:'do-not-store',url:'do-not-store'}});
+ assert.equal((await f.send(d,[event])).status,200);
+ await f.send(d,[{...event,connection:{...connection,name:'changed later',port:'COM10'}}]);
+ const stored=JSON.parse(f.db.sql.prepare('SELECT body FROM operation_events WHERE id=?').get(event.id).body);
+ assert.deepEqual(stored.connection,connection);assert.ok(!JSON.stringify(stored).includes('do-not-store'));
+ const s=await f.summary();for(const row of [s.recent[0],s.activity[0],s.devices[0].current_issues[0]])assert.deepEqual(row.connection,connection);
+ const detail=await (await operationsAdmin(new Request('https://api.3dowon.com/api/operations/program?projectId=dfesta-japan&deviceId='+d.deviceId),f.env)).json();
+ for(const row of [detail.recent[0],detail.incidents[0]])assert.deepEqual(row.connection,connection);
+ const sent=[];const transport=async(_url,options)=>{sent.push(JSON.parse(options.body));return Response.json({ok:true,result:{message_id:sent.length}});};
+ await deliverOperationAlerts(f.env,{transport});assert.match(sent[0].text,/연결 이름: FSR 입구/);assert.match(sent[0].text,/COM 포트: COM9/);assert.match(sent[0].text,/연결 ID: fsr-serial/);
+ const recovered=f.event(d,{kind:'recovered',code:'connection',target:'fsr-serial',connection:{...connection,port:'COM10'}});
+ await f.send(d,[recovered]);await deliverOperationAlerts(f.env,{transport});assert.equal(sent.length,2);assert.match(sent[1].text,/COM 포트: COM10/);assert.equal(sent[1].reply_parameters.message_id,1);
+ assert.equal((await f.summary()).devices[0].open_errors,0);assert.equal((await f.summary()).counts.started,0);
+});
+
+test('connection context is bounded, rejects ports and invalid shapes, and legacy events remain readable',async t=>{
+ const f=await fixture(t),d=await f.register('signal-tester');
+ for(const connection of [false,'',[],{id:'x',name:'x'.repeat(161)},{id:'x',type:'serial',port:'https://private'},{id:'x',type:'udp',port:'COM4'},{name:'missing id'}])assert.equal((await f.send(d,[f.event(d,{connection})])).status,400);
+ const legacy=f.event(d,{target:'legacy-fsr'});assert.equal((await f.send(d,[legacy])).status,200);
+ assert.equal((await f.summary()).recent[0].connection,null);
+ Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});let message;
+ await deliverOperationAlerts(f.env,{transport:async(_url,options)=>{message=JSON.parse(options.body).text;return Response.json({ok:true});}});
+ assert.match(message,/대상 ID: legacy-fsr/);assert.doesNotMatch(message,/COM 포트:/);
+});

@@ -34,7 +34,7 @@
     const disabled=busy?' disabled':'';
     $('wnList').innerHTML=jobs.map(job=>'<article class="wn-job'+(job.error?' is-error':'')+'"><div><h2>'+esc(job.file.name)+'</h2><p class="small">'+esc(job.error||'Uploading backup…')+'</p></div>'+(job.error?'<div class="tools"><button class="btn" data-retry="'+job.id+'"'+disabled+'>Retry</button><button class="btn" data-dismiss="'+job.id+'"'+disabled+'>Dismiss</button></div>':'<progress aria-label="Uploading backup"></progress>')+'</article>').join('')+
       shown.map(d=>'<div role="row" data-select="'+esc(d.id)+'" class="wn-backup-row '+(selectedIds.has(d.id)?'is-selected':'')+'"><div role="cell"><button class="wn-name" data-preview="'+esc(d.id)+'" aria-pressed="'+selectedIds.has(d.id)+'" title="Click to select; Ctrl+click to add or remove: '+esc(d.filename)+'"'+disabled+'><span>'+esc(d.filename)+'</span></button></div><div role="cell" class="wn-date">'+esc(date(d.createdAt))+'</div><div role="cell">'+esc(size(d.size))+'</div><div role="cell" class="wn-actions"><button class="btn" data-open="'+esc(d.id)+'"'+disabled+'>Open</button><button class="btn" data-download="'+esc(d.id)+'"'+disabled+'>Download</button></div></div>').join('');
-    if(!jobs.length&&!shown.length)$('wnList').innerHTML='<div class="empty">'+(readonly?'공유 문서에는 비공개 백업이 포함되지 않습니다.':!ready?'GitHub 연결 후 업로드한 백업을 볼 수 있습니다.':documents.length?'검색한 이름의 백업이 없습니다.':'아직 업로드한 백업이 없습니다.<br>새 작업을 시작하거나 저장해 둔 .wnest 파일을 올려주세요.')+'</div>';
+    if(!jobs.length&&!shown.length)$('wnList').innerHTML='<div class="empty">'+(readonly?'공유 문서에는 비공개 백업이 포함되지 않습니다.':!ready?'로그인 후 업로드한 백업을 볼 수 있습니다.':documents.length?'검색한 이름의 백업이 없습니다.':'아직 업로드한 백업이 없습니다.<br>새 작업을 시작하거나 저장해 둔 .wnest 파일을 올려주세요.')+'</div>';
     controls();showPreview(shown.find(d=>d.id===selectedId));
   }
   async function showPreview(doc){
@@ -136,7 +136,7 @@
   $('wirenestPage').addEventListener('drop',event=>{
     if(!Array.from(event.dataTransfer?.types||[]).includes('Files'))return;
     event.preventDefault();
-    if(!ready||busy){message(busy?'업로드가 끝난 뒤 다시 놓아주세요.':'GitHub 연결 후 파일을 올려주세요.',true);return;}
+    if(!ready||busy){message(busy?'업로드가 끝난 뒤 다시 놓아주세요.':'로그인 후 파일을 올려주세요.',true);return;}
     addFiles(event.dataTransfer.files);
   });
   $('wnList').onclick=event=>{
@@ -194,6 +194,6 @@
   if(!readonly&&sessionStorage.getItem('dowon:open-wirenest')){sessionStorage.removeItem('dowon:open-wirenest');location.hash='wirenest';}
   render();
   if(readonly)message('공유 문서에서는 백업에 접근할 수 없습니다.');
-  else if(local)message('로컬 화면 미리보기입니다. 업로드·다운로드는 배포 후 dashboard.3dowon.com에서 GitHub에 연결해 이용할 수 있습니다.');
+  else if(local)message('로컬 화면 미리보기입니다. 업로드·다운로드는 배포 후 dashboard.3dowon.com에서 대시보드에 로그인해 이용할 수 있습니다.');
   else if(location.hash==='#wirenest')load();
 })();
