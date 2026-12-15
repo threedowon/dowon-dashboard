@@ -115,11 +115,21 @@
     // In portrait coordinates the upper flap extends DOWN from its hinge
     // (+Y), so positive rotateX lifts its free edge toward the viewer (+Z).
     // The lower flap extends up (-Y) and needs the opposite rotation.
-    function hinge(selector, degrees, offset) {
-      const flap = cover.querySelector(selector);
+    function hinge(side, wing, degrees, offset) {
+      const flap = cover.querySelector('.folio-' + side);
+      // Each lifted flap hands off to its matching clickable inside cover.
+      animate(wing, [{opacity: 0}, {opacity: 1}], 220, duration - 220);
       animate(flap, [
         {transform: 'rotateX(0deg)'},
         {transform: 'rotateX(' + degrees + 'deg)'}
+      ], 850, offset);
+      // Project the moving board onto the paper under a broad upper-left light.
+      animate(cover.querySelector('.folio-shadow-' + side), [
+        {transform: 'translate(0,0) scaleY(1)', filter: 'blur(1px)', opacity: 0},
+        {transform: 'translate(5%, -4%) scaleY(.76)', filter: 'blur(5px)', opacity: .23, offset: .28},
+        {transform: 'translate(9%, -8%) scaleY(.08)', filter: 'blur(12px)', opacity: .16, offset: .50},
+        {transform: 'translate(3%, -3%) scaleY(-.94)', filter: 'blur(5px)', opacity: .09, offset: .85},
+        {transform: 'translate(1%, -1%) scaleY(-1)', filter: 'blur(2px)', opacity: 0}
       ], 850, offset);
       animate(flap.querySelector('.folio-outside'), [
         {filter: 'brightness(1)'},
@@ -127,19 +137,25 @@
         {filter: 'brightness(.94)'}
       ], 850, offset);
     }
-    hinge('.folio-lower', -174, 1150);
-    hinge('.folio-upper', 174, 1710);
+    const leftWing = sheet.querySelector('.folio-left');
+    const rightWing = sheet.querySelector('.folio-right');
+    hinge('lower', leftWing, -174, 1150);
+    hinge('upper', rightWing, 174, 1710);
+    animate(tabs, [{opacity: 0}, {opacity: 1}], 400, 2060);
 
     // Register the live page to the rotated cover's footprint. Keep it there
     // until BOTH lids have cleared it, then bring the open workspace forward.
-    const page = sheet.getBoundingClientRect();
+    const spread = sheet.getBoundingClientRect();
+    const page = sheet.querySelector('.folio-sheet').getBoundingClientRect();
     const viewport = intro.getBoundingClientRect();
     const centerX = viewport.left + viewport.width / 2;
     const centerY = viewport.top + viewport.height * .48;
-    const dx = centerX - (page.left + page.width / 2);
-    const dy = centerY - (page.top + page.height / 2);
     const sx = cover.offsetHeight / page.width;
     const sy = cover.offsetWidth / page.height;
+    const spreadX = spread.left + spread.width / 2;
+    const spreadY = spread.top + spread.height / 2;
+    const dx = centerX - spreadX - sx * (page.left + page.width / 2 - spreadX);
+    const dy = centerY - spreadY - sy * (page.top + page.height / 2 - spreadY);
     const fitted = 'translate(' + dx + 'px,' + dy + 'px) scale(' + sx + ',' + sy + ')';
     // Separate opacity from the camera move: the page is already present
     // when the hinge starts. The paper block yields beneath the closed lids.
@@ -149,12 +165,18 @@
     ], 100, 1040);
     const zoomStart = 2570;
     animate(sheet, [{transform: fitted}, {transform: 'none'}], duration - zoomStart, zoomStart);
+    // At full zoom the visible widths follow the index's responsive margins.
+    for (const [side, wing] of [['lower', leftWing], ['upper', rightWing]]) {
+      const flap = cover.querySelector('.folio-' + side);
+      const widthRatio = wing.offsetWidth * sx / flap.offsetHeight;
+      animate(flap, [{scale: '1 1'}, {scale: '1 ' + widthRatio}], duration - zoomStart, zoomStart);
+    }
     // Move the physical hinges along with the page during the last camera move.
     // The cover's own rotation stays on transform; translate/scale act in screen space.
     const camera = intro.querySelector('.folio-camera');
     animate(camera, [
       {translate: '0px 0px', scale: '1 1'},
-      {translate: -dx + 'px ' + -dy + 'px', scale: (1 / sx) + ' ' + (1 / sy)}
+      {translate: (page.left + page.width / 2 - centerX) + 'px ' + (page.top + page.height / 2 - centerY) + 'px', scale: (1 / sx) + ' ' + (1 / sy)}
     ], duration - zoomStart, zoomStart);
     // Fade the overlay as a whole only after the hinge motion is complete.
     animate(intro, [{opacity: 1}, {opacity: 0}], 220, duration - 220);

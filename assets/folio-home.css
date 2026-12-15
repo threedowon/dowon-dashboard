@@ -1,13 +1,15 @@
 /* The home scene shares routes with the existing workspace. */
 html[data-active-page="home"] {
-  --paper: #e8e7e4;
+  --paper: #e8e4e0;
+  --tabletop: radial-gradient(ellipse at 18% 8%, #f7f4f0 0%, #e9e5e2 52%, #d6d1cd 100%);
+  --bookcloth: url('folio-board.png') 0 0 / 184px 124px repeat;
   --ink: #21211f;
   --accent: #222;
   background: var(--paper);
 }
 html[data-active-page="home"] body {
   padding-bottom: 0;
-  background: radial-gradient(ellipse at 60% 28%, #f5f4f1, #e1dfdc);
+  background: var(--tabletop);
 }
 html[data-active-page="home"] .app {
   display: block;
@@ -34,7 +36,7 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   border: 0;
   border-radius: 0;
   padding: 0;
-  background: radial-gradient(ellipse at 60% 28%, #f5f4f1, #e1dfdc);
+  background: var(--tabletop);
   color: #171714;
   perspective: max(1400px, 210vw);
   touch-action: manipulation;
@@ -69,16 +71,15 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   inset: 0;
   display: block;
   backface-visibility: hidden;
-  background: #888680 url('folio-board.png') repeat;
-  background-size: 160px 108px;
-  border-radius: 2px;
+  background: linear-gradient(135deg, #f8efe42e, transparent 45%, #322c2a30), var(--bookcloth), #908b88;
+  border-radius: 5px;
   border: 1px solid #302f2c66;
   box-shadow: inset 1px 1px 1px #ffffff5c, inset -1px -2px 2px #35342f70;
 }
 .folio-outside { transform: translateZ(1px); }
 .folio-lining {
   transform: rotateX(180deg) translateZ(1px);
-  background: linear-gradient(105deg, #d1cec7, #dbd8d1);
+  background: linear-gradient(115deg, #ded9d657, #c2bab51c 60%, #3b342f21), var(--bookcloth), #a39d99;
 }
 /* Cut edge of the board, connecting the front and back at the free end. */
 .folio-flap::after {
@@ -98,8 +99,19 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   inset: 1px;
   transform: translateZ(-3px);
   background: #faf9f6;
-  box-shadow: 0 1px #a9a69e, 0 3px #efeee9, 0 5px #aaa79f, -4px 9px 9px #39362950;
+  border-radius: 4px;
+  box-shadow: 0 1px #a9a69e, 0 3px #efeee9, 0 5px #68615c, 2px 7px 3px #352e2966,
+    6px 14px 12px -4px #38312c71, 16px 28px 30px -9px #48403c4d;
 }
+.folio-shadow {
+  position: absolute;
+  inset-inline: 1px;
+  background: #342e29;
+  opacity: 0;
+  pointer-events: none;
+}
+.folio-shadow-upper { top: 0; height: 67%; transform-origin: center top; }
+.folio-shadow-lower { bottom: 0; height: 33%; transform-origin: center bottom; }
 .folio-upper { inset-block-start: 0; height: 67%; transform-origin: center top; }
 .folio-lower { inset-block-end: 0; height: 33%; transform-origin: center bottom; }
 .folio-imprint, .folio-wordmark {
@@ -147,13 +159,14 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
 #homePage:is([data-folio="turning"], [data-folio="closing"]) .folio-intro { background: transparent; cursor: default; }
 #homePage[data-folio="closed"] .folio-spread { visibility: hidden; }
 .folio-spread {
-  width: min(100%, 1180px);
+  width: min(100%, 1420px);
   margin: auto;
   position: relative;
   border-radius: 6px;
   --lining-top: 66px;
-  --wing-width: clamp(24px, 3.6vw, 52px);
-  padding: 0 var(--wing-width) 12px;
+  --left-wing: 23%;
+  --right-wing: 13%;
+  padding: 0 var(--right-wing) 12px var(--left-wing);
   isolation: isolate;
 }
 .folio-wing {
@@ -161,15 +174,30 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   position: absolute;
   z-index: 1;
   inset-block: var(--lining-top) 0;
-  width: var(--wing-width);
-  background: transparent;
-  box-shadow: none;
+  background: linear-gradient(var(--grazing-light), #f9f1e730, #c1b7ae15 62%, #342e2b4a 96%, #e2dcd46b 98%, #5149437a),
+    var(--bookcloth), #958f8c;
+  box-shadow: inset 1px 1px 1px #fff8, inset -1px -2px 1px #514944aa,
+    0 3px 0 #514c48, 5px 12px 11px -6px #3a353168, 13px 28px 30px -12px #3b353185;
   padding: 0;
   border: 0;
   cursor: pointer;
 }
-.folio-left { left: 0; }
-.folio-right { right: 0; }
+.folio-left {
+  left: 0;
+  width: var(--left-wing);
+  --grazing-light: to right;
+  transform-origin: right bottom;
+  transform: perspective(1100px) rotateY(12deg) skewY(7deg);
+  border-radius: 7px 1px 1px 7px;
+}
+.folio-right {
+  right: 0;
+  width: var(--right-wing);
+  --grazing-light: to left;
+  transform-origin: left bottom;
+  transform: perspective(1100px) rotateY(-12deg) skewY(-7deg);
+  border-radius: 1px 7px 7px 1px;
+}
 #homePage .folio-wing:focus-visible { outline: 2px solid #222; outline-offset: -2px; }
 .folio-tabs {
   position: relative;
@@ -188,24 +216,25 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   font: 500 clamp(11px, 1vw, 14px)/1.2 "Pretendard Variable", sans-serif;
   text-decoration: none;
   border-radius: 15px 15px 0 0;
-  background: linear-gradient(#f9f8f5, #dedcd8);
+  background: linear-gradient(160deg, #faf7f2, #e9e4de 72%, #cfc9c1);
   box-shadow: inset 0 1px 1px white, -2px -1px 4px #27251d24;
 }
 .folio-tabs a:hover, .folio-tabs a:focus-visible { background: #343431; color: white; }
 .folio-sheet {
   padding: clamp(20px, 3vw, 44px);
-  border-radius: 4px;
-  background: #faf9f6;
-  box-shadow: 0 2px #aaa8a3, 1px 4px #f1f0ec, 2px 5px #b4b2ae, 3px 7px #eae9e6, 0 13px 14px #29272155;
+  border-radius: 3px;
+  background: linear-gradient(115deg, #fbf8f4fa, #f1ece7f6 68%, #e9e4dff7), var(--bookcloth), #f7f3ef;
+  box-shadow: inset 0 1px #fffc, 0 1px 1px #7c746c, 1px 3px #f4efe9, 1px 4px #aba49b,
+    2px 6px #ebe6df, 2px 7px #969087, 3px 9px #e4dfd7, 3px 10px #736c64, 3px 13px 6px #39302b63;
 }
 .folio-sheet::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: var(--lining-top) 0 0;
-  border-radius: 5px;
-  background: linear-gradient(95deg, #c8c5be, #d7d4cd 12%, #d7d4cd 88%, #c8c5be);
-  box-shadow: -4px 9px 16px #24211c38;
+  inset: var(--lining-top) calc(var(--right-wing) - 5px) 0 calc(var(--left-wing) - 5px);
+  border-radius: 3px;
+  background: linear-gradient(#89827c, #69635e);
+  box-shadow: 2px 4px 3px #3c35316b, 8px 17px 15px -7px #392f2982, 17px 27px 37px -9px #41393470;
 }
 .folio-heading, .folio-footer, #retroNote header {
   display: flex;
@@ -280,10 +309,24 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
 #retroNote { margin-top: 16px; }
 #retroNote h2 { font-size: 16px; font-weight: 500; }
 #retroNote textarea { margin-top: 6px; background: white; color: #272723; border: 1px solid #aaa; }
+@media (min-width: 651px) {
+  #homePage .catalog-grid { grid-template-columns: 1fr; gap: 0; }
+  #homePage .catalog-card:nth-child(n) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    padding: 8px 20px 8px 0;
+    align-items: baseline;
+  }
+  #homePage .catalog-card::after { top: 9px; }
+  #homePage .catalog-card .catalog-details { font-size: 12px; }
+}
+@media (min-width: 651px) and (max-width: 1000px) {
+  .folio-spread { --left-wing: 13%; --right-wing: 8%; }
+}
 @media (max-width: 650px) {
   #homePage:not([hidden]) { padding: 24px 8px; }
   .folio-sheet { padding: 17px 13px; }
-  .folio-spread { --wing-width: 24px; --lining-top: 98px; }
+  .folio-spread { --left-wing: 24px; --right-wing: 24px; --lining-top: 98px; }
   .folio-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #homePage .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
   #homePage .catalog-card:nth-child(n) { padding-block: 12px; }
