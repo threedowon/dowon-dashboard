@@ -88,9 +88,9 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  assert.equal(await run("document.querySelector('#opsPageNav [data-ops-page=stats]').hidden"),true);
  await click('#opsPrimaryAction');await page('register');
  if(process.env.OPERATIONS_SCREENSHOT)fs.writeFileSync(process.env.OPERATIONS_SCREENSHOT.replace('.png','-register.png'),(await win.webContents.capturePage()).toPNG());
- await run("document.getElementById('opsSource').value='custom';document.getElementById('opsSource').dispatchEvent(new Event('change'));document.getElementById('opsProgramName').value='조명 제어';document.getElementById('opsProgramRole').value='DMX';document.getElementById('opsLabel').value='Control PC';document.getElementById('opsRegisterLocation').value='Entrance';document.getElementById('opsRegister').requestSubmit()");
+ await run("document.getElementById('opsSource').value='custom';document.getElementById('opsSource').dispatchEvent(new Event('change'));document.getElementById('opsProgramName').value='조명 제어';document.getElementById('opsLabel').value='Control PC';document.getElementById('opsRegister').requestSubmit()");
  await wait("document.getElementById('opsRegistrationResult').checkVisibility()");
- assert.equal(sql.prepare("SELECT content_id FROM operation_devices WHERE program_name='조명 제어'").get().content_id,null);assert.equal(sql.prepare("SELECT location FROM operation_devices WHERE program_name='조명 제어'").get().location,'Entrance');await click('#opsCheckConnection');await wait("document.getElementById('opsConnectionStatus').textContent.includes('아직 신호가 없습니다')");
+ assert.equal(sql.prepare("SELECT content_id FROM operation_devices WHERE program_name='조명 제어'").get().content_id,null);assert.equal(sql.prepare("SELECT location FROM operation_devices WHERE program_name='조명 제어'").get().location,'');await click('#opsCheckConnection');await wait("document.getElementById('opsConnectionStatus').textContent.includes('아직 신호가 없습니다')");
  assert.equal(await run("document.getElementById('opsDownload').checkVisibility()"),true);
  await click('#opsRegistrationDone');await page('programs');await wait("document.querySelectorAll('.ops-device').length===1");
  assert.match(await run("document.getElementById('opsDevices').textContent"),/조명 제어/);
@@ -121,11 +121,11 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  await run("document.querySelector('#opsDetailIncidents .ops-incident textarea').value='현장 확인';document.querySelector('#opsDetailIncidents .ops-incident textarea').dispatchEvent(new Event('input'));document.querySelector('#opsDetailIncidents .ops-incident').requestSubmit()");
  await wait("document.getElementById('opsDetailIncidentCount').textContent.includes('미확인 0건')");
  assert.match(await run("document.getElementById('opsDetailIncidents').textContent"),/확인함 · 미복구/);
- await click('#opsEditToggle');await run("document.getElementById('opsEditLabel').value='Sensor renamed';document.getElementById('opsEditLocation').value='2층 입구';document.getElementById('opsProgramEdit').dispatchEvent(new Event('input'));document.getElementById('opsProgramEdit').requestSubmit()");
+ await click('#opsEditToggle');await run("document.getElementById('opsEditLabel').value='Sensor renamed';document.getElementById('opsProgramEdit').dispatchEvent(new Event('input'));document.getElementById('opsProgramEdit').requestSubmit()");
  await wait("document.getElementById('opsEditStatus').textContent.includes('저장')");
  await run("document.getElementById('opsMaintenanceForm').requestSubmit()");await wait("document.getElementById('opsDetailState').textContent==='점검 중'");
  const detailUrl=await run('location.href');await win.loadURL(detailUrl);await page('program');await run("window.confirm=()=>true;true");
- assert.equal(await run("document.getElementById('opsEditLocation').value"),'2층 입구');
+ assert.equal(await run("document.getElementById('opsEditLabel').value"),'Sensor renamed');
  await click('#opsMaintenanceEnd');await wait("document.getElementById('opsDetailState').textContent==='실행 중'");
  await click('#opsArchive');await wait("document.getElementById('opsDetailState').textContent==='운영 종료'");
  assert.equal(await run("document.querySelectorAll('#opsDetailRecent tr').length"),1);
