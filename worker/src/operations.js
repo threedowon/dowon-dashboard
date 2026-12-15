@@ -173,7 +173,7 @@ export async function deliverOperationAlerts(env,{clock=()=>Date.now(),transport
    await db.batch([db.prepare("UPDATE operation_alerts SET state='suppressed',lease_until=0 WHERE device_id=? AND event_id=?").bind(row.device_id,row.event_id),db.prepare('UPDATE operation_alert_gates SET lease_until=0 WHERE id=?').bind(row.gate)]);continue;
   }
   const delayed=now-Date.parse(row.at)>120000?'\n지연 수신 · 과거 기록':'';
-  const message=`${row.project_name} · ${row.content_name} · ${row.kind==='recovered'?'복구':'오류'}\n장치: ${row.label}\n발생: ${row.source==='player'?'Player':'Signal Tester'}\n시각: ${new Date(row.at).toLocaleString('ko-KR',{timeZone:'Asia/Tokyo',hour12:false})} (일본)\n${row.message||row.code}${delayed}`;
+  const message=`${row.project_name} · ${row.content_name} · ${row.kind==='recovered'?'복구':'오류'}\n장치: ${row.label}\n발생: ${row.source==='player'?'Player':'Signal Tester'}\n시각: ${new Date(row.at).toLocaleString('ko-KR',{timeZone:'Asia/Tokyo',hour12:false})} (UTC+09)\n${row.message||row.code}${delayed}`;
   try{
    await sendTelegram(env,message,transport);
    await db.batch([db.prepare("UPDATE operation_alerts SET state='sent',lease_until=0,last_error=NULL WHERE device_id=? AND event_id=?").bind(row.device_id,row.event_id),db.prepare('UPDATE operation_alert_gates SET last_sent=?,lease_until=0 WHERE id=?').bind(now,row.gate)]);

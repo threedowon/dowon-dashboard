@@ -69,3 +69,54 @@ test('operations dashboard and registration require the existing owner session',
   assert.equal((await worker.fetch(new Request('https://api.3dowon.com/api/operations/'+path,{headers:{origin:'https://evil.example'}}),env)).status,403);
  }
 });
+
+test('projects isolate contents, device registration, statistics and alert names',async t=>{
+ const f=await fixture(t);
+ const api=async(route,body)=>(await operationsAdmin(new Request('https://api.3dowon.com/api/operations/'+route,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),f.env));
+ const p=await (await api('projects',{name:'Other Project',trackExperiences:true})).json();
+ const content=await (await api('contents',{projectId:p.id,name:'SKZ'})).json();
+ assert.equal((await api('contents',{projectId:p.id,name:'skz'})).status,409);
+ assert.equal((await api('projects',{name:'other project',trackExperiences:true})).status,409);
+ assert.equal((await api('devices',{projectId:p.id,contentId:'SKZ',source:'player',label:'invalid membership'})).status,400);
+ const d=await (await api('devices',{projectId:p.id,contentId:content.id,source:'player',label:'Other Player'})).json();
+ assert.equal(d.projectName,p.name);assert.equal(d.contentName,'SKZ');
+ const event=fields=>f.event(d,{projectId:p.id,contentId:content.id,...fields});
+ const start=event({kind:'experience.start',sessionId:crypto.randomUUID()});
+ assert.equal((await f.send(d,[{...start,projectId:'dfesta-japan'}])).status,400);
+ assert.equal((await f.send(d,[start,event({kind:'error',message:'example'})])).status,200);
+ const summary=async query=>(await operationsAdmin(new Request('https://api.3dowon.com/api/operations/summary?'+query),f.env));
+ const all=await (await summary('')).json(),legacy=await (await summary('projectId=dfesta-japan')).json(),other=await (await summary('projectId='+p.id+'&contentId='+content.id)).json();
+ assert.equal(all.projects.length,2);assert.equal(all.counts.started,1);assert.equal(legacy.counts.started,0);assert.equal(legacy.incidents.errors,0);assert.equal(legacy.devices.length,0);
+ assert.equal(other.counts.started,1);assert.equal(other.incidents.errors,1);assert.equal(other.devices[0].project_id,p.id);assert.equal(other.alerts.pending,1);assert.equal(legacy.alerts.pending,0);
+ assert.equal((await summary('projectId=dfesta-japan&contentId='+content.id)).status,400);
+ assert.equal((await summary('contentId=SKZ')).status,400);
+ const messages=[];Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});
+ await deliverOperationAlerts(f.env,{transport:async(_url,options)=>{messages.push(JSON.parse(options.body).text);return Response.json({ok:true});}});
+ assert.match(messages[0],/^Other Project · SKZ · 오류/);
+});
+
+test('a monitoring-only project accepts independent errors but cannot collect experiences',async t=>{
+ const f=await fixture(t);
+ const post=async(route,body)=>operationsAdmin(new Request('https://api.3dowon.com/api/operations/'+route,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),f.env);
+ const p=await (await post('projects',{name:'Monitoring',trackExperiences:false})).json();
+ const c=await (await post('contents',{projectId:p.id,name:'Entrance'})).json();
+ const d=await (await post('devices',{projectId:p.id,contentId:c.id,source:'player',label:'Monitor'})).json();
+ assert.equal(d.experienceEnabled,false);
+ assert.equal((await f.send(d,[f.event(d,{projectId:p.id,contentId:c.id,kind:'experience.start',sessionId:crypto.randomUUID()})])).status,400);
+ assert.equal((await f.send(d,[f.event(d,{projectId:p.id,contentId:c.id})])).status,200);
+ assert.equal((await f.summary()).counts.started,0);
+ assert.equal((await post('projects',{name:' ',trackExperiences:true})).status,400);
+ assert.throws(()=>f.db.sql.prepare('UPDATE operation_devices SET project_id=? WHERE id=?').run('dfesta-japan',d.deviceId),/immutable/);
+});
+
+test('project migration preserves legacy device keys, events and experience sessions',()=>{
+ const sql=new DatabaseSync(':memory:');
+ try{
+  sql.exec(readFileSync(new URL('./migrations/0001_operations.sql',import.meta.url),'utf8'));
+  sql.exec("INSERT INTO operation_devices(id,source,content_id,label,token_hash,created_at) VALUES('old-device','player','SKZ','Old Player','existing-key-hash','2026-01-01T00:00:00Z'); INSERT INTO operation_events(device_id,id,at,received_at,kind,body) VALUES('old-device','old-event','2026-01-01T00:00:00Z','2026-01-01T00:00:00Z','error','{}'); INSERT INTO operation_sessions(device_id,id,started_at) VALUES('old-device','old-session','2026-01-01T00:00:00Z');");
+  sql.exec(readFileSync(new URL('./migrations/0002_operation_projects.sql',import.meta.url),'utf8'));
+  const d=sql.prepare('SELECT * FROM operation_devices').get();assert.equal(d.project_id,'dfesta-japan');assert.equal(d.token_hash,'existing-key-hash');
+  assert.equal(sql.prepare('SELECT count(*) n FROM operation_events').get().n,1);assert.equal(sql.prepare('SELECT count(*) n FROM operation_sessions').get().n,1);
+  assert.equal(sql.prepare('SELECT name FROM operation_projects').get().name,'Dfesta-Japan');assert.equal(sql.prepare('SELECT name FROM operation_contents').get().name,'SKZ');
+ }finally{sql.close();}
+});

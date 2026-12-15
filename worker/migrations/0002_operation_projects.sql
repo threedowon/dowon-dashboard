@@ -12,7 +12,9 @@ CREATE TABLE operation_contents (
 INSERT INTO operation_contents VALUES('dfesta-japan','SKZ','SKZ',strftime('%Y-%m-%dT%H:%M:%fZ','now'));
 INSERT OR IGNORE INTO operation_contents
  SELECT 'dfesta-japan',content_id,content_id,min(created_at) FROM operation_devices GROUP BY content_id;
-ALTER TABLE operation_devices ADD COLUMN project_id TEXT NOT NULL DEFAULT 'dfesta-japan' REFERENCES operation_projects(id);
+-- SQLite cannot add a REFERENCES column with a non-null default to a populated
+-- table. Membership is enforced by the content lookup trigger below instead.
+ALTER TABLE operation_devices ADD COLUMN project_id TEXT NOT NULL DEFAULT 'dfesta-japan';
 CREATE INDEX operation_devices_project ON operation_devices(project_id,content_id);
 CREATE TRIGGER operation_device_content_insert BEFORE INSERT ON operation_devices
  WHEN NOT EXISTS(SELECT 1 FROM operation_contents WHERE project_id=NEW.project_id AND id=NEW.content_id)

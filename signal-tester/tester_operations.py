@@ -10,6 +10,8 @@ import urllib.error
 import uuid
 from datetime import datetime, timezone
 
+from tester_version import VERSION
+
 API = 'https://api.3dowon.com'
 
 
@@ -20,11 +22,14 @@ def stamp(now):
 def enrollment(value):
     import re
     if (not isinstance(value, dict) or value.get('version') != 1 or value.get('source') != 'signal-tester'
-            or value.get('contentId') != 'SKZ' or value.get('endpoint') != API
+            or not isinstance(value.get('contentId'), str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', value['contentId'])
+            or not isinstance(value.get('projectId', 'dfesta-japan'), str)
+            or not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', value.get('projectId', 'dfesta-japan'))
+            or ('projectId' not in value and value['contentId'] != 'SKZ') or value.get('endpoint') != API
             or not re.fullmatch(r'[a-f0-9-]{36}', value.get('deviceId', ''))
             or not re.fullmatch(r'[A-Za-z0-9_-]{40,100}', value.get('token', ''))):
-        raise ValueError('Signal Tester용 SKZ 연결 설정 파일을 선택하세요.')
-    return {key: value[key] for key in ('endpoint', 'deviceId', 'contentId', 'source', 'token')} | {'label': str(value.get('label', 'SKZ'))[:80]}
+        raise ValueError('Signal Tester용 프로젝트 연결 설정 파일을 선택하세요.')
+    return {key: value[key] for key in ('endpoint', 'deviceId', 'contentId', 'source', 'token')} | {'label': str(value.get('label', value['contentId']))[:80], 'projectId': value.get('projectId', 'dfesta-japan'), 'projectName': str(value.get('projectName', 'Dfesta-Japan' if 'projectId' not in value else '프로젝트'))[:80], 'contentName': str(value.get('contentName', value['contentId']))[:80]}
 
 
 class Operations:
@@ -97,7 +102,7 @@ class Operations:
             if previous and previous['kind'] == kind and now - previous['at'] < 300:
                 return
             event = {'id': str(uuid.uuid4()), 'at': stamp(now), 'bootId': self.boot_id,
-                     'deviceId': self.config['deviceId'], 'contentId': 'SKZ', 'source': 'signal-tester',
+                     'deviceId': self.config['deviceId'], 'projectId': self.config.get('projectId', 'dfesta-japan'), 'contentId': self.config.get('contentId', 'SKZ'), 'source': 'signal-tester',
                      'kind': kind, 'code': code, 'target': target[:100], 'message': message[:500]}
             with self.db:
                 self.db.execute('INSERT INTO events(id,at,body) VALUES(?,?,?)', (event['id'], event['at'], json.dumps(event, ensure_ascii=False)))
@@ -141,7 +146,7 @@ class Operations:
                 return None
         request = urllib.request.Request(url, data=json.dumps(body).encode(), headers={
             'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token,
-            'User-Agent': 'SignalTester/1.4.4 (+https://github.com/threedowon/dowon-dashboard)'})
+            'User-Agent': f'SignalTester/{VERSION} (+https://github.com/threedowon/dowon-dashboard)'})
         with urllib.request.build_opener(NoRedirect()).open(request, timeout=8) as response:
             return json.loads(response.read(65536))
 

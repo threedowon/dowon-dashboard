@@ -20,7 +20,7 @@
     <div id="targets" class="targets"></div>
     <button id="addTarget" class="add-target" disabled><span data-icon="plus"></span>장치 추가</button>
     <button id="sensorHub" class="scan-ports"><span data-icon="wave"></span>센서 대시보드</button>
-    <button id="openOperations" class="scan-ports">SKZ 운영 기록</button>
+    <button id="openOperations" class="scan-ports">프로젝트 운영 기록</button>
     <button id="openDebug" class="scan-ports">↗ 송수신 디버깅</button>
     <button id="scanPorts" class="scan-ports"><span data-icon="plug"></span><span class="scan-label">COM ports</span><span id="portCount">Scanning…</span></button>
     <div class="sidebar-bottom">
@@ -166,5 +166,5 @@
     <p id="codeGuideStatus" role="status" aria-live="polite"></p>
     <div class="code-guide-layout"><nav id="codeGuideContents" aria-label="문서 목차"></nav><article id="codeGuideArticle" tabindex="0" aria-label="가이드 본문"></article></div>
   </dialog>
-<dialog id="operationsDialog"><h2>SKZ 운영 기록</h2><p>센서·통신 오류와 복구를 대시보드에 전송합니다. 체험 횟수는 Player에서만 집계합니다.</p><p id="operationsDevice"></p><label>연결 설정 가져오기 <input id="operationsFile" type="file" accept=".json,application/json"></label><p><label><input type="checkbox" id="operationsEnabled"> 오류 기록 사용</label></p><p>인터넷이 끊기면 PC에 보관하고 재연결 시 전송합니다.</p><p id="operationsStatus" role="status"></p><button id="operationsSave" type="button" class="button dark">저장</button> <button id="operationsClose" type="button" class="button">닫기</button></dialog>
+<dialog id="operationsDialog"><h2>프로젝트 운영 기록</h2><p>센서·통신 오류와 복구를 대시보드에 전송합니다. 체험 횟수는 Player에서만 집계합니다.</p><p id="operationsDevice"></p><label>연결 설정 가져오기 <input id="operationsFile" type="file" accept=".json,application/json"></label><p><label><input type="checkbox" id="operationsEnabled"> 오류 기록 사용</label></p><p>인터넷이 끊기면 PC에 보관하고 재연결 시 전송합니다.</p><p id="operationsStatus" role="status"></p><button id="operationsSave" type="button" class="button dark">저장</button> <button id="operationsClose" type="button" class="button">닫기</button></dialog>
 </body></html>

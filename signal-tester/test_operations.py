@@ -47,6 +47,24 @@ class OperationsTests(unittest.TestCase):
             server.server_close()
             thread.join(3)
 
+    def test_project_enrollment_and_records_preserve_project_and_content(self):
+        with tempfile.TemporaryDirectory() as folder:
+            client = Operations(Path(folder)/'operations.sqlite', cipher=lambda v, **_: v)
+            try:
+                connection = {**CONNECTION, 'projectId': 'other-project', 'projectName': 'Other Project', 'contentId': 'entrance', 'contentName': 'Entrance'}
+                client.configure({'connection': connection, 'enabled': True})
+                client.incident('connection', 'sensor', 'disconnected')
+                if hasattr(client, 'persist_pending'):
+                    client.persist_pending()
+                event = json.loads(client.db.execute('SELECT body FROM events').fetchone()[0])
+                self.assertEqual(event['projectId'], 'other-project')
+                self.assertEqual(event['contentId'], 'entrance')
+                self.assertEqual(client.status()['projectName'], 'Other Project')
+                with self.assertRaises(ValueError):
+                    client.configure({'connection': {**connection, 'projectId': 'invalid project'}, 'enabled': True})
+            finally:
+                client.close()
+
     def test_durable_retry_acks_and_no_experience_events(self):
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder)/'operations.sqlite'
