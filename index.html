@@ -158,8 +158,8 @@ html[data-active-page="home"] .side{display:none}
 <link rel="stylesheet" href="assets/arduino-sketchbook.css?v=20261125-sketch-explorer-v1">
 <link rel="stylesheet" href="assets/operations.css?v=20261216-workspace">
 <link rel="stylesheet" href="assets/archive.css?v=20261126-large">
-<link rel="stylesheet" href="assets/folio-home.css?v=folio-index-1">
-<script src="assets/folio-home.js?v=folio-index-1" defer></script>
+<link rel="stylesheet" href="assets/folio-home.css?v=cabinet-1">
+<script src="assets/folio-home.js?v=cabinet-1" defer></script>
 </head>
 <body>
 <div class="app"><aside class="side"><div class="workspace-brand"><div class="brand"><a href="#home" aria-label="Workspace home">Workspace</a></div><p class="small editable workspace-save-status" hidden id="cloudStatus" role="status" aria-live="polite">GitHub 연결을 확인하고 있어요.</p></div>
@@ -179,53 +179,61 @@ html[data-active-page="home"] .side{display:none}
 <p class="small side-note">Plans, ideas, and tools.<br>One place for my work.</p></aside>
 <main class="main"><div class="snapshot">Read-only shared snapshot. Data reflects the time of export.</div>
 <section lang="en" id="homePage" data-screen="home" aria-labelledby="homeTitle">
-<button class="folio-intro" id="folioIntro" type="button" aria-label="Open Workspace" aria-controls="retroMainWindow" hidden>
-  <span class="folio-camera" aria-hidden="true"><span class="folio-object">
-    <span class="folio-paper-block"></span>
-    <span class="folio-shadow folio-shadow-upper"></span><span class="folio-shadow folio-shadow-lower"></span>
-    <span class="folio-flap folio-upper">
-      <span class="folio-face folio-outside">
-        <canvas class="folio-string" width="480" height="200"></canvas>
-        <span class="folio-imprint">3Dowon<br>Workspace</span><span class="folio-eyelet"></span>
-      </span>
-      <span class="folio-face folio-lining"></span>
-    </span>
-    <span class="folio-flap folio-lower">
-      <span class="folio-face folio-outside">
-        <span class="folio-eyelet"></span><span class="folio-wordmark">Workspace</span>
-      </span>
-      <span class="folio-face folio-lining"></span>
-    </span>
-  </span></span>
-  <span class="folio-prompt">Click anywhere to open <span aria-hidden="true">↗</span></span>
-</button>
-<div id="retroMainWindow" class="folio-spread">
-<button type="button" class="folio-wing folio-left" data-folio-close aria-label="Close folder" title="Close folder" hidden></button>
-<button type="button" class="folio-wing folio-right" data-folio-close aria-label="Close folder" title="Close folder" hidden></button>
-<nav class="folio-tabs" aria-label="Workspace folders"></nav>
-<div class="folio-stage" aria-hidden="true"></div>
-<article class="folio-sheet">
-<header class="folio-heading"><h1 id="homeTitle" tabindex="-1">Workspace</h1><button class="folio-command" id="folioClose" data-folio-close type="button" hidden>Close folder</button></header>
-<div class="catalog-grid"><a class="catalog-card object-card" href="#milestones" data-folio-tab aria-labelledby="milestoneCardTitle"><div class="catalog-symbol object-0" aria-hidden="true"><img src="assets/dashboard-objects/retro-v1/milestones.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">01</span><div class="catalog-card-head"><div><h2 id="milestoneCardTitle">Milestones</h2><span class="catalog-en">Milestones</span></div></div><div class="catalog-details"><p>Plan project goals and schedules.</p><div class="catalog-status"><span id="homeMilestoneSummary">Explore projects</span></div></div></a>
-<a class="catalog-card object-card" href="#pdf" data-folio-tab aria-labelledby="pdfCardTitle"><div class="catalog-symbol object-1" aria-hidden="true"><img src="assets/dashboard-objects/retro-v1/library.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">02</span><div class="catalog-card-head"><div><h2 id="pdfCardTitle">PDF Library</h2><span class="catalog-en">Document library</span></div></div><div class="catalog-details"><p>Keep documents to read and revisit.</p><div class="catalog-status">Upload documents · Browse by tag</div></div></a>
-<a class="catalog-card object-card" href="#ideas" data-folio-tab aria-labelledby="ideasCardTitle"><div class="catalog-symbol object-2" aria-hidden="true"><img src="assets/dashboard-objects/retro-v1/ideas.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">03</span><div class="catalog-card-head"><div><h2 id="ideasCardTitle">Reference</h2><span class="catalog-en">Reference</span></div></div><div class="catalog-details"><p>Collect images, references, and ideas.</p><div class="catalog-status">Images · Links · Project boards</div></div></a>
-<a class="catalog-card object-card" href="#wirenest" data-folio-tab aria-labelledby="wireNestCardTitle"><div class="catalog-symbol object-3" aria-hidden="true"><img src="assets/dashboard-objects/retro-v1/wirenest.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">04</span><div class="catalog-card-head"><div><h2 id="wireNestCardTitle">WireNest</h2><span class="catalog-en">PCB harness studio</span></div></div><div class="catalog-details"><p>Arrange components and design connections.</p><div class="catalog-status"><span id="wireNestCardAction">Open saved backups</span></div></div></a>
-<a class="catalog-card object-card" href="#archive"><div class="catalog-symbol object-5" aria-hidden="true"><img src="assets/dashboard-objects/retro-v1/cabinet-v2.png" alt="" decoding="async"></div><div class="catalog-card-head"><h2>File Cabinet</h2></div><div class="catalog-details"><p>Keep files until you delete them.</p><div class="catalog-status">Store · Search · Download</div></div></a>
-<a class="catalog-card object-card" href="#transfers" aria-labelledby="transferCardTitle"><div class="catalog-symbol object-5" aria-hidden="true"><img src="assets/dashboard-objects/retro-v1/transfers.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">05</span><div class="catalog-card-head"><div><h2 id="transferCardTitle">File Transfer</h2><span class="catalog-en">File transfer</span></div></div><div class="catalog-details"><p>Move files between workspaces.</p><div class="catalog-status">Upload · Download</div></div></a>
-<a class="catalog-card object-card" href="#hardware" aria-labelledby="hardwareCardTitle"><div class="catalog-symbol object-hardware" aria-hidden="true"><img src="assets/dashboard-objects/retro-v1/hardware.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">06</span><div class="catalog-card-head"><div><h2 id="hardwareCardTitle">Hardware Sheet</h2><span class="catalog-en">Team purchase sheet</span></div></div><div class="catalog-details"><p>Organize hardware requests and purchase quantities.</p></div></a>
-<a class="catalog-card object-card" href="http://127.0.0.1:6699/" target="_blank" rel="noopener noreferrer" title="Open the running web tester on this PC" aria-labelledby="signalTesterCardTitle"><div class="catalog-symbol" aria-hidden="true"><img src="assets/dashboard-objects/retro-v1/signaltester.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">07</span><div class="catalog-card-head"><div><h2 id="signalTesterCardTitle">Signal Tester</h2><span class="catalog-en">Sensors &amp; signals</span></div></div><div class="catalog-details"><p>Live sensor readings · Charts · Communication logs</p></div></a>
-<a class="catalog-card object-card" href="#arduino" aria-labelledby="arduinoCardTitle"><div class="catalog-symbol" aria-hidden="true"><img src="assets/dashboard-objects/retro-v1/arduino.svg" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">08</span><div class="catalog-card-head"><div><h2 id="arduinoCardTitle">Arduino Sketchbook</h2><span class="catalog-en">Reusable sketches &amp; sensor code</span></div></div><div class="catalog-details"><p>Browse Arduino code, wiring guides and project settings.</p></div></a>
-</div>
-<footer class="folio-footer">
-  <span id="retroHomeStatus" role="status">9 tools</span>
-  <button type="button" class="folio-command" data-retro-action="note">Quick note</button>
-  <button type="button" class="folio-command" id="retroComputer" data-sync-on-click>GitHub sync</button>
+<div id="retroMainWindow" class="cabinet-scene">
+  <div class="cabinet-machine">
+    <div class="cabinet-case">
+      <header class="cabinet-crown"><h1 id="homeTitle" tabindex="-1" aria-label="3Dowon Workspace">3DOWON</h1></header>
+      <div class="cab-drawer">
+        <button class="cab-front" type="button" aria-controls="drawer-projects" aria-expanded="false"><span class="cab-name">Projects</span></button>
+        <nav class="cab-tray" id="drawer-projects" aria-label="Projects files" inert>
+          <div class="cab-files">
+            <a class="cab-file" href="#milestones" aria-describedby="homeMilestoneSummary"><span class="file-tab">Milestones</span></a>
+          </div>
+        </nav>
+      </div>
+      <div class="cab-drawer">
+        <button class="cab-front" type="button" aria-controls="drawer-library" aria-expanded="false"><span class="cab-name">Library</span></button>
+        <nav class="cab-tray" id="drawer-library" aria-label="Library files" inert>
+          <div class="cab-files">
+            <a class="cab-file" href="#pdf"><span class="file-tab">PDF Library</span></a>
+            <a class="cab-file" href="#ideas"><span class="file-tab">Reference</span></a>
+          </div>
+        </nav>
+      </div>
+      <div class="cab-drawer">
+        <button class="cab-front" type="button" aria-controls="drawer-hardware" aria-expanded="false"><span class="cab-name">Hardware</span></button>
+        <nav class="cab-tray" id="drawer-hardware" aria-label="Hardware files" inert>
+          <div class="cab-files">
+            <a class="cab-file" href="#wirenest" aria-describedby="wireNestCardAction"><span class="file-tab">WireNest</span></a>
+            <a class="cab-file" href="#hardware"><span class="file-tab">Hardware Sheet</span></a>
+            <a class="cab-file" href="http://127.0.0.1:6699/" target="_blank" rel="noopener noreferrer" title="Open the running web tester on this PC"><span class="file-tab">Signal Tester</span></a>
+            <a class="cab-file" href="#arduino"><span class="file-tab">Arduino Sketchbook</span></a>
+          </div>
+        </nav>
+      </div>
+      <div class="cab-drawer">
+        <button class="cab-front" type="button" aria-controls="drawer-files" aria-expanded="false"><span class="cab-name">Files</span></button>
+        <nav class="cab-tray" id="drawer-files" aria-label="Files files" inert>
+          <div class="cab-files">
+            <a class="cab-file" href="#archive"><span class="file-tab">File Cabinet</span></a>
+            <a class="cab-file" href="#transfers"><span class="file-tab">File Transfer</span></a>
+          </div>
+        </nav>
+      </div>
+      <span class="cab-feet" aria-hidden="true"></span>
+    </div>
+  </div>
+<span id="homeMilestoneSummary" hidden></span><span id="wireNestCardAction" hidden></span>
+<footer class="cabinet-tools">
+  <span id="retroHomeStatus" role="status"></span>
+  <button type="button" data-retro-action="note">Quick note</button>
+  <button type="button" id="retroComputer" data-sync-on-click>GitHub sync</button>
 </footer>
 <section id="retroNote" aria-labelledby="retroNoteTitle" hidden>
-  <header><h2 id="retroNoteTitle">Quick note</h2><button type="button" class="folio-command" data-retro-action="close-note">Close note</button></header>
+  <header><h2 id="retroNoteTitle">Quick note</h2><button type="button" data-retro-action="close-note">Close note</button></header>
   <textarea id="retroNoteText" aria-label="Quick note, saved on this device" maxlength="4000" spellcheck="false">Make something today.</textarea>
 </section>
-</article></div></section>
+</div></section>
 <section id="hardwarePage" data-screen="hardware" aria-labelledby="hardwareTitle" hidden>
 <div class="page-top"><span class="eyebrow">HARDWARE / PURCHASES</span><a class="back-link" href="#home">← 대시보드 홈</a></div>
 <div class="placeholder-heading"><div><h1 id="hardwareTitle" tabindex="-1">Hardware Sheet</h1><p class="page-intro">이름을 추가하고 필요한 수량을 입력하세요. 팀원들과 같은 신청표를 사용합니다.</p></div><a class="btn primary" href="hardware/" target="_blank" rel="noopener noreferrer">Open in new tab ↗</a></div>
