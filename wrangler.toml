@@ -2,6 +2,8 @@ name = "dowon-dashboard-backup"
 main = "worker/src/index.js"
 compatibility_date = "2026-11-01"
 workers_dev = false
+# SKZ operations: scripts/setup-operations.mjs --provision adds the real
+# OPERATIONS_DB binding and applies worker/migrations after D1 authorization.
 routes = [{ pattern = "api.3dowon.com", custom_domain = true }]
 
 [vars]
@@ -16,3 +18,9 @@ bucket_name = "dowon-dashboard-transfers"
 
 [triggers]
 crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "OPERATIONS_DB"
+database_name = "dowon-operations"
+database_id = "28c051b2-278f-4f8e-9388-217998a23492"
+migrations_dir = "worker/migrations"

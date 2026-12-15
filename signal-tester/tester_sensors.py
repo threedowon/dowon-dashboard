@@ -407,7 +407,7 @@ class SensorEngine:
                     s = m['rules'][rule['id']]
                     rules.append({'id': rule['id'], 'status': self.problem(m, rule) or ('Disabled' if not rule['enabled'] else
                         'Rules paused' if not self.armed else status if not live else s.status), 'lastResult': s.last_result, 'lastOK': s.last_ok})
-                result.append({'id': mid, 'status': status, 'live': live, 'value': m['value'], 'time': m['time'],
+                result.append({'id': mid, 'sourceId': c['sourceId'], 'status': status, 'live': live, 'value': m['value'], 'time': m['time'],
                     'error': m['error'], 'errors': m['errors'], 'samples': m['samples'], 'rules': rules,
                     'points': list(m['points']) if mid in graph_ids or mid == selected or selected is None and index == 0 else []})
             return {'armed': self.armed, 'monitors': result, 'queued': len(self.jobs)}

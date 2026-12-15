@@ -185,6 +185,8 @@ class Store:
             event.setdefault('severity', 'error' if not event['ok'] else 'warning' if event['protocol']=='http' and event.get('status') not in ('transitioned', 'queued') else 'info')
             self.events.appendleft(event)
             self.debug.record(event)
+            if getattr(self, "operations", None):
+                self.operations.observe(event)
             return deepcopy(event)
 
     def activity(self, after=0):
@@ -308,8 +310,9 @@ def perform_send(store, body, target_snapshot=None):
 DASHBOARD_ORIGIN = 'https://dashboard.3dowon.com'
 
 
-def create_server(store, port=0, io_factory=TransportHub, instance_id=None, dashboard=False, cloud=None, desktop=False, updater=None, web_dev=False, web_restart=None, hosted_ui=False):
+def create_server(store, port=0, io_factory=TransportHub, instance_id=None, dashboard=False, cloud=None, desktop=False, updater=None, web_dev=False, web_restart=None, hosted_ui=False, operations=None):
     token = secrets.token_urlsafe(32)
+    store.operations = operations
     sensors = SensorEngine(store.emit, lambda body: perform_send(store, body, body.get('_target')))
     sensors.configure(store.snapshot())
     def io_event(event):
@@ -378,6 +381,8 @@ def create_server(store, port=0, io_factory=TransportHub, instance_id=None, dash
             if not self.allowed(self.path.startswith('/api/')):
                 return self.reply(403, {'error': 'Open this tester from its local launch address.'})
             route = urlsplit(self.path)
+            if route.path == "/api/operations/status":
+                return self.reply(200, operations.status() if operations else {"enabled": False, "error": "운영 기록 저장소를 사용할 수 없습니다."})
             if route.path == '/api/osc-routing':
                 with store.lock:
                     return self.reply(200, {'osc': osc.snapshot(), 'workspace': store.snapshot(), 'revision': store.revision})
@@ -444,7 +449,7 @@ def create_server(store, port=0, io_factory=TransportHub, instance_id=None, dash
                 query = parse_qs(route.query)
                 data.update(connections=hub.snapshot(store.snapshot()['targets']), serial=hub.port_state(), sensors=sensors.snapshot(query.get('monitor', [None])[0], query.get('graph', [])[:32]))
                 return self.reply(200, data)
-            assets = {'/fields.js': ('fields.js', 'text/javascript; charset=utf-8'), '/workbench.js': ('workbench.js', 'text/javascript; charset=utf-8'), '/workbench.css': ('workbench.css', 'text/css; charset=utf-8'), '/debug.html': ('debug.html', 'text/html; charset=utf-8'), '/debug.js': ('debug.js', 'text/javascript; charset=utf-8'), '/debug.css': ('debug.css', 'text/css; charset=utf-8'), '/debug-open.js': ('debug-open.js', 'text/javascript; charset=utf-8'), '/code-guide.js': ('code-guide.js', 'text/javascript; charset=utf-8'), '/code-guide.json': ('code-guide.json', 'application/json; charset=utf-8'), '/updates.js': ('updates.js', 'text/javascript; charset=utf-8'), '/desktop.js': ('desktop.js', 'text/javascript; charset=utf-8'), '/sensors.js': ('sensors.js', 'text/javascript; charset=utf-8'), '/keyboard.js': ('keyboard.js', 'text/javascript; charset=utf-8'), '/': ('index.html', 'text/html; charset=utf-8'), '/app.js': ('app.js', 'text/javascript; charset=utf-8'), '/io.js': ('io.js', 'text/javascript; charset=utf-8'), '/style.css': ('style.css', 'text/css; charset=utf-8')}
+            assets = {'/operations.js': ('operations.js', 'text/javascript; charset=utf-8'), '/fields.js': ('fields.js', 'text/javascript; charset=utf-8'), '/workbench.js': ('workbench.js', 'text/javascript; charset=utf-8'), '/workbench.css': ('workbench.css', 'text/css; charset=utf-8'), '/debug.html': ('debug.html', 'text/html; charset=utf-8'), '/debug.js': ('debug.js', 'text/javascript; charset=utf-8'), '/debug.css': ('debug.css', 'text/css; charset=utf-8'), '/debug-open.js': ('debug-open.js', 'text/javascript; charset=utf-8'), '/code-guide.js': ('code-guide.js', 'text/javascript; charset=utf-8'), '/code-guide.json': ('code-guide.json', 'application/json; charset=utf-8'), '/updates.js': ('updates.js', 'text/javascript; charset=utf-8'), '/desktop.js': ('desktop.js', 'text/javascript; charset=utf-8'), '/sensors.js': ('sensors.js', 'text/javascript; charset=utf-8'), '/keyboard.js': ('keyboard.js', 'text/javascript; charset=utf-8'), '/': ('index.html', 'text/html; charset=utf-8'), '/app.js': ('app.js', 'text/javascript; charset=utf-8'), '/io.js': ('io.js', 'text/javascript; charset=utf-8'), '/style.css': ('style.css', 'text/css; charset=utf-8')}
             assets.update({path: (path[1:], 'text/javascript; charset=utf-8') for path in ('/pair.js', '/bridge.js', '/osc-routing.js')})
             if self.path not in assets:
                 return self.reply(404, {'error': 'Not found.'})
@@ -472,6 +477,10 @@ def create_server(store, port=0, io_factory=TransportHub, instance_id=None, dash
                     raise ValueError('Expected a JSON object.')
                 if stopping.is_set():
                     return self.reply(503, {'error': 'Tester is restarting. Use the newly opened page.'})
+                if self.path == "/api/operations/configure":
+                    if not operations:
+                        raise ValueError("운영 기록 저장소를 사용할 수 없습니다.")
+                    return self.reply(200, operations.configure(body))
                 if self.path == '/api/update/check' and updater:
                     return self.reply(200, updater.start_check())
                 if self.path == '/api/update/install' and updater:
@@ -613,11 +622,17 @@ def create_server(store, port=0, io_factory=TransportHub, instance_id=None, dash
     class TesterServer(ThreadingHTTPServer):
         def server_close(self):
             stopping.set()
+            store.operations = None
+            if operations:
+                operations.stop.set()
+                operations.wake.set()
             osc.close()
             sensors.arm(False)
             if updater:
                 updater.close()
             super().server_close()
+            if operations:
+                operations.close()
             # An in-flight request may have opened a port or armed rules. Clean up
             # after all handlers finish so none can reopen them during shutdown.
             sensors.arm(False)
@@ -647,6 +662,8 @@ def create_server(store, port=0, io_factory=TransportHub, instance_id=None, dash
             server.shutdown()
         updater.shutdown = update_shutdown
     hub.start()
+    if operations:
+        operations.start(sensors)
     return server
 
 
@@ -709,7 +726,13 @@ def main(argv=None, native=False):
     if args.web_dev and os.name == 'nt':
         from tester_web_dev import restart_web
         web_restart = restart_web
-    server = create_server(store, ui_port, instance_id=os.environ.get('SIGNAL_TESTER_INSTANCE_ID'), dashboard=args.dashboard or args.web_ui, cloud=cloud, desktop=native or args.web_dev, updater=updater, web_dev=args.web_dev, web_restart=web_restart, hosted_ui=args.web_ui)
+    from tester_operations import Operations
+    operations = None
+    try:
+        operations = Operations(config.with_suffix(".operations.sqlite"))
+    except Exception:
+        print("운영 기록 저장소를 열지 못했습니다. 센서 기능은 계속 실행합니다.", flush=True)
+    server = create_server(store, ui_port, instance_id=os.environ.get('SIGNAL_TESTER_INSTANCE_ID'), dashboard=args.dashboard or args.web_ui, cloud=cloud, desktop=native or args.web_dev, updater=updater, web_dev=args.web_dev, web_restart=web_restart, hosted_ui=args.web_ui, operations=operations)
     url = f'http://127.0.0.1:{server.server_port}/'
     try:
         publish_instance(server)
