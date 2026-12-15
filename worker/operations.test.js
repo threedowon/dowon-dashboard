@@ -7,6 +7,7 @@ import {operationsAdmin,operationsNative,deliverOperationAlerts,japanDay} from '
 
 export function database(){
  const sql=new DatabaseSync(':memory:');sql.exec(readFileSync(new URL('./migrations/0001_operations.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('./migrations/0002_operation_projects.sql',import.meta.url),'utf8'));
  const wrap=(query,params=[])=>({bind:(...values)=>wrap(query,values),first:async()=>sql.prepare(query).get(...params)||null,all:async()=>({results:sql.prepare(query).all(...params)}),run:async()=>({meta:sql.prepare(query).run(...params)})});
  return {sql,prepare:wrap,batch:async statements=>{sql.exec('BEGIN');try{const result=[];for(const s of statements)result.push(await s.all());sql.exec('COMMIT');return result;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 }
