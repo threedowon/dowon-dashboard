@@ -53,7 +53,7 @@ async function main(){
  console.log('Verification received. Saving Telegram settings to Cloudflare...');
  save('TELEGRAM_BOT_TOKEN',token);
  save('TELEGRAM_CHAT_ID',chatId);
- await telegram('sendMessage',{chat_id:chatId,text:'SKZ 운영 알림 연결 테스트\n텔레그램 설정을 저장했습니다. Player와 Signal Tester의 오류 알림을 이 채팅으로 받습니다.'});
+ await telegram('sendMessage',{chat_id:chatId,text:'Dfesta-Japan 운영 알림 연결 테스트\n텔레그램 설정을 저장했습니다. Player와 Signal Tester의 오류 알림을 이 채팅으로 받습니다.'});
  console.log('\nSUCCESS: Secrets saved and Telegram accepted the test message. Check your Telegram chat.');
  console.log('Dashboard: https://dashboard.3dowon.com/#operations');
 }

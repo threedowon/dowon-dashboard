@@ -81,7 +81,7 @@ export async function operationsAdmin(req,env,headers={}){
    const now=Date.now();
    const lease=await db.prepare(`INSERT INTO operation_alert_gates(id,last_sent,lease_until) VALUES('test',?,?) ON CONFLICT(id) DO UPDATE SET last_sent=excluded.last_sent,lease_until=excluded.lease_until WHERE operation_alert_gates.last_sent<? RETURNING id`).bind(now,now+60000,now-60000).first();
    if(!lease)return response({error:'테스트 알림은 1분 뒤 다시 보낼 수 있습니다.'},429,headers);
-   await sendTelegram(env,'SKZ 운영 알림 연결 테스트\nPlayer와 Signal Tester의 오류 알림을 이 채팅으로 받습니다.');
+   await sendTelegram(env,'Dfesta-Japan 운영 알림 연결 테스트\nPlayer와 Signal Tester의 오류 알림을 이 채팅으로 받습니다.');
    return response({ok:true},200,headers);
   }
   if(route==='/summary'&&req.method==='GET'){
@@ -125,7 +125,7 @@ export async function deliverOperationAlerts(env,{clock=()=>Date.now(),transport
    await db.batch([db.prepare("UPDATE operation_alerts SET state='suppressed',lease_until=0 WHERE device_id=? AND event_id=?").bind(row.device_id,row.event_id),db.prepare('UPDATE operation_alert_gates SET lease_until=0 WHERE id=?').bind(row.gate)]);continue;
   }
   const delayed=now-Date.parse(row.at)>120000?'\n지연 수신 · 과거 기록':'';
-  const message=`SKZ · ${row.kind==='recovered'?'복구':'오류'}\n장치: ${row.label}\n발생: ${row.source==='player'?'Player':'Signal Tester'}\n시각: ${new Date(row.at).toLocaleString('ko-KR',{timeZone:'Asia/Tokyo',hour12:false})} (일본)\n${row.message||row.code}${delayed}`;
+  const message=`Dfesta-Japan · ${row.kind==='recovered'?'복구':'오류'}\n장치: ${row.label}\n발생: ${row.source==='player'?'Player':'Signal Tester'}\n시각: ${new Date(row.at).toLocaleString('ko-KR',{timeZone:'Asia/Tokyo',hour12:false})} (일본)\n${row.message||row.code}${delayed}`;
   try{
    await sendTelegram(env,message,transport);
    await db.batch([db.prepare("UPDATE operation_alerts SET state='sent',lease_until=0,last_error=NULL WHERE device_id=? AND event_id=?").bind(row.device_id,row.event_id),db.prepare('UPDATE operation_alert_gates SET last_sent=?,lease_until=0 WHERE id=?').bind(now,row.gate)]);
