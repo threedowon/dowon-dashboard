@@ -22,7 +22,8 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   grid-template-columns: minmax(0, 1fr);
   align-content: center;
   min-height: 100svh;
-  padding: clamp(28px, 5vh, 72px) clamp(20px, 5vw, 90px);
+  padding: clamp(20px, 3svh, 42px) 4.6%;
+  overflow-x: clip;
   position: relative;
   font-family: "Pretendard Variable", Arial, sans-serif;
 }
@@ -159,14 +160,13 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
 #homePage:is([data-folio="turning"], [data-folio="closing"]) .folio-intro { background: transparent; cursor: default; }
 #homePage[data-folio="closed"] .folio-spread { visibility: hidden; }
 .folio-spread {
-  width: min(100%, 1420px);
+  width: 100%;
   margin: auto;
   position: relative;
   border-radius: 6px;
-  --lining-top: 66px;
-  --left-wing: 23%;
-  --right-wing: 13%;
-  padding: 0 var(--right-wing) 12px var(--left-wing);
+  --tab-height: clamp(34px, 4.8svh, 54px);
+  --lining-top: calc(2 * var(--tab-height) - 2px);
+  padding-bottom: 12px;
   isolation: isolate;
 }
 .folio-wing {
@@ -183,16 +183,16 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   cursor: pointer;
 }
 .folio-left {
-  left: 0;
-  width: var(--left-wing);
+  right: 100%;
+  width: 33%;
   --grazing-light: to right;
   transform-origin: right bottom;
   transform: perspective(1100px) rotateY(12deg) skewY(7deg);
   border-radius: 7px 1px 1px 7px;
 }
 .folio-right {
-  right: 0;
-  width: var(--right-wing);
+  left: 100%;
+  width: 67%;
   --grazing-light: to left;
   transform-origin: left bottom;
   transform: perspective(1100px) rotateY(-12deg) skewY(-7deg);
@@ -209,11 +209,11 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
 .folio-tabs a {
   display: grid;
   place-items: center;
-  min-height: 34px;
+  min-height: var(--tab-height);
   padding: 6px;
   text-align: center;
   color: #242421;
-  font: 500 clamp(11px, 1vw, 14px)/1.2 "Pretendard Variable", sans-serif;
+  font: 500 clamp(12px, 1.55vw, 20px)/1.2 "Pretendard Variable", sans-serif;
   text-decoration: none;
   border-radius: 15px 15px 0 0;
   background: linear-gradient(160deg, #faf7f2, #e9e4de 72%, #cfc9c1);
@@ -221,7 +221,7 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
 }
 .folio-tabs a:hover, .folio-tabs a:focus-visible { background: #343431; color: white; }
 .folio-sheet {
-  padding: clamp(20px, 3vw, 44px);
+  padding: clamp(20px, 4.3svh, 54px) clamp(20px, 4.7vw, 80px);
   border-radius: 3px;
   background: linear-gradient(115deg, #fbf8f4fa, #f1ece7f6 68%, #e9e4dff7), var(--bookcloth), #f7f3ef;
   box-shadow: inset 0 1px #fffc, 0 1px 1px #7c746c, 1px 3px #f4efe9, 1px 4px #aba49b,
@@ -231,7 +231,7 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   content: "";
   position: absolute;
   z-index: -1;
-  inset: var(--lining-top) calc(var(--right-wing) - 5px) 0 calc(var(--left-wing) - 5px);
+  inset: var(--lining-top) -5px 0;
   border-radius: 3px;
   background: linear-gradient(#89827c, #69635e);
   box-shadow: 2px 4px 3px #3c35316b, 8px 17px 15px -7px #392f2982, 17px 27px 37px -9px #41393470;
@@ -245,7 +245,7 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
 .folio-heading { padding-bottom: 20px; border-bottom: 1px solid #98958f; }
 #homePage .folio-heading h1 {
   margin: 0;
-  font: 350 clamp(38px, 5vw, 74px)/1 "Pretendard Variable", sans-serif;
+  font: 350 clamp(38px, min(7.6vw, 9svh), 108px)/1 "Pretendard Variable", sans-serif;
   letter-spacing: -.065em;
 }
 .folio-command {
@@ -314,19 +314,18 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   #homePage .catalog-card:nth-child(n) {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    padding: 8px 20px 8px 0;
-    align-items: baseline;
+    padding: 8px 26px 8px 0;
+    min-height: clamp(36px, 5.6svh, 66px);
+    align-items: center;
   }
-  #homePage .catalog-card::after { top: 9px; }
-  #homePage .catalog-card .catalog-details { font-size: 12px; }
-}
-@media (min-width: 651px) and (max-width: 1000px) {
-  .folio-spread { --left-wing: 13%; --right-wing: 8%; }
+  #homePage .catalog-card::after { top: 50%; transform: translateY(-50%); }
+  #homePage .catalog-card h2 { font-size: clamp(18px, min(2.3vw, 2.8svh), 32px); }
+  #homePage .catalog-card .catalog-details { font-size: clamp(13px, min(1.5vw, 1.8svh), 19px); }
 }
 @media (max-width: 650px) {
-  #homePage:not([hidden]) { padding: 24px 8px; }
+  #homePage:not([hidden]) { padding: 24px clamp(20px, 6vw, 28px); }
   .folio-sheet { padding: 17px 13px; }
-  .folio-spread { --left-wing: 24px; --right-wing: 24px; --lining-top: 98px; }
+  .folio-spread { --tab-height: 34px; --lining-top: 100px; }
   .folio-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #homePage .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
   #homePage .catalog-card:nth-child(n) { padding-block: 12px; }

@@ -70,7 +70,9 @@
   }
 
   // Both directions use the same poses and timing, measured from the closed cover.
-  const duration = 3000;
+  const hingeEnd = 2560;
+  const zoomStart = hingeEnd + 170;
+  const duration = zoomStart + 620;
   const cordDuration = 500;
 
   function turnFolder(opening) {
@@ -118,7 +120,7 @@
     function hinge(side, wing, degrees, offset) {
       const flap = cover.querySelector('.folio-' + side);
       // Each lifted flap hands off to its matching clickable inside cover.
-      animate(wing, [{opacity: 0}, {opacity: 1}], 220, duration - 220);
+      animate(wing, [{opacity: 0}, {opacity: 1}], zoomStart - hingeEnd, hingeEnd);
       animate(flap, [
         {transform: 'rotateX(0deg)'},
         {transform: 'rotateX(' + degrees + 'deg)'}
@@ -163,23 +165,9 @@
     animate(cover.querySelector('.folio-paper-block'), [
       {opacity: 1}, {opacity: 0}
     ], 100, 1040);
-    const zoomStart = 2570;
     animate(sheet, [{transform: fitted}, {transform: 'none'}], duration - zoomStart, zoomStart);
-    // At full zoom the visible widths follow the index's responsive margins.
-    for (const [side, wing] of [['lower', leftWing], ['upper', rightWing]]) {
-      const flap = cover.querySelector('.folio-' + side);
-      const widthRatio = wing.offsetWidth * sx / flap.offsetHeight;
-      animate(flap, [{scale: '1 1'}, {scale: '1 ' + widthRatio}], duration - zoomStart, zoomStart);
-    }
-    // Move the physical hinges along with the page during the last camera move.
-    // The cover's own rotation stays on transform; translate/scale act in screen space.
-    const camera = intro.querySelector('.folio-camera');
-    animate(camera, [
-      {translate: '0px 0px', scale: '1 1'},
-      {translate: (page.left + page.width / 2 - centerX) + 'px ' + (page.top + page.height / 2 - centerY) + 'px', scale: (1 / sx) + ' ' + (1 / sy)}
-    ], duration - zoomStart, zoomStart);
-    // Fade the overlay as a whole only after the hinge motion is complete.
-    animate(intro, [{opacity: 1}, {opacity: 0}], 220, duration - 220);
+    // Hand off at rest. The paper and both full-width wings then zoom together.
+    animate(intro, [{opacity: 1}, {opacity: 0}], zoomStart - hingeEnd, hingeEnd);
   }
 
   intro.addEventListener('click', () => turnFolder(true));
