@@ -28,7 +28,7 @@ export async function programAdmin(route,req,db,readBody){
  if(!d||(route==='/program'&&input.projectId!==d.project_id))bad('프로그램을 찾을 수 없습니다.',404);
  if(route==='/program'){
   const incidents=(await db.prepare(currentIncidentsSQL+' WHERE i.device_id=? ORDER BY i.at DESC').bind(d.id).all()).results;
-  const recent=(await db.prepare(`SELECT id,at,kind,code,target,message,json_extract(body,'$.connection') AS connection FROM operation_events WHERE device_id=? ORDER BY at DESC,rowid DESC LIMIT 50`).bind(d.id).all()).results;
+  const recent=(await db.prepare(`SELECT id,at,kind,code,target,message,json_extract(body,'$.resolution.method') AS resolution_method,json_extract(body,'$.connection') AS connection FROM operation_events WHERE device_id=? ORDER BY at DESC,rowid DESC LIMIT 50`).bind(d.id).all()).results;
   return {device:describeProgram(d,incidents),incidents:incidents.map(withConnection),recent:recent.map(withConnection),canCancel:!d.last_seen&&!recent.length,asOf:new Date().toISOString()};
  }
  if(route==='/program-settings'){

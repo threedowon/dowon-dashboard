@@ -430,6 +430,62 @@ test('device totals stay separate and common scope filters sessions, incidents, 
 });
 
 async function reviewItem(f,d){const i=(await programDetail(f,d)).incidents[0];return {deviceId:d.deviceId,episodeId:i.episode_id,expectedRevision:i.revision};}
+async function resolutionInput(f,d){const i=(await programDetail(f,d)).incidents[0];return {projectId:'dfesta-japan',deviceId:d.deviceId,episodeId:i.episode_id,expectedEventId:i.id,expectedRevision:i.revision};}
+
+test('manual resolution is audited, preserves connection and device state, and recurrence alerts as a new issue',async t=>{
+ const f=await fixture(t),d=await f.register('signal-tester');Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});
+ const sent=[],transport=async(_url,request)=>{sent.push(JSON.parse(request.body));return Response.json({ok:true,result:{message_id:sent.length}});};
+ const first=f.event(d,{code:'connection',target:'fsr',connection:{id:'fsr',name:'FSR 입구',type:'serial',port:'COM9'},at:new Date(Date.now()-10000).toISOString()});
+ await f.send(d,[first]);await deliverOperationAlerts(f.env,{transport});assert.equal(sent.length,1);
+ await programPost(f,'incident-review',{deviceId:d.deviceId,episodeId:first.id,acknowledged:true,note:'기존 확인 메모'});
+ const before=(await programDetail(f,d)).device;
+ const response=await programPost(f,'incident-resolve',{...await resolutionInput(f,d),note:'케이블 교체 확인'});assert.equal(response.status,200);const result=await response.json();
+ let detail=await programDetail(f,d);assert.equal(detail.incidents.length,0);assert.equal(detail.device.last_seen,before.last_seen);assert.equal(detail.device.lifecycle_state,before.lifecycle_state);
+ const record=detail.recent.find(e=>e.id===result.event.id);assert.equal(record.kind,'recovered');assert.equal(record.resolution_method,'manual');assert.equal(record.connection.port,'COM9');assert.match(record.message,/케이블 교체 확인/);
+ const body=JSON.parse(f.db.sql.prepare('SELECT body FROM operation_events WHERE id=?').get(result.event.id).body);assert.equal(body.resolution.reviewNote,'기존 확인 메모');assert.equal(body.resolution.episodeId,first.id);
+ const summary=await f.summary();assert.equal(summary.counts.started,0);assert.equal(summary.recent.find(e=>e.id===result.event.id).resolution_method,'manual');assert.equal(summary.recent.find(e=>e.id===first.id).resolved,1);
+ await deliverOperationAlerts(f.env,{transport});assert.equal(sent.length,2);assert.match(sent[1].text,/수동 복구/);assert.match(sent[1].text,/COM 포트: COM9/);assert.equal(sent[1].reply_parameters.message_id,1);
+ await f.send(d,[{...first,id:crypto.randomUUID(),at:new Date(Date.parse(first.at)+1000).toISOString()}]);assert.equal((await programDetail(f,d)).incidents.length,0,'old delayed reminder does not reopen the issue');
+  await deliverOperationAlerts(f.env,{transport});assert.equal(sent.length,2,'delayed errors predating manual resolution do not alert');
+ const next={...first,id:crypto.randomUUID(),at:new Date(Date.parse(result.event.at)+1).toISOString()};await f.send(d,[next]);detail=await programDetail(f,d);assert.equal(detail.incidents[0].episode_id,next.id);assert.equal(detail.incidents[0].acknowledged_at,null);
+ await deliverOperationAlerts(f.env,{transport});assert.equal(sent.length,3);assert.match(sent[2].text,/오류/);
+});
+
+test('manual resolution rejects stale episode, latest event, revision and wrong project without extra events',async t=>{
+ const f=await fixture(t),d=await f.register(),first=f.event(d,{at:new Date(Date.now()-10000).toISOString()});await f.send(d,[first]);
+ const stale=await resolutionInput(f,d);
+ await f.send(d,[{...first,id:crypto.randomUUID(),at:new Date(Date.parse(first.at)+1000).toISOString()}]);
+ assert.equal((await programPost(f,'incident-resolve',stale)).status,409);
+ const current=await resolutionInput(f,d);await programPost(f,'incident-review',{deviceId:d.deviceId,episodeId:first.id,acknowledged:false,note:'다른 운영자 메모'});
+ assert.equal((await programPost(f,'incident-resolve',current)).status,409);
+ const fresh=await resolutionInput(f,d);
+ assert.equal((await programPost(f,'incident-resolve',{...fresh,projectId:'other'})).status,409);
+ assert.equal((await programPost(f,'incident-resolve',{...fresh,note:'x'.repeat(1001)})).status,400);
+ assert.equal((await programPost(f,'incident-resolve',{...fresh,expectedRevision:-1})).status,400);
+ assert.equal((await programPost(f,'incident-resolve',fresh)).status,200);
+ assert.equal((await programPost(f,'incident-resolve',fresh)).status,409,'retry cannot add a second recovery');
+ const next={...first,id:crypto.randomUUID(),at:new Date(Date.now()+1000).toISOString()};await f.send(d,[next]);
+ assert.equal((await programPost(f,'incident-resolve',fresh)).status,409);assert.equal((await programDetail(f,d)).incidents[0].episode_id,next.id);
+ assert.equal(f.db.sql.prepare("SELECT count(*) AS n FROM operation_events WHERE kind='recovered'").get().n,1);
+});
+
+test('manual resolution only suppresses pending errors for the selected connection and respects maintenance',async t=>{
+ const f=await fixture(t),d=await f.register();await f.send(d,[f.event(d,{target:'first'}),f.event(d,{target:'other'})]);
+ const input=await resolutionInput(f,d),selected=f.db.sql.prepare('SELECT target FROM operation_events WHERE id=?').get(input.expectedEventId).target;
+ assert.equal((await programPost(f,'incident-resolve',input)).status,200);
+ assert.equal((await programDetail(f,d)).incidents.length,1);
+ assert.equal(f.db.sql.prepare("SELECT state FROM operation_alerts a JOIN operation_events e ON e.id=a.event_id WHERE e.kind='error' AND e.target=?").get(selected).state,'suppressed');
+ assert.equal(f.db.sql.prepare("SELECT state FROM operation_alerts a JOIN operation_events e ON e.id=a.event_id WHERE e.kind='error' AND e.target<>?").get(selected).state,'pending');
+ await programPost(f,'program-maintenance',{deviceId:d.deviceId,minutes:30,reason:'현장 점검'});
+ const r=await (await programPost(f,'incident-resolve',await resolutionInput(f,d))).json();assert.equal(f.db.sql.prepare('SELECT state FROM operation_alerts WHERE event_id=?').get(r.event.id).state,'suppressed');
+});
+
+test('manual resolution rolls back completely if its alert write fails',async t=>{
+ const f=await fixture(t),d=await f.register();await f.send(d,[f.event(d)]);const input=await resolutionInput(f,d),prepare=f.db.prepare;
+ f.db.prepare=query=>query.startsWith('INSERT INTO operation_alerts(device_id,event_id,gate,state)')?{bind:()=>({all:async()=>{throw Error('simulated write failure');}})}:prepare(query);
+ assert.equal((await programPost(f,'incident-resolve',input)).status,500);f.db.prepare=prepare;
+ assert.equal((await programDetail(f,d)).incidents.length,1);assert.equal(f.db.sql.prepare("SELECT count(*) AS n FROM operation_events WHERE kind='recovered'").get().n,0);assert.equal(f.db.sql.prepare('SELECT state FROM operation_alerts').get().state,'pending');
+});
 test('bulk acknowledgement preserves notes, stays separate from recovery, and signed undo restores the exact previous state',async t=>{
  const f=await fixture(t);Object.assign(f.env,{SESSION_KEY:'test-undo-secret',TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});
  const a=await f.register('signal-tester'),b=await f.register('signal-tester');

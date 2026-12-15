@@ -97,6 +97,16 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  assert.match(await run("document.getElementById('opsUndoText').textContent"),/2건을 확인/);
  await click('#opsUndoReview');await wait("document.querySelectorAll('#opsRecent .ops-log-row').length===2 && !document.querySelector('#opsRecent [data-review-action=ack]').disabled");
  assert.equal(sql.prepare('SELECT count(*) AS n FROM operation_incident_reviews WHERE device_id=? AND acknowledged_at IS NOT NULL').get(sensor.deviceId).n,0);
+ await run("Array.from(document.querySelectorAll('#opsRecent .ops-log-row')).find(r=>r.textContent.includes('두 번째 연결 오류')).querySelector('.ops-log-expand').click();window.confirm=()=>false;true");
+ await click('#opsLogDetail [data-resolve-incident]');assert.equal(sql.prepare('SELECT count(*) AS n FROM operation_current_incidents').get().n,2,'cancel leaves the issue open');
+ await run("window.confirm=()=>true;document.querySelector('#opsLogDetail input').value='케이블 교체 확인';document.querySelector('#opsLogDetail input').dispatchEvent(new Event('input'));true");
+ fail=true;await click('#opsLogDetail [data-resolve-incident]');await wait("document.getElementById('opsReviewStatus').textContent.includes('오프라인') && !document.querySelector('#opsLogDetail [data-resolve-incident]').disabled");fail=false;
+ assert.equal(await run("document.querySelector('#opsLogDetail input').value"),'케이블 교체 확인');await shot('-manual-resolve');
+ await click('#opsLogDetail [data-resolve-incident]');await wait("document.querySelectorAll('#opsRecent .ops-log-row').length===1 && !document.querySelector('#opsRecent [data-review-action]').disabled");
+ assert.equal(sql.prepare("SELECT count(*) AS n FROM operation_events WHERE json_extract(body,'$.resolution.method')='manual'").get().n,1);
+ await click('#opsReviewFilters [data-review=resolved]');await run("document.getElementById('opsLogKind').value='recovered';document.getElementById('opsLogKind').dispatchEvent(new Event('change'))");
+ await wait("document.getElementById('opsRecent').textContent.includes('수동 복구')");await click('#opsRecent .ops-log-expand');assert.match(await run("document.getElementById('opsLogDetail').textContent"),/관리자가 수동으로/);await shot('-manually-resolved');
+ assert.equal((await sendExtra('error')).status,200);await run("document.getElementById('opsLogKind').value='error';document.getElementById('opsLogKind').dispatchEvent(new Event('change'))");await click('#opsReviewFilters [data-review=unreviewed]');await click('#opsRefresh');await wait("document.querySelectorAll('#opsRecent .ops-log-row').length===2");
  assert.equal((await sendExtra('recovered')).status,200);await click('#opsRefresh');await wait("document.querySelectorAll('#opsRecent .ops-log-row').length===1");await click('#opsReviewFilters [data-review=all]');
  await click('#opsRecent .ops-log-expand');await shot('-log-inline');
  await click('#opsPageNav [data-ops-page=stats]');await page('stats');await click('#opsPeriodFilters [data-days="7"]');await wait("new URL(location.href).searchParams.get('opsDays')==='7' && !document.getElementById('opsScreens').hidden");assert.match(await run("document.getElementById('opsChartNote').textContent"),/7일/);
@@ -151,8 +161,9 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  const detailUrl=await run('location.href');await win.loadURL(detailUrl);await page('program');await run("window.confirm=()=>true;true");
  assert.equal(await run("document.getElementById('opsEditLabel').value"),'Sensor renamed');
  await click('#opsMaintenanceEnd');await wait("document.getElementById('opsDetailState').textContent==='실행 중'");
+ await click('#opsDetailIncidents [data-resolve-incident]');await wait("document.getElementById('opsDetailIncidentCount').textContent.includes('미복구 0건')");assert.match(await run("document.getElementById('opsDetailRecent').textContent"),/수동 복구/);
  await click('#opsArchive');await wait("document.getElementById('opsDetailState').textContent==='운영 종료'");
- assert.equal(await run("document.querySelectorAll('#opsDetailRecent tr').length"),3);
+ assert.equal(await run("document.querySelectorAll('#opsDetailRecent tr').length"),6);
  await click('#opsDetailBack');await page('programs');await wait("document.querySelectorAll('.ops-device').length===1");
  await run("document.getElementById('opsMoreStates').value='revoked';document.getElementById('opsMoreStates').dispatchEvent(new Event('change'))");await wait("document.querySelectorAll('.ops-device').length===1");assert.match(await run("document.getElementById('opsDevices').textContent"),/Sensor renamed/);
  await click('.ops-device a');await page('program');win.setSize(390,844);await delay(150);assert.equal(await run('document.documentElement.scrollWidth<=window.innerWidth'),true,'mobile detail must not overflow');

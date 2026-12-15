@@ -41,6 +41,7 @@
 #operationsPage .ops-log-note{display:flex;align-items:center;gap:12px;max-width:900px}
 #operationsPage .ops-log-note label{flex:1}
 #operationsPage #opsLogsPage .ops-log-note button{border:1px solid #427458;background:#427458;color:#fff;border-radius:6px;padding:8px 16px;min-height:36px;white-space:nowrap}
+#operationsPage #opsLogsPage .ops-log-note button[data-resolve-incident]{background:#fffefb;color:#3d4437;border-color:#a3aa9b}
 #operationsPage .ops-bulk-bar{display:flex;align-items:center;gap:16px;padding:14px 20px;border-top:1px solid #ddddd5;background:#fafbf6}
 #operationsPage .ops-bulk-bar strong{color:#427458;font-size:13px}
 #operationsPage #opsBulkReview{margin-left:auto}
