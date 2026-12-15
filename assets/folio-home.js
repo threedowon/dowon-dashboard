@@ -16,16 +16,16 @@
   }
 
   function render() {
-    machine.style.setProperty('--slide', phase(.12, .73));
-    machine.style.setProperty('--look', phase(.73, 1));
-    if (active) active.querySelector('.cab-tray').inert = active !== requested || progress < .73;
+    machine.style.setProperty('--slide', phase(.04, .43));
+    machine.style.setProperty('--look', phase(.21, 1));
+    if (active) active.querySelector('.cab-tray').inert = active !== requested || progress < .78;
   }
 
   function tick(time) {
     const elapsed = Math.min(64, time - previousTime);
     previousTime = time;
     if (active && active !== requested) {
-      progress = reducedMotion.matches ? 0 : Math.max(0, progress - elapsed / 720);
+      progress = reducedMotion.matches ? 0 : Math.max(0, progress - elapsed / 830);
       if (progress === 0) {
         active.removeAttribute('data-selected');
         active = null;
@@ -34,10 +34,10 @@
     if (!active && requested) {
       active = requested;
       active.setAttribute('data-selected', '');
-      machine.style.setProperty('--below', drawers.length - 1 - drawers.indexOf(active));
+      machine.style.setProperty('--row-index', drawers.indexOf(active));
     }
     if (active && active === requested) {
-      progress = reducedMotion.matches ? 1 : Math.min(1, progress + elapsed / 1650);
+      progress = reducedMotion.matches ? 1 : Math.min(1, progress + elapsed / 1850);
     }
     render();
     animation = active !== requested || (active && progress < 1)
