@@ -54,6 +54,7 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   top: 48%;
   transform: translate(-50%, -50%);
   transform-style: preserve-3d;
+  --eyelet-offset: calc(var(--board-width) * 0.071);
   --board-width: min(46svh, 62vw, 410px);
 }
 .folio-flap {
@@ -77,7 +78,7 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
 .folio-outside { transform: translateZ(1px); }
 .folio-lining {
   transform: rotateX(180deg) translateZ(1px);
-  background-image: linear-gradient(#c9c5bbad, #c9c5bbad), url('folio-board.png');
+  background: linear-gradient(105deg, #d1cec7, #dbd8d1);
 }
 /* Cut edge of the board, connecting the front and back at the free end. */
 .folio-flap::after {
@@ -120,17 +121,16 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   margin-left: calc(var(--board-width) * -0.055);
   z-index: 1;
 }
-/* Clockwise rotation places this outer eyelet 45% into the right flap. */
-.folio-upper { --eyelet-top: 55%; translate: 0 0 1.5px; }
-.folio-upper .folio-eyelet { top: var(--eyelet-top); transform: translateY(-50%); }
-.folio-lower .folio-eyelet { top: calc(var(--board-width) * 0.014); }
+.folio-upper { translate: 0 0 1.5px; }
+.folio-upper .folio-eyelet { bottom: var(--eyelet-offset); transform: translateY(50%); }
+.folio-lower .folio-eyelet { top: var(--eyelet-offset); transform: translateY(-50%); }
 .folio-string {
   position: absolute;
   width: 100%;
   height: auto;
   left: 0;
-  top: var(--eyelet-top);
-  transform: translateY(-7.5%);
+  top: 100%;
+  transform: translateY(-50%);
   pointer-events: none;
 }
 .folio-prompt {
@@ -151,27 +151,26 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   margin: auto;
   position: relative;
   border-radius: 6px;
+  --lining-top: 66px;
   --wing-width: clamp(24px, 3.6vw, 52px);
   padding: 0 var(--wing-width) 12px;
   isolation: isolate;
 }
-.folio-fastener {
+.folio-wing {
+  appearance: none;
   position: absolute;
   z-index: 1;
-  top: 56%;
+  inset-block: var(--lining-top) 0;
   width: var(--wing-width);
-  height: 44px;
-  transform: translateY(-25%);
-  display: grid;
-  place-items: center;
   background: transparent;
+  box-shadow: none;
   padding: 0;
   border: 0;
   cursor: pointer;
 }
 .folio-left { left: 0; }
 .folio-right { right: 0; }
-#homePage .folio-fastener:focus-visible { outline: 2px solid #222; outline-offset: -2px; }
+#homePage .folio-wing:focus-visible { outline: 2px solid #222; outline-offset: -2px; }
 .folio-tabs {
   position: relative;
   display: grid;
@@ -203,10 +202,9 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 66px 0 0;
+  inset: var(--lining-top) 0 0;
   border-radius: 5px;
-  background: linear-gradient(95deg, #938f8928, #d8d5cf70 12%, #c7c3bc85 88%, #938f8928),
-    linear-gradient(#c9c5bbad, #c9c5bbad), url('folio-board.png');
+  background: linear-gradient(95deg, #c8c5be, #d7d4cd 12%, #d7d4cd 88%, #c8c5be);
   box-shadow: -4px 9px 16px #24211c38;
 }
 .folio-heading, .folio-footer, #retroNote header {
@@ -285,9 +283,8 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
 @media (max-width: 650px) {
   #homePage:not([hidden]) { padding: 24px 8px; }
   .folio-sheet { padding: 17px 13px; }
-  .folio-spread { --wing-width: 24px; }
+  .folio-spread { --wing-width: 24px; --lining-top: 98px; }
   .folio-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .folio-sheet::before { top: 98px; }
   #homePage .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
   #homePage .catalog-card:nth-child(n) { padding-block: 12px; }
 }

@@ -18,8 +18,7 @@
     tabs.append(link);
   }
 
-  // Canvas coordinates are fixed to the upper eyelet on the outer face.
-  // Morph a loop around the second eyelet into a loose tail toward the seam.
+  // The seam is y=100. The studs sit 34 units above and below it.
   function drawCord(progress) {
     if (!context) return;
     const mix = (tied, loose) => tied + (loose - tied) * progress;
@@ -31,13 +30,13 @@
     context.shadowBlur = 1.5;
     context.shadowOffsetY = 2;
     context.beginPath();
-    context.moveTo(230, 43);
-    context.bezierCurveTo(mix(230, 223), mix(112, 62), mix(263, 245), mix(210, 83),
-      mix(264, 244), mix(264, 105));
-    context.bezierCurveTo(mix(267, 244), mix(298, 122), mix(210, 223), mix(300, 128),
-      mix(216, 224), mix(262, 147));
-    context.bezierCurveTo(mix(220, 224), mix(210, 158), mix(255, 233), mix(110, 179),
-      mix(252, 231), mix(48, 208));
+    context.moveTo(232, 78);
+    context.bezierCurveTo(mix(229, 236), mix(94, 86), mix(218, 251), mix(113, 88),
+      mix(217, 266), mix(132, 80));
+    context.bezierCurveTo(mix(216, 281), mix(159, 71), mix(264, 293), mix(161, 66),
+      mix(263, 310), mix(133, 73));
+    context.bezierCurveTo(mix(262, 324), mix(116, 80), mix(253, 335), mix(94, 87),
+      mix(249, 351), mix(78, 82));
     context.stroke();
   }
 
