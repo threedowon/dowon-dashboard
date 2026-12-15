@@ -142,7 +142,14 @@
    const more=node('td');const detail=link('→',{page:'program',device:d.id});detail.setAttribute('aria-label',d.label+' 상세 보기');more.append(detail);row.append(identity,node('td',d.content_name||'공용'),status,seen,issue,more);host.append(row);
   }
   if(!devices.length)emptyTable(host,6,'조건에 맞는 프로그램이 없습니다. 필터를 바꾸거나 새 프로그램을 등록하세요.');
-  const events=$('opsDeviceEvents');events.replaceChildren();for(const e of (data.activity||[]).slice(0,5)){const row=link('',{page:'program',device:e.device_id},'ops-event-row');row.append(node('span',clock(e.at)),node('strong',e.label),node('span',e.message||e.code),node('span',kindNames[e.kind],'ops-badge'+(e.kind==='error'?' is-warning':' is-live')));events.append(row);}if(!events.children.length)events.append(node('p','아직 수신한 오류·복구 기록이 없습니다.','ops-panel-message'));
+  const events=$('opsDeviceEvents');events.replaceChildren();for(const e of (data.activity||[]).slice(0,5)){const row=link('',{page:'program',device:e.device_id},'ops-event-row');row.append(node('span',clock(e.at)),node('strong',e.label),node('span',[e.message||e.code,connectionText(e)].filter(Boolean).join(' · ')),node('span',kindNames[e.kind],'ops-badge'+(e.kind==='error'?' is-warning':' is-live')));events.append(row);}if(!events.children.length)events.append(node('p','아직 수신한 오류·복구 기록이 없습니다.','ops-panel-message'));
+ }
+ function connectionText(e){const c=e.connection;return c?[c.name,c.port,'ID: '+c.id].filter(Boolean).join(' · '):e.target?'대상 ID: '+e.target:'';}
+ function connectionDetails(e){
+  const c=e.connection,meta=node('dl',undefined,'ops-metadata');
+  if(c){for(const [label,value] of [['연결 이름',c.name||'미수집'],['COM 포트',c.port||(c.type&&!['serial','enttec'].includes(c.type)?'해당 없음':'미수집')],['연결 ID',c.id]])meta.append(node('dt',label),node('dd',value));}
+  else if(e.target)meta.append(node('dt','대상 ID'),node('dd',e.target),node('dt','연결 이름 · COM 포트'),node('dd','이 기록에는 수집되지 않았습니다.'));
+  return meta;
  }
  function renderProgram(){
   const info=data.program,d=info?.device;$('opsProgramNotFound').hidden=!!d;$('opsProgramDetail').hidden=!d;if(!d)return;
@@ -165,18 +172,18 @@
     const actions=node('div',undefined,'ops-action-row'),save=node('button',i.acknowledged_at?'메모 저장':'확인함으로 표시','ops-primary');save.type='submit';save.disabled=readonly;actions.append(save);const status=node('p',undefined,'ops-form-status');status.setAttribute('role','status');
     if(i.acknowledged_at){const undo=node('button','확인 취소');undo.type='button';undo.disabled=readonly;undo.onclick=()=>review(false);actions.append(undo);}
     async function review(ack){for(const b of actions.querySelectorAll('button'))b.disabled=true;try{await request('incident-review',{deviceId:d.id,episodeId:i.episode_id,acknowledged:ack,note:note.value});reviewDrafts.delete(key);document.activeElement?.blur();await load();}catch(e){status.textContent=e.message;}finally{for(const b of actions.querySelectorAll('button'))b.disabled=readonly;}}
-    form.onsubmit=e=>{e.preventDefault();void review(true);};form.append(title,node('p',(i.target||'프로그램')+' · 최초 '+time(i.first_at)+' · 최근 '+time(i.at)),...(i.acknowledged_at?[node('p','확인 시각 '+time(i.acknowledged_at))]:[]),label,actions,status);host.append(form);
+    form.onsubmit=e=>{e.preventDefault();void review(true);};form.append(title,connectionDetails(i),node('p',(i.target||'프로그램')+' · 최초 '+time(i.first_at)+' · 최근 '+time(i.at)),...(i.acknowledged_at?[node('p','확인 시각 '+time(i.acknowledged_at))]:[]),label,actions,status);host.append(form);
    }
    if(!info.incidents.length)host.append(node('p','현재 미복구 오류가 없습니다.','ops-panel-message'));
   }
-  const rows=$('opsDetailRecent');rows.replaceChildren();for(const e of info.recent){const row=node('tr');row.append(node('td',time(e.at)),node('td',kindNames[e.kind]||e.kind),node('td',e.target||'—'),node('td',e.message||'—'));rows.append(row);}if(!info.recent.length){const tr=node('tr'),td=node('td','아직 수신한 기록이 없습니다.','ops-table-empty');td.colSpan=4;tr.append(td);rows.append(tr);}
+  const rows=$('opsDetailRecent');rows.replaceChildren();for(const e of info.recent){const row=node('tr');row.append(node('td',time(e.at)),node('td',kindNames[e.kind]||e.kind),node('td',connectionText(e)||'—'),node('td',e.message||'—'));rows.append(row);}if(!info.recent.length){const tr=node('tr'),td=node('td','아직 수신한 기록이 없습니다.','ops-table-empty');td.colSpan=4;tr.append(td);rows.append(tr);}
  }
  let selectedLog='';
  function renderLogDetail(e,d,issue){
   const host=$('opsLogDetail');if(host.contains(document.activeElement))return;host.replaceChildren();
   if(!e){host.append(node('h3','기록을 선택하세요'),node('p','목록에서 기록을 선택하면 오류 내용과 확인 이력을 볼 수 있습니다.'));return;}
   host.append(node('span',issue?(issue.acknowledged_at?'확인됨 · 미복구':'미확인 · 미복구'):kindNames[e.kind]||e.kind,'ops-badge'+(e.kind==='error'?' is-warning':e.kind==='recovered'?' is-live':'')),node('h3',e.message||e.code||kindNames[e.kind]),link((d?.label||e.label)+' · '+(d?.program_name||e.program_name),{page:'program',device:e.device_id}),node('p',time(e.at)),node('code',e.code||e.kind));
-  if(e.target)host.append(node('p','대상 · '+e.target));
+  if(e.connection||e.target)host.append(connectionDetails(e));
   if(!issue){host.append(node('p',e.kind==='error'?'이 기록은 현재 미복구 오류가 아닙니다. 현재 상태는 프로그램 상세에서 확인하세요.':'프로그램이 보낸 기록입니다.'));return;}
   host.append(node('p','최초 발생 '+time(issue.first_at)));
   const form=node('form',undefined,'ops-incident'),label=node('label','처리 메모'),note=node('textarea'),key=e.device_id+':'+issue.episode_id,status=node('p',undefined,'ops-form-status'),actions=node('div',undefined,'ops-action-row');note.rows=3;note.maxLength=1000;note.placeholder='확인한 내용이나 조치 내용을 남겨주세요';note.value=reviewDrafts.get(key)??issue.note??'';note.disabled=readonly;note.oninput=()=>reviewDrafts.set(key,note.value);label.append(note);status.setAttribute('role','status');
@@ -191,10 +198,10 @@
   const q=$('opsLogSearch').value.trim().toLowerCase(),deviceById=new Map(data.devices.map(d=>[d.id,d]));
   const incidents=data.devices.flatMap(d=>(d.current_issues||[]).map(i=>({...i,device_id:d.id,label:d.label,program_name:d.program_name,kind:'error'})));
   const source=route.review==='all'?data.recent:incidents.filter(i=>route.review==='reviewed'?!!i.acknowledged_at:!i.acknowledged_at);
-  const rows=source.filter(e=>(route.kind==='all'||(route.kind==='experience'?e.kind.startsWith('experience.'):e.kind===route.kind))&&[e.label,e.program_name,e.message,e.code,e.target].some(v=>(v||'').toLowerCase().includes(q)));
+  const rows=source.filter(e=>(route.kind==='all'||(route.kind==='experience'?e.kind.startsWith('experience.'):e.kind===route.kind))&&[e.label,e.program_name,e.message,e.code,e.target,e.connection?.name,e.connection?.port,e.connection?.id].some(v=>(v||'').toLowerCase().includes(q)));
   if(!rows.some(e=>e.id===selectedLog))selectedLog=rows[0]?.id||'';
   $('opsRecordCount').textContent=rows.length+'개 기록';const host=$('opsRecent');host.replaceChildren();
-  for(const e of rows){const row=node('tr',undefined,e.id===selectedLog?'is-selected':''),identity=node('td');identity.append(node('small',clock(e.at)),link(e.label||'프로그램',{page:'program',device:e.device_id}),node('small',e.program_name));const message=node('td'),choose=node('button',e.message||e.code||kindNames[e.kind]);choose.type='button';choose.setAttribute('aria-pressed',String(e.id===selectedLog));choose.onclick=()=>{document.activeElement?.blur();selectedLog=e.id;renderLogs();};message.append(choose);row.append(identity,node('td',kindNames[e.kind]||e.kind,e.kind==='error'?'ops-warning-text':e.kind==='recovered'?'ops-live':''),message);host.append(row);}
+  for(const e of rows){const row=node('tr',undefined,e.id===selectedLog?'is-selected':''),identity=node('td');identity.append(node('small',clock(e.at)),link(e.label||'프로그램',{page:'program',device:e.device_id}),node('small',e.program_name));const message=node('td'),choose=node('button',e.message||e.code||kindNames[e.kind]);choose.type='button';choose.setAttribute('aria-pressed',String(e.id===selectedLog));choose.onclick=()=>{document.activeElement?.blur();selectedLog=e.id;renderLogs();};message.append(choose);if(connectionText(e))message.append(node('small',connectionText(e)));row.append(identity,node('td',kindNames[e.kind]||e.kind,e.kind==='error'?'ops-warning-text':e.kind==='recovered'?'ops-live':''),message);host.append(row);}
   if(!rows.length)emptyTable(host,3,'조건에 맞는 기록이 없습니다. 날짜나 필터를 변경하세요.');
   const e=rows.find(e=>e.id===selectedLog),d=deviceById.get(e?.device_id),issue=e?.kind==='error'?d?.current_issues?.find(i=>i.code===e.code&&i.target===e.target&&e.at>=i.first_at):null;renderLogDetail(e,d,issue);
  }

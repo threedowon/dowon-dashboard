@@ -147,3 +147,10 @@ Player는 최대 약 3.3초, Signal Tester는 진행 중 전송을 기다린 후
 새 실행 때는 새 bootId를 쓰고 상태가 실행 중으로 돌아옵니다.
 
 배포 순서: `npx.cmd wrangler d1 migrations apply dowon-operations --remote`로 0004를 적용한 뒤 Worker를 배포하고, 프런트엔드를 GitHub Pages에 게시합니다. 기존 키·이벤트·통계는 유지됩니다.
+
+
+## 오류의 연결 정보
+
+Signal Tester는 오류·복구 발생 시 `connection`에 연결 ID(`id`), 이름(`name`), 종류(`type`), Windows COM 포트(`port`, Serial/ENTTEC만)를 함께 보냅니다. 전체 연결 프로필이나 원시 센서 값은 보내지 않습니다. 실제 USB 재연결에 사용한 COM 포트를 기록하며, 이후 설정 변경이나 재전송으로 과거 기록이 바뀌지 않습니다. 센서 오류의 `target`은 기존 모니터 ID를 유지하고 `connection.id`로 원본 연결을 식별합니다.
+
+이 정보는 기존 이벤트 JSON에 저장되어 추가 DB 마이그레이션 없이 오류 목록·상세·프로그램 상세·검색 및 텔레그램 오류·복구 알림에 표시됩니다. 구버전의 기록은 기존 대상 ID만 표시하며 이름·포트를 소급해서 채우지 않습니다. 로컬 워크벤치는 v1.4.17 이상으로 완전히 종료 후 재실행해야 새 정보를 전송합니다.

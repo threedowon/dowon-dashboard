@@ -1,6 +1,7 @@
+import {withConnection} from './operation-connection.js';
 const fields=`d.id,d.source,d.project_id,d.content_id,d.label,d.program_name,d.program_role,d.location,d.counts_experiences,d.created_at,d.revoked,d.archived_at,d.last_seen,d.mode,d.boot_id,d.lifecycle_state,d.heartbeat_seq,d.maintenance_until,d.maintenance_reason,d.monitor_ready,d.monitor_planned,d.monitor_runs`;
 export const programFields=fields;
-export const currentIncidentsSQL=`SELECT i.*,r.acknowledged_at,r.note FROM operation_current_incidents i LEFT JOIN operation_incident_reviews r ON r.device_id=i.device_id AND r.episode_id=i.episode_id`;
+export const currentIncidentsSQL=`SELECT i.*,json_extract(e.body,'$.connection') AS connection,r.acknowledged_at,r.note FROM operation_current_incidents i LEFT JOIN operation_events e ON e.device_id=i.device_id AND e.id=i.id LEFT JOIN operation_incident_reviews r ON r.device_id=i.device_id AND r.episode_id=i.episode_id`;
 export function programStatus(d,now=Date.now()){
  if(d.revoked)return 'archived';
  if(d.maintenance_until>now)return 'maintenance';
@@ -27,8 +28,8 @@ export async function programAdmin(route,req,db,readBody){
  if(!d||(route==='/program'&&input.projectId!==d.project_id))bad('프로그램을 찾을 수 없습니다.',404);
  if(route==='/program'){
   const incidents=(await db.prepare(currentIncidentsSQL+' WHERE i.device_id=? ORDER BY i.at DESC').bind(d.id).all()).results;
-  const recent=(await db.prepare('SELECT id,at,kind,code,target,message FROM operation_events WHERE device_id=? ORDER BY at DESC,rowid DESC LIMIT 50').bind(d.id).all()).results;
-  return {device:describeProgram(d,incidents),incidents,recent,canCancel:!d.last_seen&&!recent.length,asOf:new Date().toISOString()};
+  const recent=(await db.prepare(`SELECT id,at,kind,code,target,message,json_extract(body,'$.connection') AS connection FROM operation_events WHERE device_id=? ORDER BY at DESC,rowid DESC LIMIT 50`).bind(d.id).all()).results;
+  return {device:describeProgram(d,incidents),incidents:incidents.map(withConnection),recent:recent.map(withConnection),canCancel:!d.last_seen&&!recent.length,asOf:new Date().toISOString()};
  }
  if(route==='/program-settings'){
   if(!valid(input.programName,80)||!input.programName.trim()||!valid(input.label,80)||!input.label.trim()||!valid(input.programRole,80)||!valid(input.location,160))bad('이름·역할·설치 위치를 확인하세요.');

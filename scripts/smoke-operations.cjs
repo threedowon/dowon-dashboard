@@ -19,7 +19,7 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  const player=await register('player'),sensor=await register('signal-tester'),sessionId=crypto.randomUUID();
  for(const d of [player,sensor]){
   const fields={bootId:crypto.randomUUID(),deviceId:d.deviceId,source:d.source,contentId:'SKZ',at:new Date().toISOString()};
-  const events=d===player?['experience.start','experience.complete'].map(kind=>({...fields,id:crypto.randomUUID(),kind,sessionId})):[{...fields,id:crypto.randomUUID(),kind:'error',code:'connection',target:'sensor',message:'센서 연결 끊김 · 로컬 테스트'}];
+  const events=d===player?['experience.start','experience.complete'].map(kind=>({...fields,id:crypto.randomUUID(),kind,sessionId})):[{...fields,id:crypto.randomUUID(),kind:'error',code:'connection',target:'sensor',connection:{id:'sensor',name:'FSR 입구',type:'serial',port:'COM9'},message:'센서 연결 끊김 · 로컬 테스트'}];
   assert.equal((await operationsNative(new Request('https://api.3dowon.com/native/operations/events',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+d.token},body:JSON.stringify({events,heartbeat:{bootId:fields.bootId,mode:'running'}})}),env)).status,200);
  }
  let fail=false;
@@ -64,6 +64,10 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  await click('#opsPageNav [data-ops-page=logs]');await page('logs');
  assert.equal(await run("document.querySelectorAll('#opsRecent tr').length"),3);
  await click('#opsRecordFilters [data-kind=error]');assert.equal(await run("document.querySelectorAll('#opsRecent tr').length"),1);
+ assert.match(await run("document.getElementById('opsLogDetail').textContent"),/연결 이름FSR 입구COM 포트COM9연결 IDsensor/);
+ await run("document.getElementById('opsLogSearch').value='COM9';document.getElementById('opsLogSearch').dispatchEvent(new Event('input'))");assert.equal(await run("document.querySelectorAll('#opsRecent tr').length"),1);
+ await run("document.getElementById('opsLogSearch').value='COM99';document.getElementById('opsLogSearch').dispatchEvent(new Event('input'))");assert.match(await run("document.getElementById('opsRecent').textContent"),/조건에 맞는 기록/);
+ await run("document.getElementById('opsLogSearch').value='';document.getElementById('opsLogSearch').dispatchEvent(new Event('input'))");
  const deepLink=await run('location.href');await win.loadURL(deepLink);await page('logs');
  assert.equal(await run("document.querySelectorAll('#opsRecent tr').length"),1);assert.equal(await run("document.getElementById('opsContentScope').value"),'SKZ');
  await click('#opsReviewFilters [data-review=unreviewed]');await wait("document.querySelectorAll('#opsRecent tr').length===1 && document.querySelector('#opsLogDetail form')!==null");
