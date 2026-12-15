@@ -88,7 +88,11 @@
   }
 
   // Both directions use the same poses and timing, measured from the closed cover.
-  const hingeEnd = 2560;
+  const turnStart = 320;
+  const turnDuration = 820;
+  const hingeDuration = 850;
+  const rightHingeStart = 1710;
+  const hingeEnd = rightHingeStart + hingeDuration;
   const duration = hingeEnd + 790;
   const cordDuration = 500;
 
@@ -108,13 +112,13 @@
     fitCoverToPaper();
     const start = performance.now();
 
-    function animate(element, keyframes, length, offset) {
+    function animate(element, keyframes, length, offset, easing = 'cubic-bezier(.35,0,.15,1)') {
       const animation = element.animate(keyframes, {
         duration: length,
         delay: opening ? offset : duration - offset - length,
         direction: opening ? 'normal' : 'reverse',
         fill: 'both',
-        easing: 'cubic-bezier(.35,0,.15,1)'
+        easing
       });
       animations.push(animation);
     }
@@ -131,7 +135,7 @@
     animate(cover, [
       { transform: 'translate(-50%, -50%) rotate(0deg)' },
       { transform: 'translate(-50%, -50%) rotate(90deg)' }
-    ], 820, 320);
+    ], turnDuration, turnStart);
 
     // In portrait coordinates the upper flap extends DOWN from its hinge
     // (+Y), so positive rotateX lifts its free edge toward the viewer (+Z).
@@ -141,7 +145,7 @@
       animate(flap, [
         {transform: 'rotateX(0deg)'},
         {transform: 'rotateX(' + degrees + 'deg)'}
-      ], 850, offset);
+      ], hingeDuration, offset);
       // Project the moving board onto the paper under a broad upper-left light.
       animate(cover.querySelector('.folio-shadow-' + side), [
         {transform: 'translate(0,0) scaleY(1)', filter: 'blur(1px)', opacity: 0},
@@ -149,15 +153,15 @@
         {transform: 'translate(9%, -8%) scaleY(.08)', filter: 'blur(12px)', opacity: .16, offset: .50},
         {transform: 'translate(3%, -3%) scaleY(-.94)', filter: 'blur(5px)', opacity: .09, offset: .85},
         {transform: 'translate(1%, -1%) scaleY(-1)', filter: 'blur(2px)', opacity: 0}
-      ], 850, offset);
+      ], hingeDuration, offset);
       animate(flap.querySelector('.folio-outside'), [
         {filter: 'brightness(1)'},
         {filter: 'brightness(.76)', offset: .52},
         {filter: 'brightness(.94)'}
-      ], 850, offset);
+      ], hingeDuration, offset);
     }
     hinge('lower', -174, 1150);
-    hinge('upper', 174, 1710);
+    hinge('upper', 174, rightHingeStart);
     animate(tabs, [{opacity: 0}, {opacity: 1}], 400, 2060);
 
     // Register the live page to the rotated cover's footprint. Keep it there
@@ -172,19 +176,30 @@
     const spreadY = spread.top + spread.height / 2;
     const dx = centerX - spreadX - scale * (page.left + page.width / 2 - spreadX);
     const dy = centerY - spreadY - scale * (page.top + page.height / 2 - spreadY);
-    const fitted = 'translate(' + dx + 'px,' + dy + 'px) scale(' + scale + ')';
+    // The open folder spans two paper widths. The longer right flap shifts
+    // its midpoint 17% of a paper width to the right of the page center.
+    const openScale = Math.min(scale, viewport.width * .79 / (2 * page.width));
+    const openX = dx - .17 * page.width * openScale;
+    const fitted = 'translate(' + dx + 'px,' + dy + 'px) rotate(0deg) scale(' + scale + ')';
+    const tilted = 'translate(' + openX + 'px,' + dy + 'px) rotate(-6deg) scale(' + openScale + ')';
     // Separate opacity from the camera move: the page is already present
     // when the hinge starts. The paper block yields beneath the closed lids.
     animate(camera, [
       {transform: 'scale(' + (1 / scale) + ')'},
       {transform: 'scale(var(--cover-scale-x), var(--cover-scale-y))'}
-    ], 820, 320);
+    ], turnDuration, turnStart);
     animate(paper, [{opacity: 0}, {opacity: 1}], 100, 1040);
     animate(cover.querySelector('.folio-paper-block'), [
       {opacity: 1}, {opacity: 0}
     ], 100, 1040);
-    // After the hinges stop, a single uniform zoom moves the paper and both flaps.
-    animate(sheet, [{transform: fitted}, {transform: 'none'}], duration - hingeEnd, hingeEnd);
+    // Hold the whole scene at -6 degrees until the right hinge has settled.
+    animate(sheet, [
+      {transform: fitted, offset: 0},
+      {transform: fitted, offset: turnStart / duration, easing: 'cubic-bezier(.35,0,.25,1)'},
+      {transform: tilted, offset: (turnStart + turnDuration) / duration},
+      {transform: tilted, offset: hingeEnd / duration, easing: 'cubic-bezier(.42,0,.28,1)'},
+      {transform: 'translate(0px,0px) rotate(0deg) scale(1)', offset: 1}
+    ], duration, 0, 'linear');
   }
 
   intro.addEventListener('click', () => turnFolder(true));
