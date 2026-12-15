@@ -22,14 +22,14 @@ def stamp(now):
 def enrollment(value):
     import re
     if (not isinstance(value, dict) or value.get('version') != 1 or value.get('source') != 'signal-tester'
-            or not isinstance(value.get('contentId'), str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', value['contentId'])
+            or 'contentId' not in value or (value['contentId'] is not None and (not isinstance(value['contentId'], str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', value['contentId'])))
             or not isinstance(value.get('projectId', 'dfesta-japan'), str)
             or not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', value.get('projectId', 'dfesta-japan'))
             or ('projectId' not in value and value['contentId'] != 'SKZ') or value.get('endpoint') != API
             or not re.fullmatch(r'[a-f0-9-]{36}', value.get('deviceId', ''))
             or not re.fullmatch(r'[A-Za-z0-9_-]{40,100}', value.get('token', ''))):
         raise ValueError('Signal Tester용 프로젝트 연결 설정 파일을 선택하세요.')
-    return {key: value[key] for key in ('endpoint', 'deviceId', 'contentId', 'source', 'token')} | {'label': str(value.get('label', value['contentId']))[:80], 'projectId': value.get('projectId', 'dfesta-japan'), 'projectName': str(value.get('projectName', 'Dfesta-Japan' if 'projectId' not in value else '프로젝트'))[:80], 'contentName': str(value.get('contentName', value['contentId']))[:80]}
+    return {key: value[key] for key in ('endpoint', 'deviceId', 'contentId', 'source', 'token')} | {'label': str(value.get('label', value['contentId']))[:80], 'projectId': value.get('projectId', 'dfesta-japan'), 'projectName': str(value.get('projectName', 'Dfesta-Japan' if 'projectId' not in value else '프로젝트'))[:80], 'contentName': str(value.get('contentName') or value['contentId'] or '')[:80]}
 
 
 class Operations:

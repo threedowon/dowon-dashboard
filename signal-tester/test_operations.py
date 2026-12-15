@@ -65,6 +65,21 @@ class OperationsTests(unittest.TestCase):
             finally:
                 client.close()
 
+    def test_project_direct_connection_preserves_null_content(self):
+        with tempfile.TemporaryDirectory() as folder:
+            client = Operations(Path(folder)/'operations.sqlite', cipher=lambda v, **_: v)
+            try:
+                connection = {**CONNECTION, 'projectId': 'lighting', 'projectName': 'Lighting', 'contentId': None, 'contentName': None}
+                client.configure({'connection': connection, 'enabled': True})
+                client.incident('connection', 'sensor', 'disconnected')
+                if hasattr(client, 'persist_pending'):
+                    client.persist_pending()
+                event = json.loads(client.db.execute('SELECT body FROM events').fetchone()[0])
+                self.assertIsNone(event['contentId'])
+                self.assertEqual(client.status()['contentName'], '')
+            finally:
+                client.close()
+
     def test_durable_retry_acks_and_no_experience_events(self):
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder)/'operations.sqlite'

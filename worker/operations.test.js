@@ -8,6 +8,7 @@ import {operationsAdmin,operationsNative,deliverOperationAlerts,japanDay} from '
 export function database(){
  const sql=new DatabaseSync(':memory:');sql.exec(readFileSync(new URL('./migrations/0001_operations.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('./migrations/0002_operation_projects.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('./migrations/0003_flexible_programs.sql',import.meta.url),'utf8'));
  const wrap=(query,params=[])=>({bind:(...values)=>wrap(query,values),first:async()=>sql.prepare(query).get(...params)||null,all:async()=>({results:sql.prepare(query).all(...params)}),run:async()=>({meta:sql.prepare(query).run(...params)})});
  return {sql,prepare:wrap,batch:async statements=>{sql.exec('BEGIN');try{const result=[];for(const s of statements)result.push(await s.all());sql.exec('COMMIT');return result;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 }
@@ -118,5 +119,49 @@ test('project migration preserves legacy device keys, events and experience sess
   const d=sql.prepare('SELECT * FROM operation_devices').get();assert.equal(d.project_id,'dfesta-japan');assert.equal(d.token_hash,'existing-key-hash');
   assert.equal(sql.prepare('SELECT count(*) n FROM operation_events').get().n,1);assert.equal(sql.prepare('SELECT count(*) n FROM operation_sessions').get().n,1);
   assert.equal(sql.prepare('SELECT name FROM operation_projects').get().name,'Dfesta-Japan');assert.equal(sql.prepare('SELECT name FROM operation_contents').get().name,'SKZ');
+ }finally{sql.close();}
+});
+
+test('custom programs can register directly under projects and receive independent scoped errors',async t=>{
+ const f=await fixture(t),post=async(route,body)=>operationsAdmin(new Request('https://api.3dowon.com/api/operations/'+route,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),f.env);
+ const p=await (await post('projects',{name:'Lighting',trackExperiences:false})).json();
+ const result=await post('devices',{projectId:p.id,source:'custom',programName:'Lighting Controller',programRole:'DMX output',label:'Control PC'});assert.equal(result.status,201);
+ const d=await result.json();assert.equal(d.contentId,null);assert.equal(d.experienceEnabled,false);
+ const event=fields=>f.event(d,{projectId:p.id,contentId:null,...fields});
+ assert.equal((await f.send(d,[event({kind:'error',code:'dmx',message:'Output interrupted'})])).status,200);
+ assert.equal((await f.send(d,[event({kind:'experience.start',sessionId:crypto.randomUUID()})])).status,400);
+ assert.equal((await f.send(d,[event({contentId:'SKZ'})])).status,400);
+ const summary=await f.summary();assert.equal(summary.devices.find(x=>x.id===d.deviceId).program_name,'Lighting Controller');assert.equal(summary.projects.find(x=>x.id===p.id).openErrors,1);assert.equal(summary.recent[0].content_name,null);
+ Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});const messages=[];
+ await deliverOperationAlerts(f.env,{transport:async(_url,options)=>{messages.push(JSON.parse(options.body).text);return Response.json({ok:true});}});
+ assert.match(messages[0],/^Lighting · 오류/);assert.match(messages[0],/발생: Lighting Controller/);assert.ok(!messages[0].includes('null'));
+ assert.equal((await post('devices',{projectId:p.id,source:'custom',label:'No program name'})).status,400);
+ assert.equal((await post('devices',{projectId:p.id,source:'signal-tester',label:'Sensor',countsExperiences:true})).status,400);
+});
+
+test('explicit experience capability is authoritative; changing display settings preserves queued events and history',async t=>{
+ const f=await fixture(t),post=async(route,body)=>operationsAdmin(new Request('https://api.3dowon.com/api/operations/'+route,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),f.env);
+ const p=await (await post('projects',{name:'Interactive',trackExperiences:true})).json();
+ const d=await (await post('devices',{projectId:p.id,source:'custom',label:'Entrance',programName:'TouchDesigner',countsExperiences:true})).json();assert.equal(d.experienceEnabled,true);
+ const sessionId=crypto.randomUUID(),event=kind=>f.event(d,{kind,projectId:p.id,contentId:null,sessionId});
+ assert.equal((await f.send(d,[event('experience.start')])).status,200);assert.equal((await f.summary()).counts.started,1);
+ assert.equal((await post('project-settings',{projectId:p.id,trackExperiences:false})).status,200);
+ assert.equal((await f.send(d,[event('experience.complete')])).status,200);assert.equal((await f.summary()).counts.started,0);
+ assert.equal((await post('project-settings',{projectId:p.id,trackExperiences:true})).status,200);
+ const visible=await f.summary();assert.equal(visible.counts.started,1);assert.equal(visible.counts.completed,1);assert.equal(visible.hours.reduce((n,h)=>n+h.count,0),1);
+ assert.equal((await post('project-settings',{projectId:'missing',trackExperiences:true})).status,400);
+ assert.throws(()=>f.db.sql.prepare('UPDATE operation_devices SET content_id=? WHERE id=?').run('SKZ',d.deviceId),/immutable/);
+});
+
+test('flexible program migration preserves populated keys, sessions, pending alerts and immutable membership',()=>{
+ const sql=new DatabaseSync(':memory:');try{
+ sql.exec('PRAGMA foreign_keys=ON');
+ for(const name of ['0001_operations','0002_operation_projects'])sql.exec(readFileSync(new URL('./migrations/'+name+'.sql',import.meta.url),'utf8'));
+ sql.exec("INSERT INTO operation_devices(id,source,project_id,content_id,label,token_hash,created_at) VALUES('legacy','player','dfesta-japan','SKZ','Player','saved-key','2026-01-01'); INSERT INTO operation_events(device_id,id,at,received_at,kind,body) VALUES('legacy','event','2026-01-01','2026-01-01','error','{}'); INSERT INTO operation_sessions(device_id,id,started_at) VALUES('legacy','session','2026-01-01'); INSERT INTO operation_alerts(device_id,event_id,gate) VALUES('legacy','event','gate');");
+ sql.exec(readFileSync(new URL('./migrations/0003_flexible_programs.sql',import.meta.url),'utf8'));
+ const d=sql.prepare('SELECT * FROM operation_devices').get();assert.equal(d.token_hash,'saved-key');assert.equal(d.program_name,'Player');assert.equal(d.counts_experiences,1);
+ for(const table of ['operation_events','operation_sessions','operation_alerts'])assert.equal(sql.prepare('SELECT count(*) n FROM '+table).get().n,1);
+ assert.deepEqual(sql.prepare('PRAGMA foreign_key_check').all(),[]);
+ assert.throws(()=>sql.prepare('UPDATE operation_devices SET content_id=NULL WHERE id=?').run('legacy'),/immutable/);
  }finally{sql.close();}
 });
