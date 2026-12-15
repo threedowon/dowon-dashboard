@@ -18,9 +18,11 @@
     tabs.append(link);
   }
 
-  // The slack end follows the lower eyelet until it unwinds, then trails the turn.
+  // Canvas coordinates are fixed to the upper eyelet on the outer face.
+  // Morph a loop around the second eyelet into a loose tail toward the seam.
   function drawCord(progress) {
     if (!context) return;
+    const mix = (tied, loose) => tied + (loose - tied) * progress;
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.strokeStyle = '#232220';
     context.lineWidth = 2.8;
@@ -29,12 +31,13 @@
     context.shadowBlur = 1.5;
     context.shadowOffsetY = 2;
     context.beginPath();
-    context.moveTo(147, 96);
-    context.bezierCurveTo(151, 117, 163, 121, 172, 143 - 35 * progress);
-    context.bezierCurveTo(180 + 28 * progress, 172 - 80 * progress,
-      144 + 65 * progress, 175 - 58 * progress, 147 + 80 * progress, 144 - 30 * progress);
-    context.bezierCurveTo(150 + 96 * progress, 124 - 11 * progress,
-      167 + 91 * progress, 111 + 18 * progress, 169 + 94 * progress, 94 + 52 * progress);
+    context.moveTo(230, 43);
+    context.bezierCurveTo(mix(230, 223), mix(112, 62), mix(263, 245), mix(210, 83),
+      mix(264, 244), mix(264, 105));
+    context.bezierCurveTo(mix(267, 244), mix(298, 122), mix(210, 223), mix(300, 128),
+      mix(216, 224), mix(262, 147));
+    context.bezierCurveTo(mix(220, 224), mix(210, 158), mix(255, 233), mix(110, 179),
+      mix(252, 231), mix(48, 208));
     context.stroke();
   }
 
@@ -68,8 +71,8 @@
   }
 
   // Both directions use the same poses and timing, measured from the closed cover.
-  const duration = 1920;
-  const cordDuration = 350;
+  const duration = 3000;
+  const cordDuration = 500;
 
   function turnFolder(opening) {
     const expected = opening ? 'closed' : 'open';
@@ -108,8 +111,7 @@
     animate(cover, [
       { transform: 'translate(-50%, -50%) rotate(0deg)' },
       { transform: 'translate(-50%, -50%) rotate(90deg)' }
-    ], 690, 225);
-    animate(canvas, [{opacity: 1}, {opacity: 0}], 140, 780);
+    ], 820, 320);
 
     // In portrait coordinates the upper flap extends DOWN from its hinge
     // (+Y), so positive rotateX lifts its free edge toward the viewer (+Z).
@@ -119,15 +121,15 @@
       animate(flap, [
         {transform: 'rotateX(0deg)'},
         {transform: 'rotateX(' + degrees + 'deg)'}
-      ], 560, offset);
+      ], 850, offset);
       animate(flap.querySelector('.folio-outside'), [
         {filter: 'brightness(1)'},
         {filter: 'brightness(.76)', offset: .52},
         {filter: 'brightness(.94)'}
-      ], 560, offset);
+      ], 850, offset);
     }
-    hinge('.folio-lower', -174, 920);
-    hinge('.folio-upper', 174, 975);
+    hinge('.folio-lower', -174, 1150);
+    hinge('.folio-upper', 174, 1710);
 
     // Register the live page to the rotated cover's footprint. Keep it there
     // until BOTH lids have cleared it, then bring the open workspace forward.
@@ -142,11 +144,11 @@
     const fitted = 'translate(' + dx + 'px,' + dy + 'px) scale(' + sx + ',' + sy + ')';
     // Separate opacity from the camera move: the page is already present
     // when the hinge starts. The paper block yields beneath the closed lids.
-    animate(sheet, [{opacity: 0}, {opacity: 1}], 75, 840);
+    animate(sheet, [{opacity: 0}, {opacity: 1}], 100, 1040);
     animate(cover.querySelector('.folio-paper-block'), [
       {opacity: 1}, {opacity: 0}
-    ], 75, 840);
-    const zoomStart = 1540;
+    ], 100, 1040);
+    const zoomStart = 2570;
     animate(sheet, [{transform: fitted}, {transform: 'none'}], duration - zoomStart, zoomStart);
     // Move the physical hinges along with the page during the last camera move.
     // The cover's own rotation stays on transform; translate/scale act in screen space.
@@ -156,7 +158,7 @@
       {translate: -dx + 'px ' + -dy + 'px', scale: (1 / sx) + ' ' + (1 / sy)}
     ], duration - zoomStart, zoomStart);
     // Fade the overlay as a whole only after the hinge motion is complete.
-    animate(intro, [{opacity: 1}, {opacity: 0}], 180, duration - 180);
+    animate(intro, [{opacity: 1}, {opacity: 0}], 220, duration - 220);
   }
 
   intro.addEventListener('click', () => turnFolder(true));

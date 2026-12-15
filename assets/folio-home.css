@@ -109,12 +109,10 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
 }
 .folio-imprint { top: 6%; font-size: clamp(11px, calc(var(--board-width) * 0.035), 16px); line-height: 1.05; }
 .folio-wordmark { bottom: 7%; font-size: calc(var(--board-width) * 0.126); line-height: 1; letter-spacing: -.075em; }
-.folio-eyelet, .folio-fastener::before {
+.folio-eyelet {
   border-radius: 50%;
   background: radial-gradient(circle at 50% 46%, #161614 0 13%, #94938e 15%, #eee 19%, #252523 22%, transparent 25%), linear-gradient(135deg, #373633, #201f1e);
   box-shadow: -1px 2px 3px #17161499, inset 0 1px 1px #666;
-}
-.folio-eyelet {
   position: absolute;
   left: 50%;
   width: calc(var(--board-width) * 0.11);
@@ -122,15 +120,17 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   margin-left: calc(var(--board-width) * -0.055);
   z-index: 1;
 }
-.folio-upper .folio-eyelet { bottom: calc(var(--board-width) * 0.014); }
+/* Clockwise rotation places this outer eyelet 45% into the right flap. */
+.folio-upper { --eyelet-top: 55%; translate: 0 0 1.5px; }
+.folio-upper .folio-eyelet { top: var(--eyelet-top); transform: translateY(-50%); }
 .folio-lower .folio-eyelet { top: calc(var(--board-width) * 0.014); }
 .folio-string {
   position: absolute;
-  width: 60%;
+  width: 100%;
   height: auto;
-  left: 20%;
-  top: 67%;
-  transform: translateY(-50%) translateZ(2px);
+  left: 0;
+  top: var(--eyelet-top);
+  transform: translateY(-7.5%);
   pointer-events: none;
 }
 .folio-prompt {
@@ -169,14 +169,8 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   border: 0;
   cursor: pointer;
 }
-.folio-fastener::before {
-  content: "";
-  width: clamp(13px, 1.6vw, 23px);
-  aspect-ratio: 1;
-}
 .folio-left { left: 0; }
 .folio-right { right: 0; }
-.folio-fastener:hover::before { filter: brightness(1.3); }
 #homePage .folio-fastener:focus-visible { outline: 2px solid #222; outline-offset: -2px; }
 .folio-tabs {
   position: relative;
@@ -211,7 +205,8 @@ html[data-active-page="home"] .retro-taskbar { display: none; }
   z-index: -1;
   inset: 66px 0 0;
   border-radius: 5px;
-  background: #aaa7a2 url('folio-board.png');
+  background: linear-gradient(95deg, #938f8928, #d8d5cf70 12%, #c7c3bc85 88%, #938f8928),
+    linear-gradient(#c9c5bbad, #c9c5bbad), url('folio-board.png');
   box-shadow: -4px 9px 16px #24211c38;
 }
 .folio-heading, .folio-footer, #retroNote header {
