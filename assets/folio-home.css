@@ -17,7 +17,7 @@ html[data-active-page="home"] :is(.retro-taskbar,.side) { display:none; }
 }
 .index-stack {
   width:min(94%,920px);
-  --pitch:clamp(30px,5.05svh,44px);
+  --pitch:max(25px,calc(var(--tab-height) - 2px));
   --tab-height:clamp(25px,4.15svh,36px);
   --stroke:1.4px;
 }
@@ -80,7 +80,7 @@ a.index-row:focus-visible .index-tab { text-decoration:underline; text-underline
 #retroNote h2 { font-size:18px; margin:0; }
 #retroNote textarea { width:100%; margin-top:10px; }
 @media(max-width:620px) {
-  .index-stack { width:96%; --pitch:clamp(35px,5.3svh,44px); --tab-height:29px; }
+  .index-stack { width:96%; --pitch:calc(var(--tab-height) + 2px); --tab-height:29px; }
   .index-row { margin-inline:calc(7% - var(--layer) * .32%); }
   h2.index-row { --tab-left:3%; --tab-width:42%; }
   .index-row.slot-middle { --tab-left:17%; --tab-width:55%; }
