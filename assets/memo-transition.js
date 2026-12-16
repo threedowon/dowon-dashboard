@@ -125,7 +125,7 @@
     if(!link||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||link.target||link.hasAttribute('download'))return;
     const entering=link===source&&document.documentElement.dataset.activePage==='home';
     const leaving=link.classList.contains('memo-home')&&document.documentElement.dataset.activePage==='memo';
-    if(!entering&&!leaving)return;
+    if(document.documentElement.dataset.homeGraphic==='pixel'||(!entering&&!leaving))return;
     if(reduced.matches||!Element.prototype.animate)return;
     event.preventDefault();
     if(active)return;

@@ -1,0 +1,54 @@
+/* The same workspace links can be browsed as file tabs or desktop icons. */
+#homePage .index-home { padding-top:max(66px,6svh) }
+.home-pixel-icon { display:none }
+.home-graphic-picker {
+  position:absolute; top:14px; right:4%; z-index:1; display:inline-flex;
+  margin:0; padding:3px; min-width:0; border:1px solid #777973; border-radius:7px;
+  background:#e9e9e5; color:#20211e; font:600 14px/1.2 system-ui,sans-serif;
+}
+.home-graphic-picker label { position:relative; margin:0; cursor:pointer }
+.home-graphic-picker input { position:absolute; width:1px; height:1px; opacity:0 }
+.home-graphic-picker span { display:grid; place-items:center; min-width:54px; min-height:36px; border-radius:4px }
+.home-graphic-picker input:checked + span { background:#222320; color:white }
+.home-graphic-picker input:focus-visible + span { outline:2px solid currentColor; outline-offset:-4px }
+@media(pointer:coarse) { .home-graphic-picker span { min-height:44px } }
+
+html[data-home-graphic=pixel][data-active-page=home] { --index-paper:#119d98; --index-ink:#151614 }
+[data-home-graphic=pixel] #homePage {
+  .index-home { padding-inline:clamp(10px,4vw,40px); font-family:Tahoma,Arial,sans-serif }
+  .index-stack {
+    width:min(100%,840px); display:flex; flex-direction:column; padding:4px;
+    background:#c0c0c0; border:2px solid; border-color:#fff #171717 #171717 #fff;
+    box-shadow:inset -1px -1px #818181,4px 4px 0 #006f70;
+  }
+  .index-front { order:-1; display:block; margin:0 0 5px; min-height:0; padding:8px 10px; background:navy; clip-path:none }
+  .index-front h1 { padding:0; color:white; font:700 clamp(17px,2vw,22px)/1.25 "Lucida Console",monospace; letter-spacing:0 }
+  .index-front::before,.index-front::after,.index-front h1::before,.index-tab::before,a.index-row::before,.index-preview { display:none }
+  .index-stack nav {
+    display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px;
+    background:#faf8ef; padding:12px; border:2px solid; border-color:#808080 #fff #fff #808080;
+  }
+  .index-group { display:contents }
+  h2.index-row { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); margin:0 }
+  a.index-row {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:6px; height:auto; min-width:0; padding:8px 2px; margin:0; --lift:0px;
+  }
+  .home-pixel-icon {
+    display:block; width:clamp(48px,6vw,76px); height:clamp(48px,6vw,76px);
+    object-fit:contain; image-rendering:pixelated;
+  }
+  .index-tab { position:static; display:block; width:auto; height:auto; padding:3px 6px; text-align:center;
+    font:500 clamp(14px,1.6vw,18px)/1.25 Tahoma,Arial,sans-serif; letter-spacing:0; white-space:normal }
+  .index-tab small { display:none }
+  a.index-row:is(:hover,:focus-visible) .index-tab { color:white; background:navy; text-decoration:none }
+  a.index-row:focus-visible { outline:1px dotted navy; outline-offset:-2px }
+  .home-graphic-picker { background:silver; border:2px solid; border-color:white #171717 #171717 white; border-radius:0 }
+  .home-graphic-picker span { border-radius:0 }
+  .home-graphic-picker input:checked + span { background:navy }
+  .index-tools { position:static; width:min(100%,840px); margin-top:14px; color:white }
+  #retroNote { position:fixed }
+}
+@media(max-width:620px) {
+  [data-home-graphic=pixel] #homePage .index-stack nav { grid-template-columns:repeat(3,minmax(0,1fr)); padding:6px; gap:4px }
+}

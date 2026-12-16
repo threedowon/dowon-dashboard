@@ -161,10 +161,12 @@ html[data-active-page="home"] .side{display:none}
 <link rel="stylesheet" href="assets/operations-mobile.css?v=20261217-compact-v1">
 <link rel="stylesheet" href="assets/archive.css?v=20261126-large">
 <link rel="stylesheet" href="assets/folio-home.css?v=index-pull-2">
+<link rel="stylesheet" href="assets/home-graphic.css?v=1">
+<script src="assets/home-graphic.js?v=1"></script>
 <link rel="stylesheet" href="assets/memo.css?v=20261216-folder-1">
 <script src="assets/memo.js?v=20261216" defer></script>
-<script defer src="assets/memo-transition.js?v=20261216-folder-1"></script>
-<script defer src="assets/index-pull.js?v=3-memo"></script>
+<script defer src="assets/memo-transition.js?v=20261217-graphic"></script>
+<script defer src="assets/index-pull.js?v=4-graphic"></script>
 </head>
 <body>
 <div class="app"><aside class="side"><div class="workspace-brand"><div class="brand"><a href="#home" aria-label="Workspace home">Workspace</a></div><p class="small editable workspace-save-status" hidden id="cloudStatus" role="status" aria-live="polite">로그인 상태를 확인하고 있어요.</p></div>
@@ -186,30 +188,35 @@ html[data-active-page="home"] .side{display:none}
 <main class="main"><div class="snapshot">Read-only shared snapshot. Data reflects the time of export.</div>
 <section lang="en" id="homePage" data-screen="home" aria-labelledby="homeTitle">
 <div id="retroMainWindow" class="index-home">
+  <fieldset class="home-graphic-picker" lang="ko">
+    <legend class="sr-only">홈 그래픽</legend>
+    <label><input type="radio" name="homeGraphic" value="card" checked><span>카드</span></label>
+    <label><input type="radio" name="homeGraphic" value="pixel"><span>픽셀</span></label>
+  </fieldset>
   <div class="index-stack">
     <nav aria-label="Workspace files">
       <section class="index-group" aria-labelledby="index-projects">
         <h2 id="index-projects" class="index-row" style="--layer:0"><span class="index-tab">Projects<small aria-hidden="true">02</small></span></h2>
-        <a class="index-row slot-middle" style="--layer:1" href="#milestones" aria-describedby="homeMilestoneSummary"><span class="index-tab"><small aria-hidden="true">01</small><span>Milestones</span></span><span class="index-preview" aria-hidden="true">Project goals and schedules</span></a>
-        <a class="index-row slot-right" style="--layer:2" href="#operations"><span class="index-tab"><small aria-hidden="true">02</small><span>Operations</span></span><span class="index-preview" aria-hidden="true">Program status, incidents and activity</span></a>
+        <a class="index-row slot-middle" style="--layer:1" href="#milestones" aria-describedby="homeMilestoneSummary"><img class="home-pixel-icon" src="assets/dashboard-objects/retro-v1/milestones.png" alt="" decoding="async"><span class="index-tab"><small aria-hidden="true">01</small><span>Milestones</span></span><span class="index-preview" aria-hidden="true">Project goals and schedules</span></a>
+        <a class="index-row slot-right" style="--layer:2" href="#operations"><img class="home-pixel-icon" src="assets/dashboard-objects/retro-v1/computer.png" alt="" decoding="async"><span class="index-tab"><small aria-hidden="true">02</small><span>Operations</span></span><span class="index-preview" aria-hidden="true">Program status, incidents and activity</span></a>
       </section>
       <section class="index-group" aria-labelledby="index-library">
         <h2 id="index-library" class="index-row" style="--layer:3"><span class="index-tab">Library<small aria-hidden="true">02</small></span></h2>
-        <a class="index-row slot-middle" style="--layer:4" href="#pdf"><span class="index-tab"><small aria-hidden="true">03</small><span>PDF Library</span></span><span class="index-preview" aria-hidden="true">Documents and reading notes</span></a>
-        <a class="index-row slot-right" style="--layer:5" href="#ideas"><span class="index-tab"><small aria-hidden="true">04</small><span>Reference</span></span><span class="index-preview" aria-hidden="true">Images, links and ideas</span></a>
+        <a class="index-row slot-middle" style="--layer:4" href="#pdf"><img class="home-pixel-icon" src="assets/dashboard-objects/retro-v1/library.png" alt="" decoding="async"><span class="index-tab"><small aria-hidden="true">03</small><span>PDF Library</span></span><span class="index-preview" aria-hidden="true">Documents and reading notes</span></a>
+        <a class="index-row slot-right" style="--layer:5" href="#ideas"><img class="home-pixel-icon" src="assets/dashboard-objects/retro-v1/ideas.png" alt="" decoding="async"><span class="index-tab"><small aria-hidden="true">04</small><span>Reference</span></span><span class="index-preview" aria-hidden="true">Images, links and ideas</span></a>
       </section>
       <section class="index-group" aria-labelledby="index-hardware">
         <h2 id="index-hardware" class="index-row" style="--layer:6"><span class="index-tab">Hardware<small aria-hidden="true">04</small></span></h2>
-        <a class="index-row slot-middle" style="--layer:7" href="#wirenest" aria-describedby="wireNestCardAction"><span class="index-tab"><small aria-hidden="true">05</small><span>WireNest</span></span><span class="index-preview" aria-hidden="true">Components and connections</span></a>
-        <a class="index-row slot-right" style="--layer:8" href="#hardware"><span class="index-tab"><small aria-hidden="true">06</small><span>Hardware Sheet</span></span><span class="index-preview" aria-hidden="true">Hardware requests and quantities</span></a>
-        <a class="index-row slot-middle" style="--layer:9" href="http://127.0.0.1:6699/" target="_blank" rel="noopener noreferrer" title="Open the running web tester on this PC"><span class="index-tab"><small aria-hidden="true">07</small><span>Signal Tester</span></span><span class="index-preview" aria-hidden="true">Sensor readings and communication logs</span></a>
-        <a class="index-row slot-right" style="--layer:10" href="#arduino"><span class="index-tab"><small aria-hidden="true">08</small><span>Arduino Sketchbook</span></span><span class="index-preview" aria-hidden="true">Code, wiring and project settings</span></a>
+        <a class="index-row slot-middle" style="--layer:7" href="#wirenest" aria-describedby="wireNestCardAction"><img class="home-pixel-icon" src="assets/dashboard-objects/retro-v1/wirenest.png" alt="" decoding="async"><span class="index-tab"><small aria-hidden="true">05</small><span>WireNest</span></span><span class="index-preview" aria-hidden="true">Components and connections</span></a>
+        <a class="index-row slot-right" style="--layer:8" href="#hardware"><img class="home-pixel-icon" src="assets/dashboard-objects/retro-v1/hardware.png" alt="" decoding="async"><span class="index-tab"><small aria-hidden="true">06</small><span>Hardware Sheet</span></span><span class="index-preview" aria-hidden="true">Hardware requests and quantities</span></a>
+        <a class="index-row slot-middle" style="--layer:9" href="http://127.0.0.1:6699/" target="_blank" rel="noopener noreferrer" title="Open the running web tester on this PC"><img class="home-pixel-icon" src="assets/dashboard-objects/retro-v1/signaltester.png" alt="" decoding="async"><span class="index-tab"><small aria-hidden="true">07</small><span>Signal Tester</span></span><span class="index-preview" aria-hidden="true">Sensor readings and communication logs</span></a>
+        <a class="index-row slot-right" style="--layer:10" href="#arduino"><img class="home-pixel-icon" src="assets/dashboard-objects/retro-v1/arduino.svg" alt="" decoding="async"><span class="index-tab"><small aria-hidden="true">08</small><span>Arduino Sketchbook</span></span><span class="index-preview" aria-hidden="true">Code, wiring and project settings</span></a>
       </section>
       <section class="index-group" aria-labelledby="index-files">
         <h2 id="index-files" class="index-row" style="--layer:11"><span class="index-tab">Files<small aria-hidden="true">03</small></span></h2>
-        <a class="index-row slot-middle" style="--layer:12" href="#archive"><span class="index-tab"><small aria-hidden="true">09</small><span>File Cabinet</span></span><span class="index-preview" aria-hidden="true">Stored files and downloads</span></a>
-        <a class="index-row slot-right" style="--layer:13" href="#transfers"><span class="index-tab"><small aria-hidden="true">10</small><span>File Transfer</span></span><span class="index-preview" aria-hidden="true">Files shared between workspaces</span></a>
-        <a class="index-row slot-middle" style="--layer:14" href="#memo"><span class="index-tab"><small aria-hidden="true">11</small><span>Memo</span></span><span class="index-preview" aria-hidden="true">Copy and paste between devices</span></a>
+        <a class="index-row slot-middle" style="--layer:12" href="#archive"><img class="home-pixel-icon" src="assets/dashboard-objects/retro-v1/cabinet-v2.png" alt="" decoding="async"><span class="index-tab"><small aria-hidden="true">09</small><span>File Cabinet</span></span><span class="index-preview" aria-hidden="true">Stored files and downloads</span></a>
+        <a class="index-row slot-right" style="--layer:13" href="#transfers"><img class="home-pixel-icon" src="assets/dashboard-objects/retro-v1/transfers.png" alt="" decoding="async"><span class="index-tab"><small aria-hidden="true">10</small><span>File Transfer</span></span><span class="index-preview" aria-hidden="true">Files shared between workspaces</span></a>
+        <a class="index-row slot-middle" style="--layer:14" href="#memo"><img class="home-pixel-icon" src="assets/tab-icons/memo.svg" alt="" decoding="async"><span class="index-tab"><small aria-hidden="true">11</small><span>Memo</span></span><span class="index-preview" aria-hidden="true">Copy and paste between devices</span></a>
       </section>
     </nav>
     <header class="index-front"><h1 id="homeTitle" tabindex="-1">3Dowon Workspace</h1></header>
