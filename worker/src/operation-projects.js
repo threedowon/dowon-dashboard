@@ -22,8 +22,8 @@ export async function projectAdmin(route,req,db,readBody) {
  if(!creating&&!current)fail('프로젝트를 찾을 수 없습니다.');
  if(route==='/project-archive') {
   if(typeof input.archived!=='boolean')fail('운영 상태를 확인하세요.');
-  const changed=await db.prepare(`UPDATE operation_projects SET archived_at=? WHERE id=? AND (?=0 OR NOT EXISTS(SELECT 1 FROM operation_devices WHERE project_id=? AND revoked=0)) RETURNING id`).bind(input.archived?new Date().toISOString():null,input.projectId,input.archived?1:0,input.projectId).first();
-  if(!changed)fail('먼저 이 프로젝트의 프로그램을 모두 운영 종료·보관하세요.',409);
+  const changed=await db.prepare(`UPDATE operation_projects SET archived_at=? WHERE id=? AND (?=0 OR NOT EXISTS(SELECT 1 FROM operation_devices WHERE project_id=? AND revoked=0) AND NOT EXISTS(SELECT 1 FROM operation_pcs WHERE project_id=operation_projects.id AND revoked=0)) RETURNING id`).bind(input.archived?new Date().toISOString():null,input.projectId,input.archived?1:0,input.projectId).first();
+  if(!changed)fail('먼저 이 프로젝트의 PC와 프로그램을 모두 운영 종료·보관하세요.',409);
   return {ok:true};
  }
  if(route==='/content-settings') {

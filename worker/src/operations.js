@@ -1,3 +1,4 @@
+import {pcAdmin,pcHeartbeat,pcSummary,validatePcAssignment} from './operation-pcs.js';
 import {reviewsAdmin} from './operation-reviews.js';
 import {resolveIncident} from './operation-resolution.js';
 import {connectionSnapshot,withConnection} from './operation-connection.js';
@@ -41,6 +42,7 @@ export function validateEvent(event,device,now=Date.now()){
 export async function operationsNative(req,env,ctx){
  try{
   if(req.headers.has('origin')||req.headers.has('cookie'))return response({error:'Native client required'},403);
+  if(new URL(req.url).pathname==='/native/operations/pc-heartbeat')return response(await pcHeartbeat(req,requireDB(env),body));
   if(new URL(req.url).pathname!=='/native/operations/events'||req.method!=='POST')return response({error:'Not found'},404);
   const db=requireDB(env),credential=(req.headers.get('authorization')||'').match(/^Bearer ([A-Za-z0-9_-]{40,100})$/)?.[1];
   if(!credential)return response({error:'Device key required'},401);
@@ -84,6 +86,7 @@ export function japanDay(value){
 export async function operationsAdmin(req,env,headers={}){
  try{
   const db=requireDB(env),url=new URL(req.url),route=url.pathname.replace('/api/operations','');
+  const pc=await pcAdmin(route,req,db,body);if(pc)return response(pc,route==='/pcs'?201:200,headers);
   const program=await programAdmin(route,req,db,body);if(program)return response(program,200,headers);
   const reviewResult=await reviewsAdmin(route,req,env,body);if(reviewResult)return response(reviewResult,200,headers);
   const resolution=await resolveIncident(route,req,db,body);if(resolution)return response(resolution,200,headers);
@@ -117,6 +120,7 @@ export async function operationsAdmin(req,env,headers={}){
    if(project.archived_at)fail('운영 종료된 프로젝트입니다. 설정에서 다시 열어주세요.');
    const content=contentId?await db.prepare('SELECT name FROM operation_contents WHERE project_id=? AND id=?').bind(projectId,contentId).first():null;
    if(contentId&&!content)fail('선택한 프로젝트의 콘텐츠를 찾을 수 없습니다.');
+   await validatePcAssignment(db,input.pcId??null,projectId);
    const defaults={player:['Player','체험 재생'],'signal-tester':['Signal Tester','신호·센서'],custom:['','']};
    const programName=input.programName??defaults[input.source][0],programRole=input.programRole??defaults[input.source][1];
    if(!text(programName,80)||!programName.trim()||!text(programRole,80))fail('프로그램 이름과 역할을 확인하세요.');
@@ -124,7 +128,7 @@ export async function operationsAdmin(req,env,headers={}){
    if(typeof counts!=='boolean'||(input.source==='signal-tester'&&counts))fail('Signal Tester는 체험 횟수를 집계하지 않습니다.');
    if(!text(input.location||'',160))fail('설치 위치를 확인하세요.');
    const id=crypto.randomUUID(),token=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
-   await db.prepare('INSERT INTO operation_devices(id,source,project_id,content_id,label,token_hash,created_at,program_name,program_role,counts_experiences,location) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(id,input.source,projectId,contentId,input.label.trim(),await sha(token),new Date().toISOString(),programName.trim(),programRole.trim(),counts?1:0,(input.location||'').trim()).run();
+   await db.prepare('INSERT INTO operation_devices(id,source,project_id,content_id,label,token_hash,created_at,program_name,program_role,counts_experiences,location,pc_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,input.source,projectId,contentId,input.label.trim(),await sha(token),new Date().toISOString(),programName.trim(),programRole.trim(),counts?1:0,(input.location||'').trim(),input.pcId??null).run();
    return response({version:1,deviceId:id,source:input.source,projectId,projectName:project.name,contentId,contentName:content?.name||null,programName:programName.trim(),programRole:programRole.trim(),experienceEnabled:counts,label:input.label.trim(),endpoint:url.origin,token},201,headers);
   }
   if(route==='/revoke'&&req.method==='POST'){
@@ -188,7 +192,8 @@ export async function operationSummary(db,url){
  const recent=(await db.prepare(`SELECT e.id,e.device_id,e.at,e.received_at,e.kind,e.code,e.target,e.message,CASE WHEN e.kind='error' THEN EXISTS(SELECT 1 FROM operation_events recovery WHERE recovery.device_id=e.device_id AND recovery.code=e.code AND recovery.target=e.target AND recovery.kind='recovered' AND (recovery.at>e.at OR (recovery.at=e.at AND recovery.rowid>e.rowid))) ELSE 0 END AS resolved,json_extract(e.body,'$.resolution.method') AS resolution_method,json_extract(e.body,'$.connection') AS connection,d.label,d.source,d.program_name,d.program_role,d.project_id,d.content_id,p.name AS project_name,c.name AS content_name FROM operation_events e JOIN operation_devices d ON e.device_id=d.id JOIN operation_projects p ON p.id=d.project_id LEFT JOIN operation_contents c ON c.project_id=d.project_id AND c.id=d.content_id WHERE ${where} AND at>=? AND at<? ORDER BY at DESC,e.rowid DESC LIMIT 200`).bind(...scope,start,end).all()).results;
  const activity=(await db.prepare(`SELECT e.id,e.device_id,e.at,e.kind,e.code,e.target,e.message,json_extract(e.body,'$.resolution.method') AS resolution_method,json_extract(e.body,'$.connection') AS connection,d.label,d.program_name FROM operation_events e JOIN operation_devices d ON e.device_id=d.id WHERE ${where} AND e.kind IN ('error','recovered') ORDER BY e.at DESC,e.rowid DESC LIMIT 20`).bind(...scope).all()).results;
  const alerts=await db.prepare(`SELECT count(*) AS pending FROM operation_alerts a JOIN operation_devices d ON d.id=a.device_id WHERE a.state='pending' AND d.revoked=0 AND ${where}`).bind(...scope).first();
- return {date,days,timezone:projects.find(p=>p.id===projectId)?.timezone||'Asia/Tokyo',projectId,contentId,projects:projects.map(p=>({...p,schedule:p.schedule?JSON.parse(p.schedule):null,...metrics(p.id)})),contents:contents.map(c=>({...c,...metrics(c.project_id,c.id)})),counts:totals(sessions.filter(selected),keys),incidents:totals(incidents.filter(selected),['errors','recovered']),devices:allDevices.filter(selected),hours,recent:recent.map(withConnection),activity:activity.map(withConnection),alerts,asOf:new Date(now).toISOString()};
+ const pcs=await pcSummary(db,projectId,now);
+ return {pcs,date,days,timezone:projects.find(p=>p.id===projectId)?.timezone||'Asia/Tokyo',projectId,contentId,projects:projects.map(p=>({...p,schedule:p.schedule?JSON.parse(p.schedule):null,...metrics(p.id)})),contents:contents.map(c=>({...c,...metrics(c.project_id,c.id)})),counts:totals(sessions.filter(selected),keys),incidents:totals(incidents.filter(selected),['errors','recovered']),devices:allDevices.filter(selected),hours,recent:recent.map(withConnection),activity:activity.map(withConnection),alerts,asOf:new Date(now).toISOString()};
 }
 
 export async function sendTelegram(env,message,transport=fetch,silent=false,replyTo=null){

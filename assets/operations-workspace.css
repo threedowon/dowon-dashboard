@@ -95,3 +95,40 @@ html[data-active-page=operations] .main{max-width:none;padding:0!important;margi
 @media(max-width:760px){#operationsPage .ops-appbar{padding:12px 16px;flex-wrap:wrap;gap:9px}#operationsPage .ops-appbar>div{gap:9px}#operationsPage .ops-appbar h1{font-size:16px}#operationsPage .ops-project-switch{padding-left:10px;margin:0;max-width:170px}#operationsPage .ops-app-actions{margin-left:auto}#operationsPage .ops-workspace{padding:18px 16px 32px}#operationsPage .ops-page-heading{align-items:start}#operationsPage .ops-page-heading h2{font-size:24px}#operationsPage .ops-page-heading p{font-size:12px}#operationsPage #opsPrimaryAction{font-size:11px;padding:7px 9px}#operationsPage #opsPageNav{gap:0;justify-content:space-between}#operationsPage #opsPageNav a{font-size:13px;padding:10px 7px}#operationsPage :is(.ops-detail-grid,.ops-settings-grid,.ops-form-layout,.ops-log-layout,.ops-stats-layout){grid-template-columns:1fr;gap:0}#operationsPage .ops-project-grid{grid-template-columns:1fr}#operationsPage :is(.ops-health-strip,.ops-metric-strip){grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:17px 0}#operationsPage :is(.ops-health-strip,.ops-metric-strip)>:nth-child(2){border:0}#operationsPage :is(.ops-health-strip,.ops-metric-strip) strong{font-size:25px}#operationsPage .ops-device-layout>aside{grid-template-columns:1fr;gap:0}#operationsPage .ops-list-tools{align-items:start}#operationsPage .ops-search{max-width:none;flex-basis:100%}#operationsPage .ops-scope>label{max-width:165px}#operationsPage #opsScopeHint{display:none}#operationsPage .ops-detail-top{flex-direction:column}#operationsPage .ops-detail-top .ops-button{align-self:flex-end}#operationsPage .ops-form-guide{margin-top:16px}#operationsPage .ops-steps{gap:14px;font-size:12px;margin-bottom:20px}#operationsPage .ops-hours{gap:4px;padding-left:15px;padding-right:15px}#operationsPage .ops-form{padding:20px}#operationsPage .ops-attention-row{grid-template-columns:1fr 1fr;gap:8px}#operationsPage .ops-log-detail{padding:20px}#operationsPage .ops-incident-heading{flex-direction:column;gap:8px}#operationsPage .ops-retire{padding:20px}#operationsPage .ops-hours-row{flex-wrap:wrap;gap:7px}#operationsPage .ops-hours-row input[type=time]{width:95px}#operationsPage .ops-form-pair{gap:10px}#operationsPage .ops-panel>header{padding:16px}#operationsPage .ops-hours-row>strong{min-width:42px}#operationsPage .ops-settings-contents>div{gap:12px}}
 
 @media(max-width:760px){#operationsPage #opsProgramsPage .ops-scope{flex-wrap:wrap}#operationsPage #opsProgramsPage .ops-chips{flex-basis:100%}#operationsPage #opsProgramsPage .ops-scope .ops-search{max-width:none;flex-basis:100%}#operationsPage #opsProgramsPage .ops-filter-select{margin-left:0}}
+/* PC and independently reporting programs */
+#operationsPage .ops-pc-groups{display:grid;gap:18px;margin-bottom:22px}
+#operationsPage .ops-pc-card{background:#fff;border:1px solid #d8dcd5;border-radius:16px;overflow:hidden}
+#operationsPage .ops-pc-header{display:flex;align-items:center;gap:24px;padding:24px;background:#fcfcf9}
+#operationsPage .ops-pc-identity{min-width:215px;flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#operationsPage .ops-pc-identity h3{width:100%;margin:0;display:flex;align-items:center;gap:12px;font-size:20px}
+#operationsPage .ops-pc-identity svg{width:23px;height:23px}
+#operationsPage .ops-pc-identity small{color:#788174}
+#operationsPage .ops-pc-resources{display:grid;grid-template-columns:repeat(3,minmax(120px,1fr));gap:24px;flex:2}
+#operationsPage .ops-pc-meter{display:grid;gap:7px;font-size:14px}
+#operationsPage .ops-pc-meter small{color:#727b6c}
+#operationsPage .ops-pc-meter-track{height:5px;border-radius:4px;background:#ecefe9;overflow:hidden}
+#operationsPage .ops-pc-meter-track span{display:block;height:100%;background:#53856a;border-radius:4px}
+#operationsPage .ops-pc-meter.is-warning .ops-pc-meter-track span{background:#b48325}
+#operationsPage .ops-pc-program{display:grid;grid-template-columns:minmax(180px,1.6fr) 100px 1fr 1fr 100px 60px;align-items:center;gap:18px;padding:16px 24px;border-top:1px solid #e6e8e1;font-size:14px}
+#operationsPage .ops-pc-program>div{display:grid;gap:5px}
+#operationsPage .ops-pc-program small{color:#798171}
+#operationsPage .ops-pc-program .ops-badge{justify-self:start}
+#operationsPage .ops-pc-note{margin:0;padding:10px 24px;font-size:13px;color:#796b4b;background:#fcf7eb}
+#operationsPage .ops-pc-card.is-offline .ops-pc-header{background:#f6f5f1}
+#operationsPage .ops-pc-dialog{box-sizing:border-box;width:min(820px,94vw);max-height:90vh;overflow:auto;border:1px solid #d8dcd5;border-radius:18px;padding:28px;color:#29312b;background:#fafbf7}
+#operationsPage .ops-pc-dialog::backdrop{background:#18231d77}
+#operationsPage .ops-pc-dialog header{display:flex;justify-content:space-between;align-items:center;gap:16px}
+#operationsPage .ops-pc-dialog h2{font-size:24px;margin:0 0 20px}
+#operationsPage .ops-pc-dialog p{font-size:14px;line-height:1.7;color:#65705f}
+#operationsPage .ops-pc-setup{padding:18px;background:white;border:1px solid #e1e5da;border-radius:12px;margin:18px 0}
+#operationsPage .ops-pc-setup .ops-button{display:inline-block;margin-left:10px}
+#operationsPage .ops-pc-member{display:flex;gap:18px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #e1e5da;font-size:14px}
+#operationsPage .ops-pc-member button{flex-shrink:0}
+#operationsPage .ops-pc-archive{margin-top:24px;color:#945443}
+#operationsPage .ops-pc-feedback{font-weight:600}
+#operationsPage .ops-health-strip>div{display:flex;gap:10px;align-items:center}
+@media(max-width:1100px){#operationsPage .ops-pc-header{flex-wrap:wrap}#operationsPage .ops-pc-resources{flex-basis:55%}#operationsPage .ops-pc-program{grid-template-columns:minmax(170px,1.5fr) 100px 1fr 1fr}#operationsPage .ops-pc-program>:nth-child(5){grid-column:3}}
+@media(max-width:650px){#operationsPage .ops-pc-header{padding:18px;gap:18px}#operationsPage .ops-pc-resources{flex-basis:100%;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}#operationsPage .ops-pc-meter strong{font-size:12px}#operationsPage .ops-pc-program{padding:16px;grid-template-columns:1fr 100px;gap:12px}#operationsPage .ops-pc-program>:nth-child(5){grid-column:auto}#operationsPage .ops-pc-member{align-items:flex-start}#operationsPage .ops-pc-dialog{padding:18px}}
+
+#operationsPage .ops-pc-actions{display:flex;gap:10px;align-items:center;flex-shrink:0}
+@media(max-width:760px){#operationsPage .ops-page-heading{flex-wrap:wrap}#operationsPage .ops-pc-actions{margin-left:auto}#operationsPage #opsAddPc{font-size:11px;padding:7px 9px}}
