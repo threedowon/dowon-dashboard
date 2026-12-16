@@ -586,3 +586,10 @@ test('one batch recovers fifty connections on one program without touching anoth
  const undone=await (await programPost(f,'incident-resolution-undo',{projectId:'dfesta-japan',undoToken:result.undoToken})).json();assert.equal(undone.updated.length,50);assert.equal((await programDetail(f,d)).incidents.length,51);
  assert.equal(f.db.sql.prepare("SELECT count(*) AS n FROM operation_alerts a JOIN operation_events e ON e.id=a.event_id WHERE e.kind='recovered' AND a.state='pending'").get().n,0);
 });
+
+test('independent Players count separate experiences even with identical session IDs, while retries remain idempotent',async t=>{
+ const f=await fixture(t),a=await f.register(),b=await f.register(),sessionId=crypto.randomUUID();
+ for(const d of [a,b]){const start=f.event(d,{kind:'experience.start',sessionId}),end=f.event(d,{kind:'experience.complete',sessionId});await f.send(d,[start,end]);await f.send(d,[start,end]);}
+ const s=await f.summary();assert.equal(s.counts.started,2);assert.equal(s.counts.completed,2);
+ for(const d of [a,b])assert.equal(s.devices.find(x=>x.id===d.deviceId).counts.started,1);
+});

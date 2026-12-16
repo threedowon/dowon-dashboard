@@ -58,7 +58,7 @@ Signal Tester는 Windows 로그인 자동 실행을 선택적으로 `launches` �
 `experienceEnabled: true`인 연결 설정에서만 전송할 수 있습니다. Signal Tester는 항상 제외됩니다.
 `kind`는 `experience.start`, `experience.complete`, `experience.abandoned`, `experience.interrupted`입니다.
 한 체험의 시작과 종료 이벤트에 동일한 UUID `sessionId`를 붙입니다. 각 이벤트의 `id`는 서로 다릅니다.
-동일 체험은 한 프로그램에서 집계하세요. 서로 다른 프로그램의 세션은 자동 합쳐지지 않습니다.
+각 Player의 체험은 독립 집계합니다. 다른 프로그램에서 동일한 sessionId를 보내도 각각 합산하며, 동일 프로그램의 동일 이벤트 재전송만 중복 제거합니다.
 프로젝트의 통계 표시를 꺼도 수집 권한은 유지되므로 대기 이벤트는 계속 저장·확인됩니다.
 
 ## 저장 확인과 오프라인 재전송

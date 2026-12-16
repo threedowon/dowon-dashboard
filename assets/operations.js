@@ -46,7 +46,7 @@
  function sourceFields(){
   const source=$('opsSource').value,defaults={player:'Player','signal-tester':'Signal Tester',custom:''};
   $('opsProgramName').value=defaults[source];$('opsCountsExperiences').checked=source==='player'&&!!project()?.track_experiences;$('opsCountsExperiences').disabled=source==='signal-tester'||readonly;
-  $('opsProgramHelp').textContent=source==='signal-tester'?'Signal Tester는 체험을 집계하지 않고 상태·오류·복구를 보냅니다.':source==='custom'?'공통 API로 체험 시작·종료를 보내도록 구현한 프로그램만 체험 집계를 켜세요.':'체험 시작·종료는 Player에서 기록합니다. 같은 체험은 담당 Player 한 대에서만 집계하세요.';
+  $('opsProgramHelp').textContent=source==='signal-tester'?'Signal Tester는 체험을 집계하지 않고 상태·오류·복구를 보냅니다.':source==='custom'?'공통 API로 체험 시작·종료를 보내도록 구현한 프로그램만 체험 집계를 켜세요.':'Editor의 전환 성공 시 → 체험 기록을 설정하세요. 각 Player의 체험을 따로 기록하고 프로젝트에서 합산합니다.';
  }
  function resetRegistration(clear=true){if(clear)registrationResults.delete(route.project);connection=null;$('opsRegister').reset();selectOptions('opsDeviceContent',contents(),route.content,'프로젝트에 바로 연결');sourceFields();$('opsRegisterStatus').textContent='';$('opsConnectionStatus').textContent='아직 수신 확인을 하지 않았습니다.';$('opsConnectionBadge').textContent='첫 신호 대기 중';$('opsConnectionBadge').className='ops-badge';renderRegistrationPreview();$('opsRegister').closest('.ops-form-layout').hidden=false;$('opsRegistrationResult').hidden=true;}
  function showRegistrationResult(){
