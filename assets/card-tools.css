@@ -1,0 +1,41 @@
+/* The workbook and the web tester are separate documents. */
+@media screen {
+html[data-home-graphic=card][data-card-tool] {
+  --bg:#fafaf5;--surface:#fafaf5;--surface-2:#f1f1eb;--surface-3:#e6e6df;
+  --side:#f6f6ef;--side-2:#ededdf;--line:#c7c7bc;--line-strong:#85867d;
+  background:#dededc;color:#20211e;
+}
+html[data-home-graphic=card][data-card-tool] body {background:#fafaf5;font-family:Arial,"Malgun Gothic",sans-serif}
+html[data-home-graphic=card][data-card-tool] :is(.retro-taskbar,.retro-start-menu) {display:none}
+html[data-home-graphic=card][data-card-tool] .workspace-taskbar-host {padding-bottom:0;--workspace-bottom:0px;--retro-bar-height:0px}
+html[data-home-graphic=card][data-card-standalone] body {
+  margin:16px 56px 16px 16px;border:1px solid #77786e;border-radius:10px 2px 2px 10px;
+}
+html[data-home-graphic=card][data-card-standalone] body.workbench {height:auto;bottom:0}
+html[data-home-graphic=card][data-card-tool] .card-page-tabs {position:fixed;left:auto;right:16px;top:16px}
+html[data-home-graphic=card][data-card-tool=signaltester] {
+  & .brand {font-size:15px}
+  & .workbench-nav [aria-selected=true] {background:#fff17a;color:#171813}
+}
+html[data-home-graphic=card][data-card-tool=hardware] {
+  & :is(.purchase-standalone>h1,.purchase-titlebar,.heading h1,.app>header .eyebrow) {display:none}
+  & :is(.app,.purchase-standalone,.purchasing,.purchase-integrated,.workbook,.project-picker,.purchase-content,.summary,.tools,.purchase-nav,.purchase-filters) {
+    background:#fafaf5;color:#20211e;border-color:#b3b3a8;box-shadow:none;
+  }
+  & :is(button,select,input:not([type=checkbox]),textarea) {font-family:inherit;border:1px solid #aaa99f;border-radius:4px;box-shadow:none}
+  & button {background:#f4f4ed;color:#20211e}
+  & :is(.primary,.active,button[aria-pressed=true]) {background:#fff17a;color:#20211e}
+  & .purchase-standalone {padding:12px}
+  & .purchase-page-intro {margin-top:0;font:14px/1.5 Arial,"Malgun Gothic",sans-serif}
+  & .purchasing :is(h2,h3,p,b,strong,button,th,td,span,label) {font-family:Arial,"Malgun Gothic",sans-serif}
+  & .purchase-integrated :is(.project-picker,.purchase-content,.purchase-support-window,.purchase-overview,.project-picker-footer,.purchase-nav button,.project-picker h2) {
+    border:1px solid #b3b3a8;background:#f1f1ea;color:#242520;box-shadow:none
+  }
+  & .purchase-integrated :is(.project-picker,.purchase-content) {background:#fafaf5}
+  & .purchase-nav :is(.selected,[aria-selected=true],[aria-pressed=true]) {background:#fff17a}
+}
+@media(max-width:700px) {
+  html[data-home-graphic=card][data-card-standalone] body {margin:52px 6px 6px}
+  html[data-home-graphic=card][data-card-tool] .card-page-tabs {left:8px;right:auto;top:0}
+}
+}

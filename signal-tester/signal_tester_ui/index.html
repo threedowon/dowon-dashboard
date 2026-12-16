@@ -8,6 +8,18 @@
   <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="workbench.css"><script src="io.js" defer></script><script src="keyboard.js" defer></script><script src="sensors.js" defer></script><script src="fields.js" defer></script><script src="app.js" defer></script><script src="desktop.js" defer></script><script src="updates.js" defer></script><script src="code-guide.js" defer></script><script src="debug-open.js" defer></script><script src="workbench.js" defer></script><script src="osc-routing.js" defer></script>
 <script src="https://dashboard.3dowon.com/assets/workspace-taskbar.js?v=20261127-cabinet-v2" data-page="signaltester" defer></script>
 <script src="operations.js" defer></script>
+<script>
+  // The local EXE serves only its bundled workbench files. The hosted UI shares the dashboard theme.
+  if (location.pathname.includes('/signal-tester/signal_tester_ui/')) {
+    for (const file of ['card-pages.css','card-tools.css']) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet'; link.href = '../../assets/' + file; document.head.append(link);
+    }
+    const theme = document.createElement('script');
+    theme.async = false; theme.src = '../../assets/home-graphic.js?v=3';
+    theme.dataset.tool = 'signaltester'; document.head.append(theme);
+  }
+</script>
 </head>
 <body class="workbench"><header class="workbench-header">    <a class="brand" href="/" aria-label="Signal Tester home"><span class="brand-mark" data-icon="send"></span><span>SIGNAL TESTER<small>SENSOR WORKBENCH</small></span></a><span id="localStatus" class="local-status">LOCAL · CONNECTING</span><button id="openSettings" class="button">⚙ 설정</button></header><nav class="tabs workbench-nav" role="tablist" aria-label="Workspace">
 <button id="tabSensors" role="tab" aria-selected="true" aria-controls="paneSensors" data-tab="sensors">모니터 <span id="sensorCount" class="count">0</span><span id="sensorTabLive" class="live-pill" hidden>LIVE</span></button>

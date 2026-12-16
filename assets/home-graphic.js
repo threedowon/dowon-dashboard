@@ -1,6 +1,11 @@
 (() => {
   const key = 'workspace.homeGraphic';
   const root = document.documentElement;
+  const tool = document.currentScript.dataset.tool;
+  if (tool) {
+    root.dataset.cardTool = tool;
+    if (window.top === window.self) root.dataset.cardStandalone = '';
+  }
   // Both presentations use the same destinations and the same live desktop controls.
   function populateDesktop() {
     const catalog = document.getElementById('pixelCatalog');
@@ -77,15 +82,45 @@
   let saved;
   try { saved = localStorage.getItem(key); } catch {}
   apply(saved);
-  document.addEventListener('DOMContentLoaded', () => {
+  function addFileTabs(section, title, href) {
+    const tabs = document.createElement('nav');
+    tabs.className = 'card-page-tabs';
+    tabs.setAttribute('aria-label', '파일 탐색');
+    const home = document.createElement('a');
+    home.href = href;
+    home.textContent = 'Home';
+    if (section.dataset.screen === 'memo') home.className = 'memo-home';
+    const current = document.createElement('span');
+    current.setAttribute('aria-current','page');
+    current.textContent = title;
+    tabs.append(home, current);
+    section.append(tabs);
+  }
+
+  function initialize() {
+    if (tool) {
+      if (window.top === window.self) {
+        const hardware = tool === 'hardware';
+        addFileTabs(document.body, hardware ? 'Hardware Sheet' : 'Signal Tester', hardware ? '../#home' : '../../#home');
+      }
+      return;
+    }
     populateDesktop();
     apply(root.dataset.homeGraphic);
+    // Reuse the index labels for the file tabs, including the tester's separate window.
+    for (const file of document.querySelectorAll('.index-stack a.index-row')) {
+      const screen = file.hash.slice(1) || 'signaltester';
+      const section = document.getElementById(screen + 'Page');
+      if (section) addFileTabs(section, file.querySelector('.index-tab > span').textContent, '#home');
+    }
     document.querySelector('.home-graphic-picker').addEventListener('change', event => {
       const value = event.target.value;
       apply(value);
       try { localStorage.setItem(key, value); } catch {}
     });
-  });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize);
+  else initialize();
   window.addEventListener('storage', event => {
     if (event.key === key || event.key === null) apply(event.newValue);
   });
