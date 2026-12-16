@@ -194,7 +194,11 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  sql.prepare('INSERT INTO operation_live_steps VALUES(?,?,?,?,?,?,?,?,?)').run('dfesta-japan','SKZ',player.deviceId,crypto.randomUUID(),liveTrace,'video.playing',new Date().toISOString(),'scene-a','재생 시작');
  await wait("document.querySelector('#opsLiveRows details[open] summary').textContent.includes('재생 확인')");
  assert.equal(await run("document.documentElement.scrollWidth<=window.innerWidth"),true,'mobile live log must fit');
- await click('#opsLiveFilters [data-type=light]');await wait("!document.querySelector('#opsLiveRows details')");
+ for(const phase of ['send','receive','executed']){
+  await click('#opsLiveFilters [data-type='+phase+']');
+  assert.match(await run("document.querySelector('#opsLiveRows details[open] summary').textContent"),/재생 확인/);
+ }
+ await click('#opsLiveFilters [data-type=exception]');await wait("!document.querySelector('#opsLiveRows details')");
  await click('#opsPageNav [data-ops-page=programs]');await page('programs');
  await shot('-mobile');assert.equal(await run("document.documentElement.scrollWidth<=window.innerWidth"),true,'mobile overview must not overflow');
  await click('#opsPageNav [data-ops-page=logs]');await page('logs');assert.equal(await run("document.documentElement.scrollWidth<=window.innerWidth"),true,'mobile logs must not overflow');

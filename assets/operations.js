@@ -388,6 +388,12 @@
  }
  const stepNames={'osc.sent':'OSC 전송','osc.failed':'OSC 전송 실패','video.request':'전송 시도','video.ack':'수신기 응답','video.unconfirmed':'응답 미확인','video.blocked':'전송 생략','video.received':'Player 수신','video.result':'신호 처리','video.playing':'영상 재생 확인','video.failed':'영상 재생 실패','light.command':'조명 출력 명령','light.failed':'조명 출력 실패'};
  let liveScope='',livePending='',liveSteps=[],liveFilter='',liveRevision=0;
+ const liveStageFilters={
+  send:new Set(['video.request','osc.sent','light.command']),
+  receive:new Set(['video.received','video.ack','video.result']),
+  executed:new Set(['video.playing']),
+  exception:new Set(['video.failed','light.failed','osc.failed','video.blocked','video.unconfirmed'])
+ };
  const liveKey=()=>JSON.stringify([route.project,route.content]);
  function paintLive(){
   const host=$('opsLiveRows'),groups=new Map();
@@ -398,7 +404,7 @@
   const keep=new Set();
   for(const [id,steps] of groups){
    const type=steps[0].stage.split('.')[0],light=type==='light',osc=type==='osc';
-   if(liveFilter&&liveFilter!==type)continue;
+   if(liveFilter&&!steps.some(step=>liveStageFilters[liveFilter].has(step.stage)))continue;
    const has=stage=>steps.some(s=>s.stage===stage),first=steps.find(s=>s.stage==='video.request'||s.stage==='video.received')||steps[0];
    const status=osc?(has('osc.failed')?'전송 실패':'UDP 전송'):light?(has('light.failed')?'출력 실패':'출력 명령 전송'):has('video.failed')?'재생 실패':has('video.playing')?'재생 확인':has('video.blocked')?'전송 생략':has('video.received')||has('video.ack')?'수신 확인 · 재생 미확인':'수신 미확인';
    let card=document.getElementById('trace-'+id);
@@ -411,13 +417,13 @@
     const [summary,list,note]=card.children;
     summary.replaceChildren(node('small',clock(first.at)+' · '+(osc?'OSC':light?'조명':'영상')),node('strong',first.target||first.label),node('span',status));
     list.replaceChildren(...steps.map(s=>{const item=node('li');item.append(node('small',clock(s.at)+' · '+s.label),node('strong',stepNames[s.stage]),node('span',s.message));return item;}));
-    note.textContent=osc?'OSC 전송에는 수신 확인 응답이 없습니다. Player에서 수신한 신호는 영상 로그에 따로 표시됩니다.':light?'등기구의 실제 점등·소등 상태는 미확인입니다.':status.includes('미확인')?'Player 재생 확인 기록을 기다리고 있습니다.':'';
+    note.textContent=osc?'OSC 전송에는 수신 확인 응답이 없습니다. Player가 수신한 신호는 수신 필터에서도 확인할 수 있습니다.':light?'등기구의 실제 점등·소등 상태는 미확인입니다.':status.includes('미확인')?'Player 재생 확인 기록을 기다리고 있습니다.':'';
     note.hidden=!note.textContent;card.dataset.signature=signature;
    }
    const index=keep.size-1;if(host.children[index]!==card)host.insertBefore(card,host.children[index]||null);
   }
   for(const row of Array.from(host.children))if(!keep.has(row))row.remove();
-  if(!keep.size)host.append(node('p','이 범위에 수신된 로그가 없습니다.','ops-panel-message'));
+  if(!keep.size)host.append(node('p','조건에 맞는 로그가 없습니다.','ops-panel-message'));
  }
  async function readLive(){
   if(!active()||route.page!=='live'||readonly)return;
