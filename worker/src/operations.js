@@ -1,7 +1,7 @@
 import {reviewsAdmin} from './operation-reviews.js';
 import {resolveIncident} from './operation-resolution.js';
 import {connectionSnapshot,withConnection} from './operation-connection.js';
-import {incidentNotice,noticeHeader} from './operation-notice.js';
+import {incidentNotice,noticeHeader,sendIncidentExample} from './operation-notice.js';
 import {eventEpisode} from './operation-episode.js';
 import {projectAdmin} from './operation-projects.js';
 import {programFields,currentIncidentsSQL,describeProgram,programAdmin} from './operation-programs.js';
@@ -133,9 +133,19 @@ export async function operationsAdmin(req,env,headers={}){
    return response({ok:true},200,headers);
   }
   if(route==='/test-alert'&&req.method==='POST'){
+   const input=await body(req,2048);let scope;
+   if(input.mode==='incident-pair'){
+    if(!identifier(input.projectId))fail('프로젝트를 선택하세요.');
+    const project=await db.prepare('SELECT name FROM operation_projects WHERE id=?').bind(input.projectId).first();if(!project)fail('프로젝트를 찾을 수 없습니다.');
+    if(input.contentId!==undefined&&input.contentId!==null&&!identifier(input.contentId))fail('콘텐츠를 확인하세요.');
+    const content=input.contentId?await db.prepare('SELECT name FROM operation_contents WHERE project_id=? AND id=?').bind(input.projectId,input.contentId).first():null;
+    if(input.contentId&&!content)fail('콘텐츠를 찾을 수 없습니다.');
+    scope={projectId:input.projectId,projectName:project.name,contentName:content?.name};
+   }else if(input.mode!==undefined)fail('지원하지 않는 테스트 알림입니다.');
    const now=Date.now();
    const lease=await db.prepare(`INSERT INTO operation_alert_gates(id,last_sent,lease_until) VALUES('test',?,?) ON CONFLICT(id) DO UPDATE SET last_sent=excluded.last_sent,lease_until=excluded.lease_until WHERE operation_alert_gates.last_sent<? RETURNING id`).bind(now,now+60000,now-60000).first();
    if(!lease)return response({error:'테스트 알림은 1분 뒤 다시 보낼 수 있습니다.'},429,headers);
+   if(scope)return response(await sendIncidentExample(env,sendTelegram,scope,now),200,headers);
    await sendTelegram(env,{format:'HTML',text:noticeHeader('🔔','알림 연결 테스트','프로젝트 현황',null,Date.now())+'\n\n등록한 프로그램의 운영 알림을 이 채팅으로 받습니다.\n🚨 오류 · ✅ 자동 복구 · 🛠️ 수동 복구'});
    return response({ok:true},200,headers);
   }

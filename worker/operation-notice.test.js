@@ -1,6 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {incidentNotice,kstTime,durationText,detailText,packNotice,unpackNotice} from './src/operation-notice.js';
+import {incidentNotice,kstTime,durationText,detailText,packNotice,unpackNotice,sendIncidentExample} from './src/operation-notice.js';
+
+test('example pair uses the first sent message as the recovery reply and marks both as simulated',async()=>{
+ const calls=[],send=async(...args)=>{calls.push(args);return calls.length===1?123:124;};
+ const result=await sendIncidentExample({},send,{projectId:'dfesta-japan',projectName:'Dfesta-Japan',contentName:'SKZ'},Date.parse('2026-12-16T08:32:50.000Z'));
+ assert.equal(result.sent,2);assert.equal(result.replyLinked,true);assert.equal(calls[1][4],123);assert.equal(calls[1][3],true);
+ for(const [,message] of calls){assert.equal(message.format,'HTML');assert.match(message.text,/실제 장애가 아닙니다/);assert.match(message.text,/ · 예시<\/b>/);}
+ assert.match(calls[1][1].text,/장애 시간: <b>2분 14초<\/b>/);
+});
+
+test('example pair reports partial delivery without resending the first message',async()=>{
+ let count=0;const result=await sendIncidentExample({},async()=>{if(++count===1)return 321;throw Error('temporary failure');},{projectId:'p',projectName:'P'});
+ assert.equal(count,2);assert.equal(result.sent,1);assert.equal(result.replyLinked,false);assert.equal(result.errorMessageId,321);
+});
 
 test('Telegram HTML uses KST, escapes values, omits identifiers and splits original error sentences',()=>{
  const row={kind:'error',code:'connection',project_id:'dfesta-japan',project_name:'Dfesta-Japan',content_name:'SKZ',at:'2026-12-16T08:30:36.000Z',label:'PC <01> & "A"',program_name:'Signal Tester',target:'private-target',connection:{id:'internal-secret',name:'FSR',port:'COM6'},message:'Device not found · The selected port is no longer available. Check the USB cable and refresh the COM port list.'};

@@ -57,3 +57,18 @@ export function incidentNotice(row,episode,env,now){
 // remain deliverable, without interpreting their content as HTML.
 export const packNotice=(text,startedAt=null)=>JSON.stringify({version:'operation-notice-1',format:'HTML',text,startedAt});
 export function unpackNotice(value){try{const n=JSON.parse(value);if(n.version==='operation-notice-1'&&n.format==='HTML'&&typeof n.text==='string')return n;}catch{}return {text:value};}
+
+// Examples use the real formatter and transport, without writing incident data.
+export async function sendIncidentExample(env,send,scope,now=Date.now()){
+ const firstAt=new Date(now-134000).toISOString(),recoveredAt=new Date(now).toISOString();
+ const row={project_id:scope.projectId,project_name:scope.projectName,content_name:scope.contentName,label:'signal tester (예시)',program_name:'Signal Tester',code:'connection',connection:{name:'FSR',port:'COM6'}};
+ const example=message=>({...message,text:message.text.replace('</b>',' · 예시</b>')+'\n\n'+bold('발송 테스트용 예시입니다. 실제 장애가 아닙니다.')+'\n시각과 장애 시간은 2분 14초 상황을 가정한 예시입니다.'});
+ const error=example(incidentNotice({...row,kind:'error',at:firstAt,message:'Device not found · The selected port is no longer available. Check the USB cable and refresh the COM port list.'},null,env,Date.parse(firstAt)));
+ const errorMessageId=await send(env,error);
+ if(!errorMessageId)return {ok:false,sent:1,replyLinked:false,error:'오류 예시는 전송했지만 메시지 ID를 받지 못해 복구 답장을 보내지 않았습니다.'};
+ const recovery=example(incidentNotice({...row,kind:'recovered',at:recoveredAt,message:'장치가 정상적으로 재연결되었습니다.'},{first_at:firstAt},env,now));
+ try{
+  const recoveryMessageId=await send(env,recovery,undefined,true,errorMessageId);
+  return {ok:true,sent:2,replyLinked:true,errorMessageId,recoveryMessageId};
+ }catch{return {ok:false,sent:1,replyLinked:false,errorMessageId,error:'오류 예시는 전송했지만 복구 답장 전송에 실패했습니다.'};}
+}
