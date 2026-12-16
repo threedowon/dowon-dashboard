@@ -109,7 +109,7 @@
     apply(root.dataset.homeGraphic);
     // Reuse the index labels for the file tabs, including the tester's separate window.
     for (const file of document.querySelectorAll('.index-stack a.index-row')) {
-      const screen = file.hash.slice(1) || 'signaltester';
+      const screen = file.dataset.toolScreen || file.hash.slice(1);
       const section = document.getElementById(screen + 'Page');
       if (section) addFileTabs(section, file.querySelector('.index-tab > span').textContent, '#home');
     }
