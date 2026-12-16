@@ -16,7 +16,7 @@ sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0011_live_logs.sql'),
 const wrap=(q,p=[])=>({bind:(...v)=>wrap(q,v),first:async()=>sql.prepare(q).get(...p)||null,all:async()=>({results:sql.prepare(q).all(...p)}),run:async()=>({meta:sql.prepare(q).run(...p)})});
 const db={prepare:wrap,batch:async statements=>{sql.exec('BEGIN');try{const r=[];for(const s of statements)r.push(await s.all());sql.exec('COMMIT');return r;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
-const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(1);},60000);
+const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(1);},120000);
 (async()=>{
  const {operationsAdmin,operationsNative}=await import('../worker/src/operations.js'),env={OPERATIONS_DB:db,SESSION_KEY:"local-test-undo-signing-key"};
  const register=async source=>(await operationsAdmin(new Request('https://api.3dowon.com/api/operations/devices',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({source,contentId:'SKZ',label:'SKZ-01'})}),env)).json();
@@ -84,6 +84,7 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  await run("document.getElementById('opsLogSearch').value='';document.getElementById('opsLogSearch').dispatchEvent(new Event('input'))");
  const deepLink=await run('location.href');await win.loadURL(deepLink);await page('logs');
  assert.equal(await run("document.querySelectorAll('#opsRecent .ops-log-row').length"),1);assert.equal(await run("document.getElementById('opsContentScope').value"),'SKZ');
+ win.setSize(390,844);await delay(150);
  // A previously acknowledged issue remains unresolved and directly recoverable.
  sql.prepare(`INSERT INTO operation_incident_reviews(device_id,episode_id,acknowledged_at,note,revision) SELECT device_id,episode_id,?,'',1 FROM operation_current_incidents WHERE device_id=?`).run(Date.now(),sensor.deviceId);
  await click('#opsRefresh');await wait("!document.getElementById('opsRefresh').disabled");
@@ -98,7 +99,7 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  await click('#opsUndoReview');await wait("document.querySelectorAll('#opsRecent .ops-log-row').length===1 && !document.querySelector('#opsRecent [data-resolve-action]').disabled");
  const sendExtra=async kind=>operationsNative(new Request('http://127.0.0.1/native/operations/events',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+sensor.token},body:JSON.stringify({events:[{id:crypto.randomUUID(),deviceId:sensor.deviceId,source:'signal-tester',contentId:'SKZ',bootId:crypto.randomUUID(),at:new Date().toISOString(),kind,code:'connection',target:'second-sensor',connection:{id:'second-sensor',name:'FSR 발판',type:'serial',port:'COM6'},message:kind==='error'?'두 번째 연결 오류':'두 번째 연결 복구'}],heartbeat:{bootId:crypto.randomUUID(),mode:'running'}})}),env);
  assert.equal((await sendExtra('error')).status,200);await click('#opsRefresh');await wait("document.querySelectorAll('#opsRecent .ops-log-row').length===2");
- await click('#opsLogSelectAll');assert.equal(await run("document.getElementById('opsSelectedCount').textContent"),'2건 선택됨');assert.equal(await run("getComputedStyle(document.querySelector('.ops-resolve-one')).whiteSpace"),'nowrap');await shot('-log-selection');
+ await click('#opsLogSelectAll');assert.equal(await run("document.getElementById('opsSelectedCount').textContent"),'2건 선택됨');assert.equal(await run("getComputedStyle(document.querySelector('.ops-resolve-one')).whiteSpace"),'nowrap');assert.equal(await run("(()=>{const r=document.getElementById('opsBulkReview').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()"),true,'mobile bulk action stays on screen');await shot('-log-selection');
  fail=true;await click('#opsBulkReview');await wait("document.getElementById('opsReviewStatus').textContent.includes('오프라인') && !document.getElementById('opsBulkReview').disabled");assert.equal(await run("document.getElementById('opsSelectedCount').textContent"),'2건 선택됨');fail=false;
  await click('#opsBulkReview');await wait("document.querySelectorAll('#opsRecent .ops-log-row').length===0 && !document.getElementById('opsUndoReview').disabled");
  assert.match(await run("document.getElementById('opsUndoText').textContent"),/2건을 수동 복구/);
@@ -115,6 +116,7 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  assert.equal((await sendExtra('error')).status,200);await run("document.getElementById('opsLogKind').value='error';document.getElementById('opsLogKind').dispatchEvent(new Event('change'))");await click('#opsReviewFilters [data-review=unresolved]');await click('#opsRefresh');await wait("document.querySelectorAll('#opsRecent .ops-log-row').length===2");
  assert.equal((await sendExtra('recovered')).status,200);await click('#opsRefresh');await wait("document.querySelectorAll('#opsRecent .ops-log-row').length===1");await click('#opsReviewFilters [data-review=all]');
  await click('#opsRecent .ops-log-expand');await shot('-log-inline');
+ win.setSize(1440,1000);await delay(100);
  await click('#opsPageNav [data-ops-page=stats]');await page('stats');await click('#opsPeriodFilters [data-days="7"]');await wait("new URL(location.href).searchParams.get('opsDays')==='7' && !document.getElementById('opsScreens').hidden");assert.match(await run("document.getElementById('opsChartNote').textContent"),/7일/);
  await win.reload();await page('stats');assert.equal(await run("document.querySelector('#opsPeriodFilters [data-days=\"7\"]').getAttribute('aria-pressed')"),'true');
  await click('#opsPeriodFilters [data-days="1"]');await wait("!document.getElementById('opsScreens').hidden");
@@ -220,6 +222,33 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  assert.equal(sql.prepare('SELECT pc_id FROM operation_devices WHERE id=?').get(player.deviceId).pc_id,pc.id);
  await click('#opsDetailBack');await page('programs');
  win.setSize(390,844);await delay(150);assert.equal(await run('document.documentElement.scrollWidth<=window.innerWidth'),true,'PC groups must fit mobile');await shot('-pc-mobile');
+ // Audit every Operations screen with real fixtures at common phone widths.
+ for(const width of [360,390,430]){
+  win.setSize(width,844);await delay(80);
+  const screens=[['projects',''],['programs','dfesta-japan'],['live','dfesta-japan'],['stats','dfesta-japan'],['logs','dfesta-japan'],['settings','dfesta-japan'],['register','dfesta-japan'],['new-project',''],['program','dfesta-japan']];
+  for(const [screen,project] of screens){
+   await win.loadURL(address+'/?opsProject='+project+'&opsPage='+screen+(screen==='program'?'&opsDevice='+player.deviceId:'')+'#operations');await page(screen);
+   assert.equal(await run('document.documentElement.scrollWidth<=window.innerWidth'),true,screen+' fits '+width);
+   if(['programs','stats','logs','program'].includes(screen))assert.equal(await run("Array.from(document.querySelectorAll('[data-ops-screen]:not([hidden]) .ops-scroll')).every(e=>e.scrollWidth<=e.clientWidth+1)"),true,screen+' cards need no horizontal scrolling at '+width);
+   if(screen==='logs')assert.equal(await run("getComputedStyle(document.querySelector('#opsRecent .ops-log-row')).display"),'grid');
+   if(['programs','logs','stats','live'].includes(screen)){
+    assert.equal(await run("document.getElementById('opsMobileFilters').getAttribute('aria-expanded')"),'false');
+    await click('#opsMobileFilters');assert.equal(await run("document.getElementById('opsScopeBar').checkVisibility()"),true);
+    assert.equal(await run('document.documentElement.scrollWidth<=window.innerWidth'),true,'expanded filters fit '+width);
+    await click('#opsMobileFilters');assert.equal(await run("document.getElementById('opsScopeBar').checkVisibility()"),false);
+   }
+   if(width===390)await shot('-phone-'+screen);
+   if(width===390&&['programs','logs','stats','program'].includes(screen)){
+    await run("document.querySelector('[data-ops-screen]:not([hidden])').scrollIntoView({block:'start'});new Promise(r=>requestAnimationFrame(r))");await delay(80);
+    if(process.env.OPERATIONS_SCREENSHOT)fs.writeFileSync(process.env.OPERATIONS_SCREENSHOT.replace('.png','-phone-'+screen+'-content.png'),(await win.webContents.capturePage()).toPNG());
+   }
+   if(screen==='settings')for(const tab of ['contents','alerts','schedule']){await click('[data-setting='+tab+']');assert.equal(await run('document.documentElement.scrollWidth<=window.innerWidth'),true,'settings '+tab+' fits '+width);if(width===390){await shot('-phone-settings-'+tab);if(tab==='schedule'){await run("document.getElementById('opsWeek').scrollIntoView({block:'start'})");await delay(80);if(process.env.OPERATIONS_SCREENSHOT)fs.writeFileSync(process.env.OPERATIONS_SCREENSHOT.replace('.png','-phone-week.png'),(await win.webContents.capturePage()).toPNG());}}}
+   if(screen==='programs'){
+    await click('.ops-pc-header button');assert.equal(await run("document.querySelector('.ops-pc-dialog').scrollWidth<=document.querySelector('.ops-pc-dialog').clientWidth+1"),true,'PC settings fit '+width);if(width===390)await shot('-phone-pc-settings');await click('.ops-pc-dialog header button');
+   }
+  }
+ }
+ await win.loadURL(address+'/?opsProject=dfesta-japan&opsPage=programs#operations');await page('programs');
  sql.prepare('UPDATE operation_pcs SET last_seen=?').run(new Date(Date.now()-100000).toISOString());await click('#opsRefresh');await wait("document.querySelector('.ops-pc-card').textContent.includes('응답 없음')");assert.doesNotMatch(await run("document.querySelector('.ops-pc-resources').textContent"),/24%/);
  await click('#opsPageNav [data-ops-page=logs]');await page('logs');
  fail=true;await click('#opsRefresh');await wait("document.getElementById('opsStatus').textContent.includes('이전 조회 결과')");assert.equal(await run("document.getElementById('opsLogsPage').checkVisibility()"),true);

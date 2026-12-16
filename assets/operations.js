@@ -63,8 +63,12 @@
   selectOptions('opsDevicePc',(data.pcs||[]).filter(p=>!p.revoked),$('opsDevicePc').value,'PC 미지정');
   if(!settingsDirty){const p=project();$('opsDisplayExperiences').checked=!!p?.track_experiences;for(const [id,key] of Object.entries({opsSettingsName:'name',opsSettingsStart:'start_date',opsSettingsEnd:'end_date',opsSettingsZone:'timezone',opsSettingsDescription:'description'}))$(id).value=p?.[key]|| (key==='timezone'?'Asia/Tokyo':'');}renderRegistrationPreview();
  }
+ $('opsMobileFilters').onclick=()=>{const expanded=root.classList.toggle('ops-mobile-filters-open');$('opsMobileFilters').setAttribute('aria-expanded',String(expanded));};
  function chrome(){
   const p=project(),global=!route.project;
+  root.dataset.opsView=route.page;
+  const mobileFilters=$('opsMobileFilters');mobileFilters.hidden=!['logs','stats','live','programs'].includes(route.page);
+  mobileFilters.textContent='필터 · '+(route.content==='__common__'?'공용':contents().find(c=>c.id===route.content)?.name||'전체 콘텐츠')+(route.page==='logs'?' · 최근 '+route.logDays+'일':route.page==='stats'?' · '+route.date:'');
   $('opsSidebar').hidden=global;$('opsShell').classList.toggle('is-global',global);
   $('opsPageTitle').textContent=route.page==='programs'&&p?'PC · 프로그램 현황':names[route.page];
   $('opsBackToList').hidden=global;$('opsProjectSwitch').closest('label').hidden=global;$('opsBreadcrumb').hidden=['programs','projects'].includes(route.page);

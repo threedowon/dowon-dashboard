@@ -1,0 +1,192 @@
+#operationsPage #opsMobileFilters { display:none; }
+/* Mobile layouts share the desktop controls, data and keyboard behavior. */
+@media (max-width: 760px) {
+  #operationsPage #opsMobileFilters { display:flex; width:100%; justify-content:space-between; min-height:44px; margin-bottom:12px; font-size:12px; color:#596653; background:#edeFE7; border-color:#dfe3d7; white-space:normal; text-align:left; }
+  #operationsPage #opsMobileFilters::after { content:'⌄'; font-size:18px; }
+  #operationsPage #opsMobileFilters[aria-expanded=true]::after { content:'⌃'; }
+  #operationsPage:not(.ops-mobile-filters-open):is([data-ops-view=logs],[data-ops-view=stats],[data-ops-view=live],[data-ops-view=programs]) #opsScopeBar,
+  #operationsPage:not(.ops-mobile-filters-open)[data-ops-view=logs] #opsLogToolbar,
+  #operationsPage:not(.ops-mobile-filters-open)[data-ops-view=programs] .ops-list-tools { display:none; }
+  #operationsPage { font-size:14px; line-height:1.6; }
+  #operationsPage .ops-appbar { padding:10px 14px; gap:6px; }
+  #operationsPage .ops-appbar>div:first-child { width:100%; flex-wrap:nowrap; gap:8px; }
+  #operationsPage .ops-home { padding:0; width:40px; min-height:44px; flex-shrink:0; font-size:0; gap:0; }
+  #operationsPage .ops-home span { font-size:20px; }
+  #operationsPage .ops-appbar h1 { font-size:15px; letter-spacing:-.6px; }
+  #operationsPage .ops-project-switch { flex:1; max-width:none; padding:0; margin:0 0 0 auto; border:0; }
+  #operationsPage .ops-project-switch select { font-size:16px; min-height:44px; padding:8px; }
+  #operationsPage .ops-app-actions { width:100%; justify-content:flex-end; gap:8px; }
+  #operationsPage .ops-app-actions button { min-height:40px; padding:8px 10px; }
+  #operationsPage #opsSyncStatus { margin-right:auto; font-size:11px; }
+  #operationsPage .ops-workspace { padding:16px 14px calc(32px + env(safe-area-inset-bottom)); }
+  #operationsPage .ops-back { display:inline-flex; align-items:center; min-height:36px; margin:0 0 8px; }
+  #operationsPage .ops-breadcrumb { display:none; }
+  #operationsPage .ops-page-heading { gap:12px; margin-bottom:16px; }
+  #operationsPage .ops-page-heading>div:first-child { flex:1 1 100%; }
+  #operationsPage .ops-page-heading h2 { font-size:23px; letter-spacing:-.7px; }
+  #operationsPage .ops-page-heading p { font-size:13px; line-height:1.6; margin-top:5px; }
+  #operationsPage .ops-pc-actions:not(:has(>:not([hidden]))) { display:none; }
+  #operationsPage .ops-pc-actions { width:100%; margin:0; gap:8px; }
+  #operationsPage .ops-pc-actions>:not([hidden]) { flex:1; min-height:44px; font-size:13px; }
+  #operationsPage #opsSidebar { position:sticky; top:0; z-index:8; background:#f4f2ed; }
+  #operationsPage [data-ops-screen] { scroll-margin-top:62px; }
+  #operationsPage #opsPageNav { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0; position:static; margin:0 -4px 16px; padding:4px 0 0; background:#f4f2ed; overflow:visible; }
+  #operationsPage #opsPageNav a { min-height:50px; padding:8px 2px; font-size:12px; justify-content:center; gap:3px; flex-wrap:wrap; line-height:1.3; text-align:center; }
+  #operationsPage #opsPageNav a[aria-current=page] { color:#37634c; border-color:#427458; }
+  #operationsPage .ops-count { height:17px; min-width:17px; font-size:10px; padding:0 4px; }
+  #operationsPage :is(button,.ops-button) { min-height:44px; }
+  #operationsPage :is(input:not([type=checkbox]),select,textarea) { min-height:46px; font-size:16px; }
+  #operationsPage input[type=checkbox] { width:22px; height:22px; }
+  #operationsPage :is(.ops-search,.ops-search input) { min-width:0; max-width:none; width:100%; font-size:16px; }
+  #operationsPage :is(.ops-chips,.ops-segments,.ops-tabs) { gap:6px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:thin; padding-bottom:5px; }
+  #operationsPage :is(.ops-chip,.ops-segments button,.ops-tabs button) { flex-shrink:0; min-height:44px; font-size:13px; padding:8px 12px; }
+  #operationsPage .ops-tabs { margin-bottom:12px; }
+  #operationsPage .ops-scope { gap:8px; }
+  #operationsPage .ops-scope>label { flex:1; max-width:none; }
+  #operationsPage #opsProgramsPage .ops-scope { margin-bottom:12px; }
+  #operationsPage .ops-list-tools { gap:10px; }
+  #operationsPage .ops-list-tools>.ops-segments { width:100%; }
+  #operationsPage .ops-filter-select { margin-left:auto; }
+  #operationsPage :is(.ops-health-strip,.ops-metric-strip) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0; padding:0; margin-bottom:16px; overflow:hidden; }
+  #operationsPage :is(.ops-health-strip,.ops-metric-strip)>* { display:flex; align-items:center; justify-content:space-between; gap:8px; border:0; padding:13px 14px; border-bottom:1px solid #e8e7e0; }
+  #operationsPage :is(.ops-health-strip,.ops-metric-strip)>:nth-child(odd) { border-right:1px solid #e8e7e0; }
+  #operationsPage :is(.ops-health-strip,.ops-metric-strip)>:last-child:nth-child(odd) { grid-column:1/-1; border:0; }
+  #operationsPage :is(.ops-health-strip,.ops-metric-strip) strong { font-size:23px; }
+  #operationsPage .ops-metric-strip>* { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 8px; }
+  #operationsPage .ops-metric-strip strong { white-space:nowrap; }
+  #operationsPage .ops-metric-strip small { grid-column:1/-1; line-height:1.5; font-size:11px; }
+  #operationsPage .ops-panel { border-radius:14px; }
+  #operationsPage .ops-panel>header { padding:15px 14px; }
+  #operationsPage .ops-panel h3 { font-size:16px; }
+  #operationsPage .ops-project-grid { gap:12px; }
+  #operationsPage .ops-project-card { min-height:0; padding:18px; gap:14px; }
+  #operationsPage .ops-project-card h3 { font-size:20px; }
+  #operationsPage .ops-card-metrics { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  #operationsPage .ops-card-metrics>strong { grid-column:1/-1; }
+  #operationsPage .ops-attention-row { grid-template-columns:1fr auto; padding:14px; }
+  #operationsPage .ops-attention-row>span { white-space:normal; }
+  #operationsPage .ops-attention-row>:nth-child(3) { grid-column:1/-1; }
+  #operationsPage .ops-pc-header { display:grid; grid-template-columns:minmax(0,1fr) auto; padding:16px; gap:16px 8px; }
+  #operationsPage .ops-pc-identity { min-width:0; gap:7px; }
+  #operationsPage .ops-pc-identity h3 { font-size:18px; gap:8px; overflow-wrap:anywhere; }
+  #operationsPage .ops-pc-header>button { grid-column:2; grid-row:1; align-self:start; padding:8px 10px; }
+  #operationsPage .ops-pc-resources { grid-column:1/-1; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+  #operationsPage .ops-pc-meter { gap:5px; }
+  #operationsPage .ops-pc-meter strong { font-size:12px; overflow-wrap:anywhere; }
+  #operationsPage .ops-pc-program { grid-template-columns:repeat(2,minmax(0,1fr)); padding:14px 16px; gap:12px; font-size:13px; }
+  #operationsPage .ops-pc-program>:first-child { grid-column:1/-1; }
+  #operationsPage .ops-pc-program>:nth-child(5) { grid-column:auto; }
+  #operationsPage .ops-pc-program>a { min-height:44px; display:flex; align-items:center; justify-content:flex-end; }
+  #operationsPage .ops-pc-note { padding:12px 16px; }
+  #operationsPage .ops-pc-dialog { width:calc(100vw - 20px); max-height:calc(100dvh - 28px); padding:18px; border-radius:18px; }
+  #operationsPage .ops-pc-dialog h2 { font-size:18px; line-height:1.4; overflow-wrap:anywhere; margin:0; padding:0; background:transparent; color:inherit; }
+  #operationsPage .ops-pc-dialog header { margin-bottom:16px; }
+  #operationsPage .ops-pc-setup { padding:14px; }
+  #operationsPage .ops-pc-setup :is(button,.ops-button) { width:100%; white-space:normal; margin:8px 0 0; }
+  #operationsPage .ops-pc-member { flex-wrap:wrap; gap:8px; }
+  #operationsPage .ops-pc-member>div { flex:1 1 150px; overflow-wrap:anywhere; }
+
+  /* The same table rows become cards; no duplicate mobile action controls. */
+  #operationsPage :is(.ops-device-table,#opsStatsPage table,#opsProgramPage table) { display:block; min-width:0; }
+  #operationsPage :is(.ops-device-table,#opsStatsPage table,#opsProgramPage table) thead { display:none; }
+  #operationsPage :is(#opsDevices,#opsStatsContents,#opsDetailRecent) { display:block; }
+  #operationsPage :is(#opsDevices,#opsStatsContents,#opsDetailRecent)>tr { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; padding:16px; border-bottom:1px solid #e2e4db; }
+  #operationsPage :is(#opsDevices,#opsStatsContents,#opsDetailRecent)>tr>td { padding:0; border:0; min-width:0; font-size:13px; }
+  #operationsPage :is(#opsDevices,#opsStatsContents)>tr>td:first-child { grid-column:1/-1; max-width:none; }
+  #operationsPage .ops-device-info small { max-width:none; white-space:normal; }
+  #operationsPage #opsDevices td:nth-child(2) { grid-column:1/-1; display:flex; align-items:center; gap:8px; }
+  #operationsPage #opsDevices td:nth-child(3)::before { content:'내부 연결'; }
+  #operationsPage #opsDevices td:nth-child(4)::before { content:'체험 횟수'; }
+  #operationsPage #opsDevices td:nth-child(5)::before { content:'마지막 수신'; }
+  #operationsPage #opsDevices td:nth-child(6) a { display:flex; min-height:44px; justify-content:flex-end; align-items:center; }
+  #operationsPage #opsDevices td:nth-child(6) a::before { content:'상세 보기'; font-size:13px; margin-right:8px; }
+  #operationsPage #opsStatsContents td:first-child { font-weight:700; font-size:15px; }
+  #operationsPage #opsStatsContents td:nth-child(2)::before { content:'체험 시작'; }
+  #operationsPage #opsStatsContents td:nth-child(3)::before { content:'완료'; }
+  #operationsPage #opsStatsContents td:nth-child(4)::before { content:'완료율'; }
+  #operationsPage #opsStatsContents td:nth-child(5)::before { content:'집계 프로그램'; }
+  #operationsPage :is(#opsDevices,#opsStatsContents) td::before { display:block; font-size:11px; color:#777a73; margin-bottom:3px; }
+  #operationsPage #opsDetailRecent td:nth-child(2) { text-align:right; }
+  #operationsPage #opsDetailRecent td:nth-child(n+3) { grid-column:1/-1; }
+  #operationsPage :is(#opsDevices,#opsStatsContents,#opsDetailRecent) .ops-table-empty { grid-column:1/-1; padding:16px; }
+
+  #operationsPage #opsLogsPage .ops-log-toolbar { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  #operationsPage #opsLogsPage .ops-log-toolbar .ops-search { grid-column:1/-1; order:-1; }
+  #operationsPage #opsLogsPage .ops-log-toolbar>label { width:auto; max-width:none; }
+  #operationsPage #opsReviewFilters { flex-wrap:nowrap; gap:6px; width:100%; }
+  #operationsPage #opsReviewFilters button { flex:1; min-height:44px; padding:8px 6px; font-size:12px; }
+  #operationsPage #opsLogsPage .ops-log-table { display:block; table-layout:auto; min-width:0; width:100%; }
+  #operationsPage #opsLogsPage .ops-log-table colgroup { display:none; }
+  #operationsPage #opsLogsPage .ops-log-table thead { display:block; }
+  #operationsPage #opsLogsPage .ops-log-table thead tr { display:flex; }
+  #operationsPage #opsLogsPage .ops-log-table th:not(:first-child) { display:none; }
+  #operationsPage #opsLogsPage .ops-log-table th:first-child { display:flex; width:100%; align-items:center; gap:10px; min-height:50px; padding:10px 16px; text-align:left; }
+  #operationsPage #opsLogsPage .ops-log-table th:first-child::after { content:'미복구 오류 전체 선택'; font-size:12px; }
+  #operationsPage #opsRecent { display:block; }
+  #operationsPage #opsLogsPage .ops-log-row { display:grid; grid-template-columns:28px minmax(0,1fr) auto; gap:8px; margin:10px; padding:14px; border:1px solid #e0e1d8; border-radius:12px; }
+  #operationsPage #opsLogsPage .ops-log-row td { padding:0; height:auto; border:0; min-width:0; white-space:normal; overflow:visible; text-align:left; }
+  #operationsPage #opsLogsPage .ops-log-row td:nth-child(1) { grid-column:1; grid-row:1; align-self:center; }
+  #operationsPage #opsLogsPage .ops-log-row td:nth-child(2) { grid-column:2; grid-row:1; align-self:center; font-size:12px; }
+  #operationsPage #opsLogsPage .ops-log-row td:nth-child(3) { grid-column:1/-1; grid-row:2; font-size:14px; }
+  #operationsPage #opsLogsPage .ops-log-row td:nth-child(4) { grid-column:1/-1; grid-row:3; display:flex; gap:8px; font-size:13px; line-height:1.6; }
+  #operationsPage #opsLogsPage .ops-log-symbol { flex:none; margin:2px 0 0; }
+  #operationsPage #opsLogsPage .ops-log-message>span:last-child { max-width:none; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+  #operationsPage #opsLogsPage .ops-log-row td:nth-child(5) { grid-column:1/3; grid-row:4; align-self:center; color:#63715f; font-size:12px; }
+  #operationsPage #opsLogsPage .ops-log-row td:nth-child(6) { grid-column:3; grid-row:1; justify-self:end; }
+  #operationsPage #opsLogsPage .ops-log-row td:nth-child(7) { grid-column:1/-1; grid-row:5; }
+  #operationsPage #opsLogsPage .ops-log-row td:nth-child(7):not(:has(button)) { display:none; }
+  #operationsPage #opsLogsPage .ops-log-table button.ops-resolve-one { width:100%; min-height:44px; padding:8px 14px; font-size:13px; border-color:#a1ad9d; }
+  #operationsPage #opsLogsPage .ops-log-row td:nth-child(8) { grid-column:3; grid-row:4; justify-self:end; }
+  #operationsPage #opsLogsPage .ops-log-table button.ops-log-expand { width:44px; height:44px; }
+  #operationsPage #opsLogsPage .ops-log-detail-row { display:block; margin:0 10px 12px; }
+  #operationsPage #opsLogsPage .ops-log-detail-row>td { display:block; padding:0; border:0; }
+  #operationsPage #opsLogsPage .ops-log-expanded { width:auto; padding:14px; border-radius:12px; border:1px solid #dce1d5; }
+  #operationsPage .ops-log-expanded .ops-metadata { display:grid; grid-template-columns:75px minmax(0,1fr); gap:6px 10px; }
+  #operationsPage .ops-log-expanded .ops-metadata dd { border:0; padding:0; }
+  #operationsPage .ops-log-note { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  #operationsPage .ops-log-note>label { grid-column:1/-1; }
+  #operationsPage .ops-log-note button { min-height:44px; white-space:normal; }
+  #operationsPage .ops-bulk-bar { position:fixed; left:12px; right:12px; bottom:0; z-index:20; border:1px solid #d8dfd0; border-radius:14px 14px 0 0; display:grid; grid-template-columns:1fr auto; padding:12px; padding-bottom:calc(12px + env(safe-area-inset-bottom)); background:#fffefb; box-shadow:0 -4px 18px #2427220a; }
+  #operationsPage:has(#opsBulkReviewBar:not([hidden])) .ops-workspace { padding-bottom:180px; }
+  #operationsPage:has(#opsBulkReviewBar:not([hidden])) .ops-undo-toast { bottom:calc(145px + env(safe-area-inset-bottom)); }
+  #operationsPage #opsBulkReview { grid-column:1/-1; width:100%; min-height:46px; font-size:14px; }
+  #operationsPage .ops-undo-toast { left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); max-width:none; display:grid; grid-template-columns:1fr auto auto; padding:12px; }
+  #operationsPage .ops-undo-toast button { min-height:44px; min-width:36px; }
+  #operationsPage #opsLogsPage .ops-log-note button { min-height:44px; white-space:normal; }
+  #operationsPage .ops-undo-toast>span { min-width:0; white-space:normal; }
+  #operationsPage .ops-log-footer { flex-wrap:wrap; gap:8px; }
+  #operationsPage .ops-footnote { padding:12px 4px; overflow-wrap:anywhere; }
+  #operationsPage .ops-live-toolbar { gap:8px; font-size:12px; }
+  #operationsPage .ops-live-row summary { grid-template-columns:1fr; padding:14px; gap:6px; }
+  #operationsPage .ops-live-row summary>span { justify-self:start; background:#eef2e9; border-radius:6px; padding:3px 8px; font-size:12px; }
+  #operationsPage .ops-live-row summary small { font-size:11px; }
+  #operationsPage .ops-hours { height:230px; padding:16px 12px; gap:3px; }
+  #operationsPage .ops-hour { min-width:9px; font-size:9px; }
+  #operationsPage .ops-hour small { font-size:8px; }
+  #operationsPage .ops-mini-chart { height:128px; }
+  #operationsPage .ops-detail-top { gap:10px; }
+  #operationsPage .ops-detail-top .ops-button { align-self:stretch; }
+  #operationsPage .ops-metadata { padding:0 14px 16px; grid-template-columns:80px minmax(0,1fr); gap:10px; }
+  #operationsPage :is(.ops-form,.ops-form-guide,.ops-incident,.ops-retire) { padding:16px; gap:16px; }
+  #operationsPage .ops-form-pair { grid-template-columns:1fr; gap:16px; }
+  #operationsPage .ops-form-actions { gap:10px; margin-top:0; padding-top:16px; }
+  #operationsPage .ops-form-actions .ops-primary { flex:1; white-space:normal; }
+  #operationsPage .ops-form>button { justify-self:stretch; }
+  #operationsPage .ops-action-row>* { flex:1; white-space:normal; }
+  #operationsPage .ops-steps { gap:10px; font-size:11px; margin:0 0 16px; }
+  #operationsPage .ops-connect-step { grid-template-columns:24px minmax(0,1fr); gap:10px; }
+  #operationsPage .ops-connect-step button { max-width:100%; white-space:normal; }
+  #operationsPage :is(.ops-form,.ops-form-guide) :is(code,pre) { max-width:100%; white-space:pre-wrap; overflow-wrap:anywhere; }
+  #operationsPage .ops-hours-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:12px 0; border-bottom:1px solid #e3e5dc; margin:0; }
+  #operationsPage .ops-hours-row :is(input[type=time],input[type=date]) { width:100%; min-height:44px; font-size:16px; }
+  #operationsPage .ops-hours-row>strong { align-self:center; }
+  #operationsPage .ops-hours-row>label { min-height:44px; justify-content:flex-end; }
+  #operationsPage .ops-hours-row>span { display:none; }
+  #operationsPage .ops-schedule-lead { grid-template-columns:1fr; }
+  #operationsPage .ops-settings-contents>div { padding:14px; gap:10px; }
+  #operationsPage .ops-inline-form { gap:12px; }
+  #operationsPage .ops-inline-form label { min-width:0; flex-basis:100%; }
+  #operationsPage .ops-inline-form input { width:100%; }
+  #operationsPage .ops-inline-form>button { width:100%; }
+  #operationsPage .ops-telegram-preview { margin:0 14px 14px; padding:14px; overflow-wrap:anywhere; }
+}
