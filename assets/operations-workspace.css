@@ -21,7 +21,7 @@
 #operationsPage #opsLogsPage .ops-log-table input[type=checkbox]{margin:0;vertical-align:middle}
 #operationsPage #opsLogsPage .ops-log-row td:nth-child(3) a{font-weight:550}
 #operationsPage #opsLogsPage .ops-log-row{cursor:pointer}
-#operationsPage #opsLogsPage .ops-log-row.is-unreviewed{background:#fcf6e9}
+#operationsPage #opsLogsPage .ops-log-row.is-unresolved{background:#fcf6e9}
 #operationsPage #opsLogsPage .ops-log-row:hover{background:#f0f1e8}
 #operationsPage #opsLogsPage .ops-log-row.is-expanded{background:#edf0e6}
 #operationsPage #opsLogsPage .ops-log-row .ops-log-when{font-size:12px;font-variant-numeric:tabular-nums;color:#6c7365}
@@ -29,7 +29,7 @@
 #operationsPage .ops-log-symbol.is-warning{background:#ba861e;color:white}
 #operationsPage .ops-log-symbol.is-live{background:#54836a;color:white}
 #operationsPage .ops-log-message>span:last-child{display:inline-block;vertical-align:middle;max-width:calc(100% - 28px);overflow:hidden;text-overflow:ellipsis}
-#operationsPage #opsLogsPage .ops-log-table button.ops-review-one{border:1px solid #8e9486;border-radius:6px;padding:4px 13px;min-height:28px;background:#fffefb;display:inline-flex;font-size:12px;font-weight:550}
+#operationsPage #opsLogsPage .ops-log-table button.ops-resolve-one{border:1px solid #8e9486;border-radius:6px;padding:4px 13px;min-height:28px;background:#fffefb;display:inline-flex;font-size:12px;font-weight:550}
 #operationsPage #opsLogsPage .ops-log-table button.ops-review-cancel{font-size:12px;text-decoration:underline;color:#72796b;white-space:nowrap}
 #operationsPage #opsLogsPage .ops-log-table button.ops-log-expand{width:28px;height:28px;justify-content:center;display:inline-flex;font-size:20px;line-height:1}
 #operationsPage #opsLogsPage .ops-log-detail-row>td{padding:0;background:#f8f9f3;white-space:normal}

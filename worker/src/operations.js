@@ -1,6 +1,6 @@
 import {runPcWatch} from './operation-pc-watch.js';
 import {pcAdmin,pcHeartbeat,pcSummary,validatePcAssignment} from './operation-pcs.js';
-import {reviewsAdmin} from './operation-reviews.js';
+import {bulkResolution} from './operation-bulk-resolution.js';
 import {resolveIncident} from './operation-resolution.js';
 import {connectionSnapshot,withConnection} from './operation-connection.js';
 import {incidentNotice,noticeHeader,sendIncidentExample} from './operation-notice.js';
@@ -68,7 +68,7 @@ export async function operationsNative(req,env,ctx){
      ON CONFLICT(device_id,id) DO UPDATE SET started_at=coalesce(operation_sessions.started_at,excluded.started_at),ended_at=coalesce(operation_sessions.ended_at,excluded.ended_at),outcome=coalesce(operation_sessions.outcome,excluded.outcome)`)
      .bind(device.id,event.id));
    else statements.push(db.prepare(`INSERT INTO operation_alerts(device_id,event_id,gate,state)
-     SELECT device_id,id,device_id||':'||kind||':'||code||':'||target,CASE WHEN EXISTS(SELECT 1 FROM operation_devices d WHERE d.id=device_id AND d.maintenance_until>${now}) OR (kind='error' AND EXISTS(SELECT 1 FROM operation_current_incidents i JOIN operation_incident_reviews r ON r.device_id=i.device_id AND r.episode_id=i.episode_id WHERE i.device_id=operation_events.device_id AND i.code=operation_events.code AND i.target=operation_events.target AND operation_events.at>=i.first_at AND r.acknowledged_at IS NOT NULL)) THEN 'suppressed' ELSE 'pending' END FROM operation_events WHERE device_id=? AND id=? AND kind IN ('error','recovered','program.autostart') ON CONFLICT DO NOTHING`).bind(device.id,event.id));
+     SELECT device_id,id,device_id||':'||kind||':'||code||':'||target,CASE WHEN EXISTS(SELECT 1 FROM operation_devices d WHERE d.id=device_id AND d.maintenance_until>${now}) THEN 'suppressed' ELSE 'pending' END FROM operation_events WHERE device_id=? AND id=? AND kind IN ('error','recovered','program.autostart') ON CONFLICT DO NOTHING`).bind(device.id,event.id));
   }
   statements.push(...heartbeatStatements(db,device,input.heartbeat,monitor,now));
   await db.batch(statements);
@@ -89,7 +89,8 @@ export async function operationsAdmin(req,env,headers={}){
   const db=requireDB(env),url=new URL(req.url),route=url.pathname.replace('/api/operations','');
   const pc=await pcAdmin(route,req,db,body);if(pc)return response(pc,route==='/pcs'?201:200,headers);
   const program=await programAdmin(route,req,db,body);if(program)return response(program,200,headers);
-  const reviewResult=await reviewsAdmin(route,req,env,body);if(reviewResult)return response(reviewResult,200,headers);
+  if(['/incident-review','/incident-reviews','/incident-review-undo'].includes(route))return response({error:'확인 기능은 종료됐습니다. 페이지를 새로고침하고 수동 복구를 사용하세요.'},410,headers);
+  const bulk=await bulkResolution(route,req,env,body);if(bulk)return response(bulk,200,headers);
   const resolution=await resolveIncident(route,req,db,body);if(resolution)return response(resolution,200,headers);
   const projectResult=await projectAdmin(route,req,db,body);if(projectResult)return response(projectResult,route==='/projects'?201:200,headers);
   if(route==='/schedule' && req.method==='POST'){
@@ -174,7 +175,7 @@ export async function operationSummary(db,url){
  if(contentId&&(!projectId||!contents.some(c=>c.project_id===projectId&&c.id===contentId)))fail('선택한 프로젝트의 콘텐츠를 찾을 수 없습니다.');
  const allDevices=(await db.prepare(`SELECT ${programFields},p.name AS project_name,c.name AS content_name FROM operation_devices d JOIN operation_projects p ON p.id=d.project_id LEFT JOIN operation_contents c ON c.project_id=d.project_id AND c.id=d.content_id ORDER BY d.created_at`).all()).results;
  const incidentsOpen=(await db.prepare(currentIncidentsSQL).all()).results;
- for(const device of allDevices){describeProgram(device,incidentsOpen);device.current_issues=incidentsOpen.filter(i=>i.device_id===device.id).sort((a,b)=>b.at.localeCompare(a.at)).map(i=>({id:i.id,episode_id:i.episode_id,message:i.message,code:i.code,target:i.target,connection:withConnection(i).connection,at:i.at,first_at:i.first_at,acknowledged_at:i.acknowledged_at,note:i.note,revision:i.revision}));}
+ for(const device of allDevices){describeProgram(device,incidentsOpen);device.current_issues=incidentsOpen.filter(i=>i.device_id===device.id).sort((a,b)=>b.at.localeCompare(a.at)).map(i=>({id:i.id,episode_id:i.episode_id,message:i.message,code:i.code,target:i.target,connection:withConnection(i).connection,at:i.at,first_at:i.first_at,note:i.note,revision:i.revision}));}
  const sessions=(await db.prepare(`SELECT d.id AS device_id,d.project_id,d.content_id,count(*) AS started,sum(outcome='complete') AS completed,sum(outcome='abandoned') AS abandoned,sum(outcome='interrupted') AS interrupted,sum(outcome IS NULL) AS unfinished
   FROM operation_sessions s JOIN operation_devices d ON s.device_id=d.id JOIN operation_projects p ON p.id=d.project_id WHERE d.counts_experiences=1 AND p.track_experiences=1 AND started_at>=? AND started_at<? GROUP BY d.id,d.project_id,d.content_id`).bind(start,end).all()).results;
  const incidents=(await db.prepare(`SELECT d.project_id,d.content_id,sum(kind='error') AS errors,sum(kind='recovered') AS recovered FROM operation_events e JOIN operation_devices d ON e.device_id=d.id WHERE at>=? AND at<? GROUP BY d.project_id,d.content_id`).bind(start,end).all()).results;
@@ -215,8 +216,7 @@ export async function deliverOperationAlerts(env,{clock=()=>Date.now(),transport
   JOIN operation_events e ON e.device_id=a.device_id AND e.id=a.event_id JOIN operation_devices d ON d.id=a.device_id JOIN operation_projects p ON p.id=d.project_id LEFT JOIN operation_contents c ON c.project_id=d.project_id AND c.id=d.content_id
   WHERE a.state='pending' AND a.retry_at<=? AND a.lease_until<? AND d.revoked=0 AND d.maintenance_until<=? ORDER BY e.received_at LIMIT 3`).bind(now,now,now).all()).results;
  for(const row of rows){
-  const incident=row.kind==='error'?await db.prepare(`SELECT i.episode_id,i.first_at,r.acknowledged_at FROM operation_current_incidents i LEFT JOIN operation_incident_reviews r ON r.device_id=i.device_id AND r.episode_id=i.episode_id WHERE i.device_id=? AND i.code=? AND i.target=? AND i.first_at<=?`).bind(row.device_id,row.code,row.target,row.at).first():null;
-  if(incident?.acknowledged_at){await db.prepare("UPDATE operation_alerts SET state='suppressed' WHERE device_id=? AND event_id=? AND state='pending'").bind(row.device_id,row.event_id).run();continue;}
+  const incident=row.kind==='error'?await db.prepare(`SELECT i.episode_id,i.first_at FROM operation_current_incidents i WHERE i.device_id=? AND i.code=? AND i.target=? AND i.first_at<=?`).bind(row.device_id,row.code,row.target,row.at).first():null;
   if(row.kind==='error'&&!incident&&await db.prepare(`SELECT 1 FROM operation_events recovered JOIN operation_events original ON original.device_id=recovered.device_id
    WHERE original.device_id=? AND original.id=? AND recovered.kind='recovered' AND recovered.code=original.code AND recovered.target=original.target
    AND json_extract(recovered.body,'$.resolution.method')='manual' AND (recovered.at>original.at OR (recovered.at=original.at AND recovered.rowid>original.rowid)) LIMIT 1`).bind(row.device_id,row.event_id).first()){
