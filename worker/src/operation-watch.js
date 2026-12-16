@@ -1,3 +1,4 @@
+import {noticeHeader,deviceLines,kstTime,durationText,bold,packNotice,unpackNotice} from './operation-notice.js';
 const minute = 60000;
 const dayMs = 86400000;
 const hm = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -52,7 +53,6 @@ export function windowsAt(s,now) {
  }
  return windows;
 }
-const displayTime=(ms,zone)=>new Date(ms).toLocaleString('ko-KR',{timeZone:zone,hour12:false});
 const fresh=(d,now)=>d.last_seen && now-Date.parse(d.last_seen)<5*minute && d.lifecycle_state!=='stopped';
 const putNotice='INSERT OR IGNORE INTO operation_watch_notices(id,project_id,device_id,kind,message,silent,created)';
 
@@ -67,7 +67,7 @@ export function heartbeatStatements(db,device,h,monitor,now) {
  if (schedule?.enabled && device.source==='signal-tester') {
   if (h.state==='stopped') {
    statements.push(db.prepare("UPDATE operation_watch_notices SET resolved=? WHERE device_id=? AND kind='missing' AND resolved IS NULL AND EXISTS(SELECT 1 FROM operation_devices WHERE "+guard+")").bind(now,device.id,...args));
-   const message='⏹️ 정상 종료 · '+device.project_name+'\n\n🖥️ 장치: '+device.label+'\n📦 프로그램: '+device.program_name+'\n\nPC에서 종료 신호를 보냈습니다.\n🕒 시각: '+displayTime(now,schedule.zone);
+   const message=packNotice([noticeHeader('⏹️','정상 종료',device.project_name,device.content_name,now),deviceLines(device),'PC에서 종료 신호를 보냈습니다.'].filter(Boolean).join('\n\n'));
    statements.push(db.prepare(putNotice+" SELECT ?,project_id,id,'stop',?,1,? FROM operation_devices WHERE "+guard+' AND maintenance_until<=?').bind('stop:'+device.id+':'+h.bootId,message,now,...args,now));
   }
   if (monitor) {
@@ -82,13 +82,17 @@ export function heartbeatStatements(db,device,h,monitor,now) {
 
 async function checkDevice(db,p,s,w,d,now) {
  if (d.maintenance_until>now) return;
- const prefix=p.name+'\n\n🖥️ 장치: '+d.label+'\n📦 프로그램: '+d.program_name+'\n\n';
  const seen=Date.parse(d.last_seen)||0;
  if (fresh(d,now)) {
   if (!d.open_notices) return;
   // Insert recoveries and close episodes atomically, including across overlapping cron runs.
+  const open=(await db.prepare("SELECT id,message FROM operation_watch_notices WHERE device_id=? AND kind IN ('missing','stopped-late') AND resolved IS NULL AND sent IS NOT NULL").bind(d.id).all()).results;
   await db.batch([
-   db.prepare("INSERT OR IGNORE INTO operation_watch_notices(id,project_id,device_id,kind,message,silent,created,reply_to) SELECT 'back:'||id,project_id,device_id,'back',?,1,?,telegram_id FROM operation_watch_notices WHERE device_id=? AND kind IN ('missing','stopped-late') AND resolved IS NULL AND sent IS NOT NULL").bind('✅ PC 응답 재개 · '+prefix+'🕒 시각: '+displayTime(seen,s.zone),now,d.id),
+   ...open.map(prior=>{
+    const duration=durationText(unpackNotice(prior.message).startedAt,seen);
+    const message=packNotice([noticeHeader('✅','자동 복구',p.name,d.content_name,seen),deviceLines(d),'PC 응답이 정상적으로 재개되었습니다.',duration?'⏱️ 장애 시간: '+bold(duration):''].filter(Boolean).join('\n\n'));
+    return db.prepare("INSERT OR IGNORE INTO operation_watch_notices(id,project_id,device_id,kind,message,silent,created,reply_to) SELECT 'back:'||id,project_id,device_id,'back',?,1,?,telegram_id FROM operation_watch_notices WHERE id=? AND resolved IS NULL AND sent IS NOT NULL").bind(message,now,prior.id);
+   }),
    db.prepare("UPDATE operation_watch_notices SET resolved=? WHERE device_id=? AND kind IN ('missing','stopped-late') AND resolved IS NULL").bind(now,d.id)
   ]);
   return;
@@ -100,7 +104,8 @@ async function checkDevice(db,p,s,w,d,now) {
  const title=stopped?'정상 종료 후 미실행':seen?'PC 미응답':'PC 첫 응답 대기';
  const detail=stopped?'정상 종료 신호 수신 · 현장에서 실행 여부 확인 필요':'5분 이상 신호 없음 · 전원·네트워크 또는 앱 실행 상태 확인 필요';
  const id=[stopped?'stopped-late':'missing',d.id,w.date,seen].join(':');
- await db.prepare("INSERT OR IGNORE INTO operation_watch_notices(id,project_id,device_id,kind,message,silent,created,expires) SELECT ?,project_id,id,?,?,0,?,? FROM operation_devices WHERE id=? AND last_seen IS ? AND lifecycle_state IS ? AND revoked=0 AND maintenance_until<=?").bind(id,stopped?'stopped-late':'missing',(stopped||!seen?'⚠️ ':'🚨 ')+title+' · '+prefix+detail+'\n🕒 '+displayTime(since,s.zone)+'부터',now,w.close,d.id,d.last_seen,d.lifecycle_state,now).run();
+ const message=packNotice([noticeHeader(stopped||!seen?'⚠️':'🚨',title,p.name,d.content_name,now),deviceLines(d),detail,'신호 확인 기준: '+kstTime(since)].filter(Boolean).join('\n\n'),since);
+ await db.prepare("INSERT OR IGNORE INTO operation_watch_notices(id,project_id,device_id,kind,message,silent,created,expires) SELECT ?,project_id,id,?,?,0,?,? FROM operation_devices WHERE id=? AND last_seen IS ? AND lifecycle_state IS ? AND revoked=0 AND maintenance_until<=?").bind(id,stopped?'stopped-late':'missing',message,now,w.close,d.id,d.last_seen,d.lifecycle_state,now).run();
 }
 
 async function summary(db,p,s,w,devices,now) {
@@ -117,11 +122,12 @@ async function summary(db,p,s,w,devices,now) {
  WHERE d.project_id=? AND d.source='signal-tester' AND e.code='connection' AND e.kind IN ('error','recovered') AND e.at<=?
  ) SELECT count(*) AS n, max(round((julianday(coalesce(restored,?))-julianday(at))*86400)) AS longest FROM events WHERE kind='error' AND previous IS NOT 'error' AND at>=? AND at<?`).bind(p.id,new Date(now).toISOString(),new Date(now).toISOString(),start,end).first();
  const total=k=>measured.reduce((a,d)=>a+d[k],0);
- const status=devices.length?'PC 응답 '+recent.length+'/'+devices.length:'등록된 Signal Tester 없음';
- const message=['📊 개장 전 요약 · '+p.name+'\n📅 '+w.date+'\n','🖥️ '+status+' · 정상 종료 '+devices.filter(d=>d.lifecycle_state==='stopped').length+'대',
-  '🔌 '+(measured.length?'응답 PC의 자동 연결 장치 '+total('monitor_ready')+'/'+total('monitor_planned'):'장치 연결 상태 수신 전'),
-  (outages.n?'⚠️':'✅')+' 어제 기록된 연결 장애 '+outages.n+'회'+(outages.n?' · 최장 '+outages.longest+'초':''),
-  '▶️ 어제 수신한 규칙 실행 '+(counts.samples?counts.runs+'회':'집계 없음')].join('\n');
+ const status=devices.length?'PC 응답: '+bold(recent.length+'/'+devices.length):'등록된 Signal Tester 없음';
+ const message=packNotice([noticeHeader('📊','개장 전 요약',p.name,null,now),'운영일: '+bold(w.date.replace(/-/g,'.')),
+  ['🖥️ '+status+' · 정상 종료: '+bold(devices.filter(d=>d.lifecycle_state==='stopped').length+'대'),
+   '🔌 '+(measured.length?'응답 PC의 자동 연결 장치: '+bold(total('monitor_ready')+'/'+total('monitor_planned')):'장치 연결 상태 수신 전'),
+   (outages.n?'⚠️':'✅')+' 어제 기록된 연결 장애: '+bold(outages.n+'회')+(outages.n?' · 최장: '+bold(durationText(0,outages.longest*1000)):''),
+   '▶️ 어제 수신한 규칙 실행: '+bold(counts.samples?counts.runs+'회':'집계 없음')].join('\n')].join('\n\n'));
  await db.prepare("INSERT OR IGNORE INTO operation_watch_notices(id,project_id,kind,message,silent,created,expires) VALUES(?,?,'summary',?,1,?,?)").bind(key,p.id,message,now,w.close).run();
 }
 
@@ -133,7 +139,7 @@ export async function runOperationWatch(env,send,{clock=()=>Date.now(),transport
  for (const p of projects) {
   const s=JSON.parse(p.schedule), windows=windowsAt(s,now);
   const w=windows.find(w=>now>=w.prep && now<w.close);
-  const devices=(await db.prepare("SELECT id,label,program_name,last_seen,lifecycle_state,maintenance_until,created_at,monitor_ready,monitor_planned, EXISTS(SELECT 1 FROM operation_watch_notices n WHERE n.device_id=d.id AND n.kind IN ('missing','stopped-late') AND n.resolved IS NULL) AS open_notices FROM operation_devices d WHERE project_id=? AND revoked=0 AND source='signal-tester'").bind(p.id).all()).results;
+  const devices=(await db.prepare("SELECT d.id,d.label,d.program_name,d.last_seen,d.lifecycle_state,d.maintenance_until,d.created_at,d.monitor_ready,d.monitor_planned,c.name AS content_name, EXISTS(SELECT 1 FROM operation_watch_notices n WHERE n.device_id=d.id AND n.kind IN ('missing','stopped-late') AND n.resolved IS NULL) AS open_notices FROM operation_devices d LEFT JOIN operation_contents c ON c.project_id=d.project_id AND c.id=d.content_id WHERE d.project_id=? AND d.revoked=0 AND d.source='signal-tester'").bind(p.id).all()).results;
   // End the operating window without sending old alarms the following morning.
   if (!w) await db.prepare("UPDATE operation_watch_notices SET resolved=? WHERE project_id=? AND resolved IS NULL AND kind IN ('missing','stopped-late')").bind(now,p.id).run();
   for (const d of devices) await checkDevice(db,p,s,w,d,now);
@@ -145,7 +151,7 @@ export async function runOperationWatch(env,send,{clock=()=>Date.now(),transport
   const lease=now+60000;
   if (!await db.prepare('UPDATE operation_watch_notices SET lease=? WHERE id=? AND sent IS NULL AND resolved IS NULL AND lease<=? RETURNING id').bind(lease,row.id,now).first()) continue;
   try {
-   const id=await send(env,row.message,transport,!!row.silent,row.reply_to);
+   const id=await send(env,unpackNotice(row.message),transport,!!row.silent,row.reply_to);
    await db.prepare('UPDATE operation_watch_notices SET sent=?,telegram_id=?,lease=0 WHERE id=? AND lease=?').bind(now,id??null,row.id,lease).run();
   } catch(e) {
    await db.prepare('UPDATE operation_watch_notices SET retry=?,lease=0 WHERE id=? AND lease=?').bind(now+Math.max(60,e.retryAfter||0)*1000,row.id,lease).run();

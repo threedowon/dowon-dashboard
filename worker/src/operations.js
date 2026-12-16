@@ -1,6 +1,8 @@
 import {reviewsAdmin} from './operation-reviews.js';
 import {resolveIncident} from './operation-resolution.js';
-import {connectionSnapshot,withConnection,connectionNotice} from './operation-connection.js';
+import {connectionSnapshot,withConnection} from './operation-connection.js';
+import {incidentNotice,noticeHeader} from './operation-notice.js';
+import {eventEpisode} from './operation-episode.js';
 import {projectAdmin} from './operation-projects.js';
 import {programFields,currentIncidentsSQL,describeProgram,programAdmin} from './operation-programs.js';
 import {heartbeatStatements,validateSchedule} from './operation-watch.js';
@@ -42,7 +44,7 @@ export async function operationsNative(req,env,ctx){
   if(new URL(req.url).pathname!=='/native/operations/events'||req.method!=='POST')return response({error:'Not found'},404);
   const db=requireDB(env),credential=(req.headers.get('authorization')||'').match(/^Bearer ([A-Za-z0-9_-]{40,100})$/)?.[1];
   if(!credential)return response({error:'Device key required'},401);
-  const device=await db.prepare('SELECT d.*,p.track_experiences,p.schedule,p.name AS project_name FROM operation_devices d JOIN operation_projects p ON p.id=d.project_id WHERE d.token_hash=? AND d.revoked=0').bind(await sha(credential)).first();
+  const device=await db.prepare('SELECT d.*,p.track_experiences,p.schedule,p.name AS project_name,c.name AS content_name FROM operation_devices d JOIN operation_projects p ON p.id=d.project_id LEFT JOIN operation_contents c ON c.project_id=d.project_id AND c.id=d.content_id WHERE d.token_hash=? AND d.revoked=0').bind(await sha(credential)).first();
   if(!device)return response({error:'Device key invalid or revoked'},401);
   const input=await body(req);if(!Array.isArray(input.events)||input.events.length>40)fail('Send at most 40 events');
   if(!input.heartbeat||!uuid.test(input.heartbeat.bootId)||!text(input.heartbeat.mode,40))fail('Invalid heartbeat');
@@ -134,7 +136,7 @@ export async function operationsAdmin(req,env,headers={}){
    const now=Date.now();
    const lease=await db.prepare(`INSERT INTO operation_alert_gates(id,last_sent,lease_until) VALUES('test',?,?) ON CONFLICT(id) DO UPDATE SET last_sent=excluded.last_sent,lease_until=excluded.lease_until WHERE operation_alert_gates.last_sent<? RETURNING id`).bind(now,now+60000,now-60000).first();
    if(!lease)return response({error:'테스트 알림은 1분 뒤 다시 보낼 수 있습니다.'},429,headers);
-   await sendTelegram(env,'🔔 프로젝트 현황 알림 연결 테스트\n\n등록한 프로그램의 운영 알림을 이 채팅으로 받습니다.\n🚨 오류 · ✅ 복구 · 🛠️ 수동 복구');
+   await sendTelegram(env,{format:'HTML',text:noticeHeader('🔔','알림 연결 테스트','프로젝트 현황',null,Date.now())+'\n\n등록한 프로그램의 운영 알림을 이 채팅으로 받습니다.\n🚨 오류 · ✅ 자동 복구 · 🛠️ 수동 복구'});
    return response({ok:true},200,headers);
   }
   if(route==='/summary'&&req.method==='GET'){
@@ -183,7 +185,8 @@ export async function sendTelegram(env,message,transport=fetch,silent=false,repl
  if(!env.TELEGRAM_BOT_TOKEN||!env.TELEGRAM_CHAT_ID)throw Object.assign(Error('텔레그램 봇 설정이 필요합니다.'),{status:503});
  // This Worker's compatibility date supports manual redirects. Non-2xx replies
  // are rejected below, so credentials are never forwarded to another URL.
- const result=await transport('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:message,...(replyTo?{reply_parameters:{message_id:replyTo,allow_sending_without_reply:true}}:{}),...(silent?{disable_notification:true}:{}),link_preview_options:{is_disabled:true}}),signal:AbortSignal.timeout(8000),redirect:'manual'});
+ const formatted=typeof message==='object'&&message?.format==='HTML';
+ const result=await transport('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:typeof message==='string'?message:message.text,...(formatted?{parse_mode:'HTML'}:{}),...(replyTo?{reply_parameters:{message_id:replyTo,allow_sending_without_reply:true}}:{}),...(silent?{disable_notification:true}:{}),link_preview_options:{is_disabled:true}}),signal:AbortSignal.timeout(8000),redirect:'manual'});
  const data=await result.json().catch(()=>({}));
  if(!result.ok||data.ok!==true)throw Object.assign(Error('텔레그램 전송 실패 ('+result.status+')'),{retryAfter:Math.min(86400,Math.max(1,Number(data.parameters?.retry_after)||30))});
  return data.result?.message_id??null;
@@ -192,7 +195,7 @@ export async function sendTelegram(env,message,transport=fetch,silent=false,repl
 export async function deliverOperationAlerts(env,{clock=()=>Date.now(),transport=fetch}={}){
  if(!env.OPERATIONS_DB||!env.TELEGRAM_BOT_TOKEN||!env.TELEGRAM_CHAT_ID)return;
  const db=env.OPERATIONS_DB,now=clock();
- const rows=(await db.prepare(`SELECT a.*,e.at,e.kind,e.code,e.target,e.message,json_extract(e.body,'$.resolution.method') AS resolution_method,json_extract(e.body,'$.connection') AS connection,d.label,d.source,d.program_name,p.name AS project_name,c.name AS content_name FROM operation_alerts a
+ const rows=(await db.prepare(`SELECT a.*,e.at,e.kind,e.code,e.target,e.message,json_extract(e.body,'$.resolution.method') AS resolution_method,json_extract(e.body,'$.connection') AS connection,d.label,d.source,d.program_name,d.project_id,p.name AS project_name,c.name AS content_name FROM operation_alerts a
   JOIN operation_events e ON e.device_id=a.device_id AND e.id=a.event_id JOIN operation_devices d ON d.id=a.device_id JOIN operation_projects p ON p.id=d.project_id LEFT JOIN operation_contents c ON c.project_id=d.project_id AND c.id=d.content_id
   WHERE a.state='pending' AND a.retry_at<=? AND a.lease_until<? AND d.revoked=0 AND d.maintenance_until<=? ORDER BY e.received_at LIMIT 3`).bind(now,now,now).all()).results;
  for(const row of rows){
@@ -203,23 +206,28 @@ export async function deliverOperationAlerts(env,{clock=()=>Date.now(),transport
    AND json_extract(recovered.body,'$.resolution.method')='manual' AND (recovered.at>original.at OR (recovered.at=original.at AND recovered.rowid>original.rowid)) LIMIT 1`).bind(row.device_id,row.event_id).first()){
    await db.prepare("UPDATE operation_alerts SET state='suppressed' WHERE device_id=? AND event_id=? AND state='pending'").bind(row.device_id,row.event_id).run();continue;
   }
-  // A recovered incident that recurs is a new episode, even within the reminder window.
-  if(incident)row.gate+=':'+incident.episode_id;
+  const episode=['error','recovered'].includes(row.kind)?await eventEpisode(db,row):null;
+  // A delayed older error may change the episode's first event ID. A previously
+  // delivered message still belongs to this episode and must not alert again.
+  if(row.kind==='error'&&episode?.telegram_id){
+   await db.prepare("UPDATE operation_alerts SET state='suppressed' WHERE device_id=? AND event_id=? AND state='pending'").bind(row.device_id,row.event_id).run();continue;
+  }
+  // Wait for this episode's original error delivery after a transient failure.
+  // Never reply to a previous episode merely because it has a message ID.
+  if(row.kind==='recovered'&&episode&&!episode.telegram_id&&episode.pending){
+   await db.prepare("UPDATE operation_alerts SET retry_at=? WHERE device_id=? AND event_id=? AND state='pending'").bind(now+30000,row.device_id,row.event_id).run();continue;
+  }
+  if(row.kind==='error'&&episode)row.gate+=':'+episode.episode_id;
   else if(row.kind==='recovered'||row.kind==='program.autostart')row.gate+=':'+row.event_id;
   const claimed=await db.prepare("UPDATE operation_alerts SET lease_until=? WHERE device_id=? AND event_id=? AND state='pending' AND lease_until<? RETURNING event_id").bind(now+60000,row.device_id,row.event_id,now).first();if(!claimed)continue;
   const gate=await db.prepare(`INSERT INTO operation_alert_gates(id,last_sent,lease_until) VALUES(?,0,?) ON CONFLICT(id) DO UPDATE SET lease_until=excluded.lease_until WHERE operation_alert_gates.lease_until<? RETURNING last_sent`).bind(row.gate,now+60000,now).first();
   if(!gate){await db.prepare('UPDATE operation_alerts SET lease_until=0,retry_at=? WHERE device_id=? AND event_id=?').bind(now+60000,row.device_id,row.event_id).run();continue;}
-  if(gate.last_sent&&now-gate.last_sent<300000){
+  if(gate.last_sent&&(row.kind==='error'||now-gate.last_sent<300000)){
    await db.batch([db.prepare("UPDATE operation_alerts SET state='suppressed',lease_until=0 WHERE device_id=? AND event_id=?").bind(row.device_id,row.event_id),db.prepare('UPDATE operation_alert_gates SET lease_until=0 WHERE id=?').bind(row.gate)]);continue;
   }
-  const delayed=now-Date.parse(row.at)>120000?'\n⏱️ 지연 수신 · 과거 기록':'';
-  const cancelled=row.kind==='recovered' && row.resolution_method!=='manual' && ['startup','startup-wait','device-reconnect'].includes(row.code) && /수동|자동 연결 해제|다음 시작/.test(row.message);
-  const title=row.kind==='program.autostart'?'자동 실행':cancelled?'자동 대기 해제':row.kind==='recovered'?(row.resolution_method==='manual'?'수동 복구':'복구'):row.code==='startup-wait'?'자동 시작 대기':row.code==='device-reconnect'?'장치 자동 복구 지연':'오류';
-  const icon=row.kind==='program.autostart'?'▶️':cancelled?'⏹️':row.kind==='recovered'?(row.resolution_method==='manual'?'🛠️':'✅'):['startup-wait','device-reconnect'].includes(row.code)?'⚠️':'🚨';
-  const message=`${icon} ${title} · ${[row.project_name,row.content_name].filter(Boolean).join(' / ')}\n\n🖥️ 장치: ${row.label}\n📦 프로그램: ${row.program_name}${connectionNotice(row)}\n\n📋 내용\n${row.message||row.code}\n\n🕒 시각: ${new Date(row.at).toLocaleString('ko-KR',{timeZone:'Asia/Tokyo',hour12:false})} (UTC+09)${delayed}`;
   try{
-   const parent=row.kind==='recovered'?await db.prepare("SELECT a.telegram_id FROM operation_events e JOIN operation_alerts a ON a.device_id=e.device_id AND a.event_id=e.id WHERE e.device_id=? AND e.code=? AND e.target=? AND e.at<=? AND e.kind='error' AND a.telegram_id IS NOT NULL ORDER BY e.at DESC,e.rowid DESC LIMIT 1").bind(row.device_id,row.code,row.target,row.at).first():null;
-   const telegramId=await sendTelegram(env,message,transport,row.kind==='program.autostart'||row.kind==='recovered'||(row.source==='signal-tester'&&row.code==='connection'),parent?.telegram_id);
+   const message=incidentNotice(withConnection(row),episode,env,now);
+   const telegramId=await sendTelegram(env,message,transport,row.kind==='program.autostart'||row.kind==='recovered'||(row.source==='signal-tester'&&row.code==='connection'),row.kind==='recovered'?episode?.telegram_id:null);
    await db.batch([db.prepare("UPDATE operation_alerts SET state='sent',lease_until=0,last_error=NULL,telegram_id=? WHERE device_id=? AND event_id=?").bind(telegramId,row.device_id,row.event_id),db.prepare('UPDATE operation_alert_gates SET last_sent=?,lease_until=0 WHERE id=?').bind(now,row.gate)]);
   }catch(e){
    const retry=now+1000*Math.max(e.retryAfter||0,Math.min(3600,30*2**Math.min(row.attempts,7)));

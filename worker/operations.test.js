@@ -96,6 +96,37 @@ test('telegram retries independently, leases concurrent dispatches, and suppress
  assert.equal((await f.summary()).devices[0].open_errors,0);
  assert.equal((await f.summary()).counts.started,0);
 });
+test('one alert per episode, first-error duration, and replies stay with the right recurrence and connection',async t=>{
+ const f=await fixture(t),d=await f.register();Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});
+ let now=Date.now();const base=now-600000,sent=[],transport=async(_url,o)=>{sent.push(JSON.parse(o.body));return Response.json({ok:true,result:{message_id:sent.length}});};
+ const event=(offset,kind='error',target='A')=>f.event(d,{at:new Date(base+offset).toISOString(),kind,target});
+ const deliver=()=>deliverOperationAlerts(f.env,{clock:()=>now,transport});
+ await f.send(d,[event(1000)]);await deliver();assert.equal(sent.length,1);assert.equal(sent[0].parse_mode,'HTML');
+ await f.send(d,[event(0)]);await deliver();assert.equal(sent.length,1,'a delayed earlier error does not duplicate the existing episode alert');
+ now+=600000;await f.send(d,[event(40000)]);await deliver();assert.equal(sent.length,1,'same unresolved episode stays silent after five minutes too');
+ await f.send(d,[event(134000,'recovered')]);await deliver();assert.equal(sent[1].reply_parameters.message_id,1);assert.match(sent[1].text,/장애 시간: <b>2분 14초<\/b>/);
+ await f.send(d,[event(200000),event(201000,'error','B')]);await deliver();assert.equal(sent.length,4);
+ await f.send(d,[event(230000,'recovered','B'),event(250000,'recovered')]);await deliver();assert.equal(sent[4].reply_parameters.message_id,4);assert.equal(sent[5].reply_parameters.message_id,3);assert.match(sent[5].text,/장애 시간: <b>50초<\/b>/);
+});
+
+test('recovery waits for a retrying original alert and never borrows an older episode reply',async t=>{
+ const f=await fixture(t),d=await f.register();Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});
+ let now=Date.now();const base=now-10000,sent=[],transport=async(_url,o)=>{sent.push(JSON.parse(o.body));return Response.json({ok:true,result:{message_id:sent.length}});};
+ const event=(offset,kind='error')=>f.event(d,{at:new Date(base+offset).toISOString(),kind});
+ await f.send(d,[event(0)]);await deliverOperationAlerts(f.env,{clock:()=>now,transport:async()=>Response.json({ok:false,parameters:{retry_after:60}},{status:429})});
+ await f.send(d,[event(1000,'recovered')]);now+=1000;await deliverOperationAlerts(f.env,{clock:()=>now,transport});assert.equal(sent.length,0);
+ now+=61000;await deliverOperationAlerts(f.env,{clock:()=>now,transport});assert.equal(sent.length,2);assert.equal(sent[1].reply_parameters.message_id,1);
+ const next=event(2000);await f.send(d,[next]);await programPost(f,'incident-review',{deviceId:d.deviceId,episodeId:next.id,acknowledged:true,note:''});await f.send(d,[event(3000,'recovered')]);
+ await deliverOperationAlerts(f.env,{clock:()=>now,transport});assert.equal(sent.length,3);assert.equal(sent[2].reply_parameters,undefined,'no message was sent for the newly acknowledged episode');assert.match(sent[2].text,/장애 시간: <b>1초<\/b>/);
+});
+
+test('equal-timestamp recovery replies use persisted episode order',async t=>{
+ const f=await fixture(t),d=await f.register();Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});const at=new Date().toISOString(),sent=[];
+ const deliver=()=>deliverOperationAlerts(f.env,{transport:async(_u,o)=>{sent.push(JSON.parse(o.body));return Response.json({ok:true,result:{message_id:sent.length}});}});
+ for(const kind of ['error','recovered','error','recovered']){await f.send(d,[f.event(d,{at,kind})]);await deliver();}
+ assert.equal(sent.length,4);assert.equal(sent[1].reply_parameters.message_id,1);assert.equal(sent[3].reply_parameters.message_id,3);assert.match(sent[3].text,/장애 시간: <b>0초<\/b>/);
+});
+
 test('operations dashboard and registration require the existing owner session',async()=>{
  const env={DASHBOARD_ORIGIN:'https://dashboard.3dowon.com'};
  for(const path of ['summary','devices','test-alert']){
@@ -126,7 +157,7 @@ test('projects isolate contents, device registration, statistics and alert names
  assert.equal((await summary('contentId=SKZ')).status,400);
  const messages=[];Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});
  await deliverOperationAlerts(f.env,{transport:async(_url,options)=>{messages.push(JSON.parse(options.body).text);return Response.json({ok:true});}});
- assert.match(messages[0],/^🚨 오류 · Other Project \/ SKZ/);
+ assert.match(messages[0],/^<b>🚨 오류<\/b>\n<b>\[ Other Project \/ SKZ \]/);
 });
 
 test('a monitoring-only project accepts independent errors but cannot collect experiences',async t=>{
@@ -167,7 +198,7 @@ test('custom programs can register directly under projects and receive independe
  const summary=await f.summary();assert.equal(summary.devices.find(x=>x.id===d.deviceId).program_name,'Lighting Controller');assert.equal(summary.projects.find(x=>x.id===p.id).openErrors,1);assert.equal(summary.recent[0].content_name,null);
  Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});const messages=[];
  await deliverOperationAlerts(f.env,{transport:async(_url,options)=>{messages.push(JSON.parse(options.body).text);return Response.json({ok:true});}});
- assert.match(messages[0],/^🚨 오류 · Lighting/);assert.match(messages[0],/프로그램: Lighting Controller/);assert.ok(!messages[0].includes('null'));
+ assert.match(messages[0],/^<b>🚨 오류<\/b>\n<b>\[ Lighting \]/);assert.match(messages[0],/프로그램: <b>Lighting Controller<\/b>/);assert.ok(!messages[0].includes('null'));
  assert.equal((await post('devices',{projectId:p.id,source:'custom',label:'No program name'})).status,400);
  assert.equal((await post('devices',{projectId:p.id,source:'signal-tester',label:'Sensor',countsExperiences:true})).status,400);
 });
@@ -310,7 +341,8 @@ test('clock-driven monitoring reports a never-started PC, one recovery reply, mi
  await watch('09:45');assert.match(sent[3].text,/정상 종료/);assert.equal(sent[3].disable_notification,true);
  await watch('09:49');assert.match(sent[4].text,/정상 종료 후 미실행/);
  await watch('09:50');await watch('09:51');assert.equal(sent.filter(m=>m.text.includes('개장 전 요약')).length,1);
- assert.match(sent.at(-1).text,/PC 응답 0\/1.*정상 종료 1대/);
+ assert.equal(sent.at(-1).disable_notification,true);assert.equal(sent.at(-1).parse_mode,'HTML');
+ assert.match(sent.at(-1).text,/PC 응답: <b>0\/1<\/b>.*정상 종료: <b>1대<\/b>/);
  const next=crypto.randomUUID();await heartbeat('09:52','running',1,next,2);await heartbeat('09:53','stopped',99,boot);
  const stored=f.db.sql.prepare('SELECT boot_id,lifecycle_state FROM operation_devices WHERE id=?').get(d.deviceId);
  assert.equal(stored.boot_id,next);assert.equal(stored.lifecycle_state,'running');
@@ -341,8 +373,8 @@ test('opening digest reports prior local-day outages, longest duration, observed
  Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});
  const messages=[];
  await runOperationWatch(f.env,sendTelegram,{clock:()=>now,transport:async(_,o)=>{messages.push(JSON.parse(o.body));return Response.json({ok:true});}});
- assert.equal(messages.length,1);assert.match(messages[0].text,/자동 연결 장치 2\/3/);
- assert.match(messages[0].text,/연결 장애 1회 · 최장 4초/);assert.match(messages[0].text,/규칙 실행 1240회/);
+ assert.equal(messages.length,1);assert.match(messages[0].text,/자동 연결 장치: <b>2\/3<\/b>/);
+ assert.match(messages[0].text,/연결 장애: <b>1회<\/b> · 최장: <b>4초<\/b>/);assert.match(messages[0].text,/규칙 실행: <b>1240회<\/b>/);
 });
 
 test('project workspace persists metadata and first content atomically; archival preserves history and requires retired programs',async t=>{
@@ -392,9 +424,9 @@ test('connection identity survives duplicate delivery and is visible in all dash
  const detail=await (await operationsAdmin(new Request('https://api.3dowon.com/api/operations/program?projectId=dfesta-japan&deviceId='+d.deviceId),f.env)).json();
  for(const row of [detail.recent[0],detail.incidents[0]])assert.deepEqual(row.connection,connection);
  const sent=[];const transport=async(_url,options)=>{sent.push(JSON.parse(options.body));return Response.json({ok:true,result:{message_id:sent.length}});};
- await deliverOperationAlerts(f.env,{transport});assert.match(sent[0].text,/연결 이름: FSR 입구/);assert.match(sent[0].text,/COM 포트: COM9/);assert.match(sent[0].text,/연결 ID: fsr-serial/);
+ await deliverOperationAlerts(f.env,{transport});assert.match(sent[0].text,/연결 이름: <b>FSR 입구<\/b>/);assert.match(sent[0].text,/포트: <b>COM9<\/b>/);assert.doesNotMatch(sent[0].text,/fsr-serial|연결 ID/);
  const recovered=f.event(d,{kind:'recovered',code:'connection',target:'fsr-serial',connection:{...connection,port:'COM10'}});
- await f.send(d,[recovered]);await deliverOperationAlerts(f.env,{transport});assert.equal(sent.length,2);assert.match(sent[1].text,/COM 포트: COM10/);assert.equal(sent[1].reply_parameters.message_id,1);
+ await f.send(d,[recovered]);await deliverOperationAlerts(f.env,{transport});assert.equal(sent.length,2);assert.match(sent[1].text,/포트: <b>COM10<\/b>/);assert.equal(sent[1].reply_parameters.message_id,1);
  assert.equal((await f.summary()).devices[0].open_errors,0);assert.equal((await f.summary()).counts.started,0);
 });
 
@@ -405,7 +437,7 @@ test('connection context is bounded, rejects ports and invalid shapes, and legac
  assert.equal((await f.summary()).recent[0].connection,null);
  Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});let message;
  await deliverOperationAlerts(f.env,{transport:async(_url,options)=>{message=JSON.parse(options.body).text;return Response.json({ok:true});}});
- assert.match(message,/대상 ID: legacy-fsr/);assert.doesNotMatch(message,/COM 포트:/);
+ assert.doesNotMatch(message,/legacy-fsr|대상 ID|연결 이름:|포트:/);
 });
 
 test('device totals stay separate and common scope filters sessions, incidents, activity and pending alerts',async t=>{
@@ -444,7 +476,7 @@ test('manual resolution is audited, preserves connection and device state, and r
  const record=detail.recent.find(e=>e.id===result.event.id);assert.equal(record.kind,'recovered');assert.equal(record.resolution_method,'manual');assert.equal(record.connection.port,'COM9');assert.match(record.message,/케이블 교체 확인/);
  const body=JSON.parse(f.db.sql.prepare('SELECT body FROM operation_events WHERE id=?').get(result.event.id).body);assert.equal(body.resolution.reviewNote,'기존 확인 메모');assert.equal(body.resolution.episodeId,first.id);
  const summary=await f.summary();assert.equal(summary.counts.started,0);assert.equal(summary.recent.find(e=>e.id===result.event.id).resolution_method,'manual');assert.equal(summary.recent.find(e=>e.id===first.id).resolved,1);
- await deliverOperationAlerts(f.env,{transport});assert.equal(sent.length,2);assert.match(sent[1].text,/수동 복구/);assert.match(sent[1].text,/COM 포트: COM9/);assert.equal(sent[1].reply_parameters.message_id,1);
+ await deliverOperationAlerts(f.env,{transport});assert.equal(sent.length,2);assert.match(sent[1].text,/수동 복구/);assert.match(sent[1].text,/포트: <b>COM9<\/b>/);assert.equal(sent[1].reply_parameters.message_id,1);
  await f.send(d,[{...first,id:crypto.randomUUID(),at:new Date(Date.parse(first.at)+1000).toISOString()}]);assert.equal((await programDetail(f,d)).incidents.length,0,'old delayed reminder does not reopen the issue');
   await deliverOperationAlerts(f.env,{transport});assert.equal(sent.length,2,'delayed errors predating manual resolution do not alert');
  const next={...first,id:crypto.randomUUID(),at:new Date(Date.parse(result.event.at)+1).toISOString()};await f.send(d,[next]);detail=await programDetail(f,d);assert.equal(detail.incidents[0].episode_id,next.id);assert.equal(detail.incidents[0].acknowledged_at,null);

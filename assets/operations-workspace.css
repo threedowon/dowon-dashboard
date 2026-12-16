@@ -1,4 +1,7 @@
 /* Approved ivory workspace. This stylesheet is isolated from the desktop shell. */
+#operationsPage #opsTelegramPreview{padding:0;border:0;background:transparent;gap:18px}
+#operationsPage .ops-telegram-message{padding:20px;display:grid;gap:20px;border-radius:10px;background:#f2f4ea;overflow-wrap:anywhere}
+#operationsPage .ops-telegram-message p{margin:0}
 /* Compact incident log, with details expanded only when requested. */
 #operationsPage .ops-log-toolbar{display:flex;align-items:end;gap:12px;margin-bottom:16px}
 #operationsPage .ops-log-toolbar .ops-search{max-width:none;flex:1}
