@@ -1,3 +1,4 @@
+import {inbox} from './inbox.js';
 import {runPcWatch} from './operation-pc-watch.js';
 import {authenticatedBrowser,browserLogin,cleanupDashboardLogins,endBrowserSession,githubBrowserSession,telegramWebhook} from './dashboard-login.js';
 import {repositoryToken} from './repository-auth.js';
@@ -94,6 +95,7 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(Promise.all([env.OP
  if(u.pathname==='/api/hardware-purchases')return hardwarePurchases(req,env,cors);
  if(u.pathname==='/api/archive'||u.pathname.startsWith('/api/archive/'))return archive(req,env,cors);
  if(u.pathname==='/api/transfers'||u.pathname.startsWith('/api/transfers/'))return transfers(req,env,cors);
+ if(u.pathname==='/api/inbox'||u.pathname.startsWith('/api/inbox/'))return inbox(req,env,cors);
  if(telegramLogin)session.token=await repositoryToken(env);
  if(u.pathname.startsWith('/api/signal-tester/'))return signalBackups(req,session.token,gh,{headers:cors});
  if(u.pathname==='/api/wirenest'||u.pathname.startsWith('/api/wirenest/'))return library(req,session.token,gh,cors,'wnest');

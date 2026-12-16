@@ -1,0 +1,39 @@
+#inboxPage{--inbox-ink:#292a25;--inbox-line:#b9bab0;color:var(--inbox-ink)}
+#inboxPage [hidden]{display:none!important}
+#inboxPage button,#inboxPage select{cursor:pointer}
+#inboxPage select{width:auto;margin:0}.inbox-list-heading label{display:flex;align-items:center;gap:8px}
+#inboxPage button:disabled{cursor:wait;opacity:.5}
+.inbox-heading{display:flex;justify-content:space-between;gap:20px;padding:16px 0 26px}
+.inbox-eyebrow{font:11px/1.4 monospace;letter-spacing:2px;margin:0 0 14px;color:#6b6d61}
+.inbox-heading h2{font-size:clamp(22px,3vw,34px);font-weight:500;letter-spacing:-1.4px;margin:0 0 10px}
+.inbox-heading p:last-child{font-size:14px;color:#6b6d61;margin:0;line-height:1.7}
+.inbox-stamp{font:600 24px/1.05 monospace;letter-spacing:-2px;border:1px solid var(--inbox-line);padding:12px;align-self:flex-start;transform:rotate(5deg);color:#707364}
+.inbox-composer{background:#f0f0e7;border:1px solid #9fa292;border-radius:6px;padding:18px;transition:background .15s}
+.inbox-composer.is-dragging{background:#fff4a6;outline:2px dashed #777b56;outline-offset:4px}
+.inbox-composer fieldset{border:0;padding:0;margin:0;min-width:0}
+#inboxText{display:block;width:100%;min-height:110px;border:0!important;resize:vertical;background:transparent!important;box-shadow:none!important;padding:0 0 16px;font:16px/1.8 Arial,"Malgun Gothic",sans-serif;color:var(--inbox-ink);box-sizing:border-box}
+#inboxText:focus{outline:none} .inbox-composer:focus-within{outline:2px solid #8b8e72;outline-offset:3px}
+.inbox-compose-tools,.inbox-input-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.inbox-compose-tools{justify-content:space-between}
+#inboxPage .btn,#inboxPage select{padding:9px 12px;font-size:12px;border:1px solid var(--inbox-line);border-radius:4px;background:#fafaf5;color:var(--inbox-ink);box-shadow:none}
+#inboxPage #inboxSubmit{background:#fff17a;font-weight:600;padding:11px 22px}
+.inbox-caption{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:11px;color:#77796d;margin:10px 0 0}
+.inbox-feedback{display:flex;align-items:center;gap:12px;min-height:49px;font-size:12px}.inbox-feedback p{margin:10px 0;line-height:1.7}
+.inbox-toolbar{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--inbox-line);padding:8px 0 14px;margin-top:12px}
+#inboxTabs{display:flex;gap:6px}#inboxTabs button{background:transparent;border:1px solid transparent;border-radius:4px;padding:9px 12px;font-size:14px;color:#5f6258}#inboxTabs button[aria-pressed=true]{background:#fff17a;border-color:#aaa988;color:#222}#inboxTabs span{font:11px monospace;margin-left:6px}
+.inbox-search{display:flex;gap:8px}.inbox-search input{min-width:0;width:175px;padding:8px 10px;font-size:12px}
+.inbox-list-heading{display:flex;align-items:center;justify-content:space-between;margin:20px 0 14px;gap:10px;color:#6c7063;font-size:12px}.inbox-list-heading label{font-size:11px}
+.inbox-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.inbox-card{min-width:0;background:#fffef8;border:1px solid #b9bab0;border-radius:3px;padding:18px;box-shadow:2px 3px 0 #e7e7dd;overflow:hidden}
+.inbox-card[data-kind=idea]{background:#fffbdc}.inbox-card[data-kind=task]{background:#eef0e6}
+.inbox-card-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:16px;font:11px/1.4 monospace;color:#6e7265}.inbox-card-head time{white-space:nowrap;font-size:10px}
+.inbox-card-text{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.85 Arial,"Malgun Gothic",sans-serif;margin:0 0 14px;max-height:235px;overflow:auto}.inbox-card[data-done=true] .inbox-card-text{text-decoration:line-through;color:#7c7f72}
+.inbox-link{display:block;color:#465741;font:12px/1.5 monospace;overflow-wrap:anywhere;margin:10px 0;text-decoration:underline}
+.inbox-card-actions{display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid #d8d9cd;padding-top:12px;margin-top:16px}#inboxPage .inbox-card-actions button{font-size:11px;padding:6px 9px}.inbox-card-actions button:first-child{margin-right:auto}
+.inbox-images{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:12px}.inbox-images:has(>:only-child){grid-template-columns:1fr}.inbox-images button{padding:0;border:0;background:#e8e9df;min-height:70px;overflow:hidden;border-radius:3px;color:#636953;font-size:12px}.inbox-images img{display:block;width:100%;max-height:260px;object-fit:cover}
+.inbox-attachments{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}.inbox-attachment{position:relative;display:flex;gap:6px;align-items:center;font-size:11px;max-width:180px}.inbox-attachment img{width:55px;height:55px;object-fit:cover;border:1px solid #c4c6b7;border-radius:3px}.inbox-attachment button{border:1px solid #c4c6b7;border-radius:50%;background:#fffef8;position:absolute;right:-6px;top:-6px;width:23px;height:23px}
+.inbox-empty{grid-column:1/-1;text-align:center;padding:55px 16px 65px;color:#777c6c;border:1px dashed #c4c7b8;border-radius:4px}.inbox-empty strong{display:block;font-size:18px;font-weight:400;margin:10px}.inbox-empty p{font-size:13px;line-height:1.8;margin:8px}
+.inbox-more{display:block;margin:24px auto!important}
+#inboxImageDialog{border:1px solid #8e9281;border-radius:6px;background:#fafaf5;padding:12px;max-width:90vw;max-height:90svh}#inboxImageDialog::backdrop{background:#2229}#inboxImageDialog form{text-align:right;margin-bottom:10px}#inboxImageDialog img{display:block;max-width:85vw;max-height:75svh;object-fit:contain}
+@media(min-width:1500px){.inbox-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:1000px){.inbox-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.inbox-heading{padding:12px 2px 22px}.inbox-stamp{font-size:19px;padding:9px}.inbox-heading h2{font-size:23px}.inbox-heading p:last-child{font-size:12px}.inbox-composer{padding:13px}.inbox-grid{grid-template-columns:1fr}.inbox-toolbar{gap:12px}.inbox-search{width:100%}.inbox-search input{flex:1;width:100%}#inboxTabs{width:100%}#inboxTabs button{flex:1;padding:9px 6px}.inbox-input-tools{gap:5px}#inboxPage .inbox-input-tools .btn,#inboxPage .inbox-input-tools select{font-size:11px;padding:8px}.inbox-compose-tools{gap:12px}#inboxSubmit{width:100%}.inbox-card{padding:16px}.inbox-caption{font-size:10px}}

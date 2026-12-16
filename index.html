@@ -168,12 +168,15 @@ html[data-active-page="home"] .side{display:none}
 <script defer src="assets/memo-transition.js?v=20261217-graphic"></script>
 <script defer src="assets/index-pull.js?v=4-graphic"></script>
 <link rel="stylesheet" href="assets/card-pages.css">
+<link rel="stylesheet" href="assets/inbox.css?v=20261217">
+<script src="assets/inbox.js?v=20261217" defer></script>
 </head>
 <body>
 <div class="app"><aside class="side"><div class="workspace-brand"><div class="brand"><a href="#home" aria-label="Workspace home">Workspace</a></div><p class="small editable workspace-save-status" hidden id="cloudStatus" role="status" aria-live="polite">로그인 상태를 확인하고 있어요.</p></div>
 <div class="small">WORKSPACE</div>
 <nav lang="en" class="workspace-nav" aria-label="Main navigation">
 <a class="workspace-link" href="#home" data-page="home"><span class="nav-symbol" aria-hidden="true">⌂</span>Home</a>
+<a class="workspace-link" href="#inbox" data-page="inbox">Inbox</a>
 <a class="workspace-link" href="#memo" data-page="memo">Memo</a>
 <a class="workspace-link" href="#milestones" data-page="milestones"><span class="nav-symbol" aria-hidden="true">☷</span>Milestones</a>
 <a class="workspace-link" href="#pdf" data-page="pdf"><span class="nav-symbol" aria-hidden="true">▤</span>PDF Library</a>
@@ -214,10 +217,11 @@ html[data-active-page="home"] .side{display:none}
         <a class="index-row slot-right" style="--layer:10" href="#arduino"><img class="home-pixel-icon" src="assets/dashboard-objects/retro-v1/arduino.svg" alt="" decoding="async"><span class="index-tab"><small aria-hidden="true">08</small><span>Arduino Sketchbook</span></span><span class="index-preview" aria-hidden="true">Code, wiring and project settings</span></a>
       </section>
       <section class="index-group" aria-labelledby="index-files">
-        <h2 id="index-files" class="index-row" style="--layer:11"><span class="index-tab">Files<small aria-hidden="true">03</small></span></h2>
+        <h2 id="index-files" class="index-row" style="--layer:11"><span class="index-tab">Files<small aria-hidden="true">04</small></span></h2>
         <a class="index-row slot-middle" style="--layer:12" href="#archive"><img class="home-pixel-icon" src="assets/dashboard-objects/retro-v1/cabinet-v2.png" alt="" decoding="async"><span class="index-tab"><small aria-hidden="true">09</small><span>File Cabinet</span></span><span class="index-preview" aria-hidden="true">Stored files and downloads</span></a>
         <a class="index-row slot-right" style="--layer:13" href="#transfers"><img class="home-pixel-icon" src="assets/dashboard-objects/retro-v1/transfers.png" alt="" decoding="async"><span class="index-tab"><small aria-hidden="true">10</small><span>File Transfer</span></span><span class="index-preview" aria-hidden="true">Files shared between workspaces</span></a>
         <a class="index-row slot-middle" style="--layer:14" href="#memo"><img class="home-pixel-icon" src="assets/tab-icons/memo.svg" alt="" decoding="async"><span class="index-tab"><small aria-hidden="true">11</small><span>Memo</span></span><span class="index-preview" aria-hidden="true">Copy and paste between devices</span></a>
+        <a class="index-row slot-right" style="--layer:15" href="#inbox"><img class="home-pixel-icon" src="assets/tab-icons/inbox.svg" alt="" decoding="async"><span class="index-tab"><small aria-hidden="true">12</small><span>Inbox</span></span><span class="index-preview" aria-hidden="true">Collect now. Sort later.</span></a>
       </section>
     </nav>
     <header class="index-front"><h1 id="homeTitle" tabindex="-1">3Dowon Workspace</h1></header>
@@ -245,6 +249,24 @@ html[data-active-page="home"] .side{display:none}
 <footer class="retro-status" id="pixelStatusBar"></footer></div>
 <aside class="retro-desktop-side pixel-desktop" id="pixelAccessories" aria-label="Desktop accessories"><figure class="retro-desktop-icon"><img src="assets/dashboard-objects/retro-v1/recycle.png" alt="" decoding="async"><figcaption>Recycle Bin</figcaption></figure></aside>
 </section>
+<section id="inboxPage" data-screen="inbox" aria-labelledby="inboxTitle" hidden>
+  <header class="inbox-heading"><div><h1 id="inboxTitle" tabindex="-1">Inbox</h1><p class="inbox-eyebrow">COLLECT NOW. SORT LATER.</p><h2>일단, 여기에 담아두세요.</h2><p>링크도, 사진도, 떠오른 생각도. 고르는 건 나중에.</p></div><span class="inbox-stamp" aria-hidden="true">IN<br>BOX ↙</span></header>
+  <form id="inboxForm" class="inbox-composer">
+    <fieldset id="inboxFields" disabled>
+      <label class="sr-only" for="inboxText">담아둘 내용</label><textarea id="inboxText" maxlength="20000" rows="4" placeholder="무엇이든 붙여넣거나 적어보세요.&#10;이미지를 끌어다 놓아도 좋아요."></textarea>
+      <div id="inboxAttachments" class="inbox-attachments"></div>
+      <div class="inbox-compose-tools"><div class="inbox-input-tools"><button type="button" class="btn" id="inboxUpload">＋ 이미지</button><button type="button" class="btn" id="inboxCamera">↗ 사진 촬영</button><label class="sr-only" for="inboxKind">자료 종류</label><select id="inboxKind"><option value="note">자동 분류</option><option value="idea">아이디어</option><option value="task">할 일</option></select></div><button class="btn primary" id="inboxSubmit" type="submit">담아두기 ↙</button></div>
+      <input id="inboxFiles" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" multiple hidden><input id="inboxCapture" type="file" accept="image/*" capture="environment" hidden>
+    </fieldset>
+  </form>
+  <div class="inbox-caption"><span id="inboxDraft">Ctrl / ⌘ + Enter로 빠르게 담기</span><span>이미지 4장 · 장당 8MB</span></div>
+  <div class="inbox-feedback"><p id="inboxStatus" role="status" aria-live="polite"></p><button class="btn" id="inboxLogin" hidden>로그인하고 연결</button></div>
+  <div class="inbox-toolbar"><nav id="inboxTabs" aria-label="보관 위치"><button type="button" data-inbox-state="inbox" aria-pressed="true">담긴 것 <span>0</span></button><button type="button" data-inbox-state="saved" aria-pressed="false">보관함 <span>0</span></button><button type="button" data-inbox-state="trash" aria-pressed="false">휴지통 <span>0</span></button></nav><div class="inbox-search"><label class="sr-only" for="inboxSearch">불러온 자료 검색</label><input id="inboxSearch" type="search" placeholder="불러온 자료 검색"><button class="btn" id="inboxRefresh">새로고침</button></div></div>
+  <div class="inbox-list-heading"><span id="inboxListLabel">아직 고르지 않은 것들</span><label>종류 <select id="inboxFilter"><option value="all">전체</option><option value="link">링크</option><option value="image">이미지</option><option value="note">텍스트</option><option value="task">할 일</option><option value="idea">아이디어</option></select></label></div>
+  <div id="inboxList" class="inbox-grid"></div><button class="btn inbox-more" id="inboxMore" hidden>이전 자료 더 불러오기</button>
+  <dialog id="inboxImageDialog"><form method="dialog"><button class="btn" autofocus>닫기 ×</button></form><img alt="선택한 이미지 원본"></dialog>
+</section>
+
 <section id="memoPage" data-screen="memo" aria-labelledby="memoTitle" hidden>
   <div class="memo-top"><a class="memo-home" href="#home">← Home</a></div>
   <div class="memo-folder">
@@ -430,6 +452,7 @@ html[data-active-page="home"] .side{display:none}
 <a class="retro-task" href="#pdf" data-page="pdf"><img src="assets/dashboard-objects/retro-v1/library.png" alt="" decoding="async"><span>PDF Library</span></a>
 <a class="retro-task" href="#ideas" data-page="ideas"><img src="assets/dashboard-objects/retro-v1/ideas.png" alt="" decoding="async"><span>Reference</span></a>
 <a class="retro-task" href="#wirenest" data-page="wirenest"><img src="assets/dashboard-objects/retro-v1/wirenest.png" alt="" decoding="async"><span>WireNest</span></a>
+<a class="retro-task" href="#inbox" data-page="inbox"><img src="assets/tab-icons/inbox.svg" alt=""><span>Inbox</span></a>
 <a class="retro-task" href="#memo" data-page="memo"><img src="assets/tab-icons/memo.svg" alt=""><span>Memo</span></a>
 <a class="retro-task" href="#archive" data-page="archive"><img src="assets/dashboard-objects/retro-v1/cabinet-v2.png" alt="" decoding="async"><span>File Cabinet</span></a>
 <a class="retro-task" href="#transfers" data-page="transfers"><img src="assets/dashboard-objects/retro-v1/transfers.png" alt="" decoding="async"><span>File Transfer</span></a>
@@ -438,6 +461,7 @@ html[data-active-page="home"] .side{display:none}
 <a class="retro-task" href="#operations" data-page="operations"><img src="assets/tab-icons/operations.svg" alt=""><span>프로젝트 현황</span></a>
 <a class="retro-task" href="#hardware" data-page="hardware"><img src="assets/dashboard-objects/retro-v1/hardware.png" alt="" decoding="async"><span>Hardware Sheet</span></a></nav><time id="retroClock" class="retro-clock" aria-label="Current time"></time></div>
 <nav class="retro-start-menu" lang="en" id="retroStartMenu" aria-label="Start menu" hidden><a href="#home"><img src="assets/dashboard-objects/retro-v1/computer.png" alt="" decoding="async"><span>Home</span></a>
+<a href="#inbox"><img src="assets/tab-icons/inbox.svg" alt=""><span>Inbox</span></a>
 <a href="#memo"><img src="assets/tab-icons/memo.svg" alt=""><span>Memo</span></a>
 <a href="#milestones"><img src="assets/dashboard-objects/retro-v1/milestones.png" alt="" decoding="async"><span>Milestones</span></a>
 <a href="#pdf"><img src="assets/dashboard-objects/retro-v1/library.png" alt="" decoding="async"><span>PDF Library</span></a>
@@ -499,7 +523,7 @@ document.addEventListener("keydown",e=>{
 });
 let tab="connections",month=new Date(),selected=day(),edit=null,detailId=null;
 const current=()=>state.projects.find(p=>p.id===state.selectedId)||state.projects[0];
-const pages={memo:"Memo",operations:"프로젝트 현황",home:"홈",milestones:"프로젝트 일정",pdf:"PDF 자료실",ideas:"Reference",wirenest:"WireNest",transfers:"파일 전송",archive:"File Cabinet",signaltester:"신호 테스트",hardware:"하드웨어 구매",arduino:"Arduino Sketchbook"};
+const pages={inbox:"Inbox",memo:"Memo",operations:"프로젝트 현황",home:"홈",milestones:"프로젝트 일정",pdf:"PDF 자료실",ideas:"Reference",wirenest:"WireNest",transfers:"파일 전송",archive:"File Cabinet",signaltester:"신호 테스트",hardware:"하드웨어 구매",arduino:"Arduino Sketchbook"};
 const projectHref=pid=>"#milestones/"+encodeURIComponent(pid);
 function route(focus=false){
  const requested=location.hash.slice(1),isProject=requested.startsWith("milestones/");
