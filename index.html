@@ -151,7 +151,7 @@ html[data-active-page="home"] .side{display:none}
 <link rel="stylesheet" href="assets/poster-theme.css?v=20261122-black">
 <link rel="stylesheet" href="assets/retro-home.css?v=20261124-taskbar-nine">
 <script src="assets/dashboard-session.js?v=1" defer></script>
-<script src="assets/retro-desktop.js?v=20261216-session" defer></script>
+<script src="assets/retro-desktop.js?v=classic-desktop" defer></script>
 <link rel="stylesheet" href="assets/retro-pages.css?v=20261122-pdf-previews-v1">
 <link rel="stylesheet" href="assets/retro-milestones.css?v=20261122-map-tools-v2">
 <link rel="stylesheet" href="assets/retro-wirenest.css?v=20261122-v1">
@@ -160,9 +160,9 @@ html[data-active-page="home"] .side{display:none}
 <link rel="stylesheet" href="assets/operations-workspace.css?v=20261217-home-link">
 <link rel="stylesheet" href="assets/operations-mobile.css?v=20261217-compact-v1">
 <link rel="stylesheet" href="assets/archive.css?v=20261126-large">
-<link rel="stylesheet" href="assets/folio-home.css?v=index-pull-2">
-<link rel="stylesheet" href="assets/home-graphic.css?v=1">
-<script src="assets/home-graphic.js?v=1"></script>
+<link rel="stylesheet" href="assets/folio-home.css?v=classic-desktop">
+<link rel="stylesheet" href="assets/home-graphic.css?v=2">
+<script src="assets/home-graphic.js?v=2"></script>
 <link rel="stylesheet" href="assets/memo.css?v=20261216-folder-1">
 <script src="assets/memo.js?v=20261216" defer></script>
 <script defer src="assets/memo-transition.js?v=20261217-graphic"></script>
@@ -187,12 +187,12 @@ html[data-active-page="home"] .side{display:none}
 <p class="small side-note">Plans, ideas, and tools.<br>One place for my work.</p></aside>
 <main class="main"><div class="snapshot">Read-only shared snapshot. Data reflects the time of export.</div>
 <section lang="en" id="homePage" data-screen="home" aria-labelledby="homeTitle">
-<div id="retroMainWindow" class="index-home">
   <fieldset class="home-graphic-picker" lang="ko">
     <legend class="sr-only">홈 그래픽</legend>
     <label><input type="radio" name="homeGraphic" value="card" checked><span>카드</span></label>
     <label><input type="radio" name="homeGraphic" value="pixel"><span>픽셀</span></label>
   </fieldset>
+<div class="index-home" id="cardHome">
   <div class="index-stack">
     <nav aria-label="Workspace files">
       <section class="index-group" aria-labelledby="index-projects">
@@ -226,13 +226,24 @@ html[data-active-page="home"] .side{display:none}
   <span id="retroHomeStatus" role="status"></span>
   <button type="button" data-retro-action="note">Quick note</button>
   <button type="button" id="dashboardSession" hidden>대시보드 로그인</button>
-  <button type="button" id="retroComputer" data-sync-on-click>GitHub sync</button>
+  <button type="button" id="retroComputer" data-sync-on-click><img class="pixel-desktop" src="assets/dashboard-objects/retro-v1/computer.png" alt=""><span>GitHub sync</span></button>
 </footer>
 <section id="retroNote" aria-labelledby="retroNoteTitle" hidden>
   <header><h2 id="retroNoteTitle">Quick note</h2><button type="button" data-retro-action="close-note">Close note</button></header>
   <textarea id="retroNoteText" aria-label="Quick note, saved on this device" maxlength="4000" spellcheck="false">Make something today.</textarea>
 </section>
-</div></section>
+</div>
+<div class="retro-window pixel-desktop" id="retroMainWindow">
+<header class="retro-titlebar"><img src="assets/dashboard-objects/retro-v1/milestones.png" alt="" decoding="async"><h1 id="pixelHomeTitle" tabindex="-1">Workspace</h1><div class="retro-controls">
+<button type="button" class="retro-control" data-retro-action="minimize" aria-label="Minimize Workspace">_</button>
+<button type="button" class="retro-control" data-retro-action="maximize" aria-label="Maximize Workspace" aria-pressed="false">□</button>
+<button type="button" class="retro-control" data-retro-action="minimize" aria-label="Close Workspace window">×</button></div></header>
+<div class="retro-menubar" aria-label="Workspace tools"><button class="retro-tool" type="button" data-retro-action="menu">File</button><button class="retro-tool" type="button" data-retro-action="maximize" aria-pressed="false">View</button><button class="retro-tool" type="button" data-retro-action="menu">Tools</button><button class="retro-tool" type="button" data-retro-action="help">Help</button></div>
+<nav class="catalog-grid" id="pixelCatalog" aria-label="Workspace tools">
+<div class="retro-welcome"><span aria-hidden="true">⚙</span><p>A place for things<br>in progress.</p></div></nav>
+<footer class="retro-status" id="pixelStatusBar"></footer></div>
+<aside class="retro-desktop-side pixel-desktop" id="pixelAccessories" aria-label="Desktop accessories"><figure class="retro-desktop-icon"><img src="assets/dashboard-objects/retro-v1/recycle.png" alt="" decoding="async"><figcaption>Recycle Bin</figcaption></figure></aside>
+</section>
 <section id="memoPage" data-screen="memo" aria-labelledby="memoTitle" hidden>
   <div class="memo-top"><a class="memo-home" href="#home">← Home</a></div>
   <div class="memo-folder">

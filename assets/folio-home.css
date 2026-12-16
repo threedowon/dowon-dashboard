@@ -1,13 +1,13 @@
-html[data-active-page="home"] {
+html[data-active-page="home"]:not([data-home-graphic="pixel"]) {
   --index-paper:#dededc;
   --index-ink:#151614;
   background:var(--index-paper);
   scroll-behavior:auto;
 }
-html[data-active-page="home"] body, html[data-active-page="home"] .main { padding:0; background:var(--index-paper); }
-html[data-active-page="home"] .app { display:block; max-width:none; padding:0; }
-html[data-active-page="home"] :is(.retro-taskbar,.side) { display:none; }
-#homePage:not([hidden]) { display:block; padding:0; color:var(--index-ink); font-family:Arial,Helvetica,sans-serif; }
+html[data-active-page="home"]:not([data-home-graphic="pixel"]) body, html[data-active-page="home"]:not([data-home-graphic="pixel"]) .main { padding:0; background:var(--index-paper); }
+html[data-active-page="home"]:not([data-home-graphic="pixel"]) .app { display:block; max-width:none; padding:0; }
+html[data-active-page="home"]:not([data-home-graphic="pixel"]) :is(.retro-taskbar,.side) { display:none; }
+html:not([data-home-graphic="pixel"]) #homePage:not([hidden]) { display:block; padding:0; color:var(--index-ink); font-family:Arial,Helvetica,sans-serif; }
 #homePage [hidden] { display:none; }
 #homePage *,#homePage ::before,#homePage ::after { transition:none; animation:none; }
 
@@ -73,12 +73,12 @@ a.index-row:focus-visible .index-tab { text-decoration:underline; text-underline
   position:absolute; bottom:14px; left:4%; right:4%; display:flex; flex-wrap:wrap;
   align-items:center; justify-content:flex-end; gap:12px;
 }
-.index-tools button,#retroNote button { border:0; border-bottom:1px solid currentColor; background:transparent; border-radius:0; padding:4px 0; color:inherit; font:13px Arial,sans-serif; }
+.index-tools button,.index-home #retroNote button { border:0; border-bottom:1px solid currentColor; background:transparent; border-radius:0; padding:4px 0; color:inherit; font:13px Arial,sans-serif; }
 #retroHomeStatus { flex:1; font-size:12px; }
-#retroNote { position:absolute; z-index:2; right:4%; bottom:55px; width:min(320px,92%); padding:16px; border:1px solid; background:#f4f3ec; }
-#retroNote header { display:flex; align-items:center; justify-content:space-between; }
-#retroNote h2 { font-size:18px; margin:0; }
-#retroNote textarea { width:100%; margin-top:10px; }
+.index-home #retroNote { position:absolute; z-index:2; right:4%; bottom:55px; width:min(320px,92%); padding:16px; border:1px solid; background:#f4f3ec; }
+.index-home #retroNote header { display:flex; align-items:center; justify-content:space-between; }
+.index-home #retroNote h2 { font-size:18px; margin:0; }
+.index-home #retroNote textarea { width:100%; margin-top:10px; }
 @media(max-width:620px) {
   .index-stack { width:96%; --pitch:calc(var(--tab-height) + 2px); --tab-height:29px; }
   .index-row { margin-inline:calc(7% - var(--layer) * .32%); }

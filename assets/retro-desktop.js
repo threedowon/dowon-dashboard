@@ -31,7 +31,11 @@
   computer.title=directSync?'Sync with GitHub or sign in':'Double-click to sync with GitHub or sign in';
   computer.addEventListener('dblclick',syncComputer);
   // Native button keyboard activation produces a click with detail 0.
-  computer.addEventListener('click',event=>{if(directSync||event.detail===0)syncComputer();});
+  computer.addEventListener('click', event => {
+    const desktop = document.documentElement.dataset.homeGraphic === 'pixel';
+    if (desktop) restore();
+    if (event.detail === 0 || (directSync && !desktop)) syncComputer();
+  });
   start.addEventListener('click', toggleMenu);
   document.addEventListener('click', e => { if (!menu.contains(e.target) && !start.contains(e.target) && !e.target.closest('[data-retro-action="menu"]')) closeMenu(); });
   document.addEventListener('keydown', e => { if(e.key === 'Escape' && !menu.hidden) { closeMenu(); start.focus(); } });
@@ -41,7 +45,7 @@
       case 'restore': restore(); location.hash='home'; break;
       case 'minimize': setMaximized(false); panel.hidden=true; $('retroComputer').focus(); break;
       case 'maximize': setMaximized(!$('homePage').classList.contains('retro-maximized')); break;
-      case 'note': $('retroNote').hidden=false; $('retroNoteText').focus(); closeMenu(); break;
+      case 'note': if(document.documentElement.dataset.homeGraphic==='pixel')restore(); $('retroNote').hidden=false; $('retroNoteText').focus(); closeMenu(); break;
       case 'close-note': $('retroNote').hidden=true; break;
       case 'help': $('retroHomeStatus').textContent='Click an icon to open a tool. Use the taskbar to switch pages.'; break;
     }
