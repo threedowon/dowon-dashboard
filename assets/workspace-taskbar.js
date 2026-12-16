@@ -6,7 +6,7 @@
   const base = new URL('../', script.src);
   const page = script.dataset.page || 'home';
   const items = [
-    ['home','Home','computer'], ['milestones','Milestones','milestones'],
+    ['home','Home','computer'], ['memo','Memo','library'], ['milestones','Milestones','milestones'],
     ['pdf','PDF Library','library'], ['ideas','Reference','ideas'],
     ['wirenest','WireNest','wirenest'], ['transfers','File Transfer','transfers'], ['archive','File Cabinet','cabinet-v2'], ['signaltester','Signal Tester','signaltester'],
     ['hardware','Hardware Sheet','hardware'], ['arduino','Arduino Sketchbook','arduino'],
