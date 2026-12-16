@@ -38,7 +38,7 @@
 
   files.addEventListener('click', async event => {
     const link = event.target.closest('a.index-row');
-    if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+    if (!link || link.hash === '#memo' || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
         event.shiftKey || event.altKey || link.target || !link.getAttribute('href').startsWith('#') ||
         reduceMotion.matches || !Element.prototype.animate) return;
     event.preventDefault();
@@ -64,6 +64,7 @@
     clear(current);
     if ((destination && destination !== '#home') || reduceMotion.matches || !Element.prototype.animate) return;
     const previous = new URL(event.oldURL).hash.split('/')[0];
+    if (previous === '#memo') return;
     const link = [...files.querySelectorAll('a.index-row[href^="#"]')].find(item => item.hash === previous);
     if (!link || !link.getClientRects().length) return;
 
