@@ -7,7 +7,7 @@ import re
 import socket
 import threading
 import time
-from tester_osc import OSCMonitor
+from tester_osc import OSCMonitor, decode_packet
 from tester_fields import JSONFields
 
 try:
@@ -281,7 +281,7 @@ class TransportHub:
                     session.state.update(status='open', stage='receive', detail=detail, local=local, openedAt=time.time()*1000)
                 self._event(session, 'SYSTEM', 'open', 'open', label, detail, local=local)
                 if profile['type'] == 'enttec':
-                    initial = self.send(profile, {'on': [False] * 4})
+                    initial = self.send(profile, {'on': [False] * 4, 'origin': '연결 시 전체 소등'})
                     if not initial['ok']:
                         raise OSError('Initial blackout failed; reconnect before use.')
                 session.thread = threading.Thread(target=self._read, args=(session,), daemon=True, name=profile['type']+'-receive')
@@ -331,12 +331,20 @@ class TransportHub:
 
     def send(self, profile, body):
         dmx = dmx_settings(body) if profile['type'] == 'enttec' else None
+        evidence = {'lighting': dmx, 'origin': body.get('origin') or '수동 조작'} if dmx else {}
         packet = dmx_frame(profile, dmx) if dmx is not None else encode_payload(body)
+        if profile['type'] == 'udp' and packet.startswith((b'/', b'#bundle')):
+            try:
+                messages = decode_packet(packet)
+                if messages:
+                    evidence['oscAddress'] = messages[0]['address']
+            except ValueError:
+                pass
         with self.lock:
             session = self.sessions.get(profile['id'])
             if not session or session.profile != profile or session.state['status'] != 'open':
                 session = session or Session(profile)
-                return self._event(session, 'TX', 'send', 'error', 'Connection is not open', 'Open this connection before sending data.')
+                return self._event(session, 'TX', 'send', 'error', 'Connection is not open', 'Open this connection before sending data.', **evidence)
             with session.write_lock:
                 started = time.monotonic()
                 try:
@@ -361,17 +369,17 @@ class TransportHub:
                         if session.state['error'] and session.state['error']['stage'] == 'send':
                             session.state.update(error=None, stage='receive', detail='Send completed. Waiting for received data.')
                     return self._event(session, 'TX', 'send', 'sent', 'Bytes sent' if profile['type'] in ('serial', 'enttec') else 'Datagram sent', detail,
-                                       packet=packet_preview(packet), peer=peer, elapsed=round((time.monotonic()-started)*1000))
+                                       packet=packet_preview(packet), peer=peer, **evidence, elapsed=round((time.monotonic()-started)*1000))
                 except Exception as error:
                     label, detail = diagnose(error, 'send', profile['type'])
                     with session.lock:
                         session.state['error'] = {'label': label, 'detail': detail, 'raw': str(error)[:500], 'stage': 'send'}
                         session.state.update(stage='send', detail=detail)
-                    return self._event(session, 'TX', 'send', 'error', label, detail, packet=packet_preview(packet), error=str(error)[:500])
+                    return self._event(session, 'TX', 'send', 'error', label, detail, **evidence, packet=packet_preview(packet), error=str(error)[:500])
 
     def _close(self, session, announce=True):
         if session.profile['type'] == 'enttec' and session.state['status'] == 'open':
-            self.send(session.profile, {'on': [False] * 4})
+            self.send(session.profile, {'on': [False] * 4, 'origin': '연결 종료 · 전체 소등'})
         with session.lock:
             was_open = session.state['status'] == 'open'
             session.stop.set()

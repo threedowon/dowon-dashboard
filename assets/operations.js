@@ -5,8 +5,8 @@
  const today=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
  const time=value=>value?new Date(value).toLocaleString('ko-KR',{timeZone:'Asia/Tokyo',hour12:false}):'아직 수신 없음';
  const clock=value=>new Date(value).toLocaleTimeString('en-GB',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
- const names={projects:'전체 프로젝트',overview:'기기 현황',stats:'체험 통계',programs:'기기 현황',logs:'오류 기록',settings:'설정','new-project':'새 프로젝트 만들기',register:'프로그램 등록',program:'프로그램 상세'};
- const descriptions={projects:'운영 상태를 확인할 프로젝트를 선택하세요.',overview:'오늘 현장에서 먼저 확인할 것',stats:'선택한 날짜의 체험 횟수와 완료 결과를 확인하세요.',programs:'PC 상태와 실행 중인 프로그램을 한눈에 확인하세요.',logs:'발생한 문제와 복구, 확인 이력을 관리합니다.',settings:'이 프로젝트의 통계 표시와 콘텐츠, 알림을 관리하세요.','new-project':'프로젝트를 만든 뒤 필요한 프로그램을 연결하세요.',program:'상태와 오류를 확인하고 프로그램 정보를 관리하세요.',register:'연결할 프로그램의 기본 정보를 입력하세요.'};
+ const names={live:'실시간 로그',projects:'전체 프로젝트',overview:'기기 현황',stats:'체험 통계',programs:'기기 현황',logs:'오류 기록',settings:'설정','new-project':'새 프로젝트 만들기',register:'프로그램 등록',program:'프로그램 상세'};
+ const descriptions={live:'최근 24시간의 신호를 눌러 원인과 결과를 확인하세요.',projects:'운영 상태를 확인할 프로젝트를 선택하세요.',overview:'오늘 현장에서 먼저 확인할 것',stats:'선택한 날짜의 체험 횟수와 완료 결과를 확인하세요.',programs:'PC 상태와 실행 중인 프로그램을 한눈에 확인하세요.',logs:'발생한 문제와 복구, 확인 이력을 관리합니다.',settings:'이 프로젝트의 통계 표시와 콘텐츠, 알림을 관리하세요.','new-project':'프로젝트를 만든 뒤 필요한 프로그램을 연결하세요.',program:'상태와 오류를 확인하고 프로그램 정보를 관리하세요.',register:'연결할 프로그램의 기본 정보를 입력하세요.'};
  const kindNames={'program.autostart':'자동 실행',error:'오류',recovered:'복구','experience.start':'체험 시작','experience.complete':'정상 완료','experience.abandoned':'중도 종료','experience.interrupted':'종료 확인 불가'};
  const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
  const registrationResults=new Map(),reviewDrafts=new Map();
@@ -76,13 +76,13 @@
   bindLink($('opsBackToList'),{page:'projects'});bindLink($('opsCancelProject'),{page:'projects'});
   for(const a of root.querySelectorAll('[data-ops-page]')){const page=a.dataset.opsPage;a.hidden=page==='stats'&&!!p&&!p.track_experiences;bindLink(a,{page});a.setAttribute('aria-current',(route.page===page||(['register','program'].includes(route.page)&&page==='programs'))?'page':'false');}
   $('opsAddPc').hidden=route.page!=='programs'||!!p?.archived_at;
-  const primary=$('opsPrimaryAction');primary.hidden=['new-project','register','program','logs','stats','settings'].includes(route.page);primary.textContent=global?'+ 새 프로젝트':'+ 프로그램 등록';primary.hidden=primary.hidden||!!p?.archived_at;bindLink(primary,{page:global?'new-project':'register'},!global);
+  const primary=$('opsPrimaryAction');primary.hidden=['new-project','register','program','logs','stats','settings','live'].includes(route.page);primary.textContent=global?'+ 새 프로젝트':'+ 프로그램 등록';primary.hidden=primary.hidden||!!p?.archived_at;bindLink(primary,{page:global?'new-project':'register'},!global);
   bindLink($('opsAllProjects'),{page:'projects'});bindLink($('opsRegisterAnother'),{page:'register'},true);bindLink($('opsCancelRegister'),{page:'programs'});bindLink($('opsRegistrationDone'),{page:'programs'});
   const scope=$('opsScopeBar');if(route.page==='programs'){$('opsProgramsPage').insertBefore(scope,$('opsProgramsPage').querySelector('.ops-list-tools'));scope.append($('opsProgramSearch').closest('label'));}else {$('opsStatus').before(scope);$('opsProgramsPage').querySelector('.ops-list-tools').prepend($('opsProgramSearch').closest('label'));}
-  const scoped=['overview','stats','programs','logs'].includes(route.page);$('opsScopeBar').hidden=!scoped;
+  const scoped=['overview','stats','programs','logs','live'].includes(route.page);$('opsScopeBar').hidden=!scoped;
   $('opsContentScopeLabel').hidden=!contents().length;
-  $('opsDateLabel').hidden=route.page==='programs';$('opsToday').hidden=route.page==='programs';
-  $('opsScopeHint').textContent=route.page==='programs'?'15초마다 자동 갱신':'UTC+09 기준';
+  $('opsDateLabel').hidden=$('opsToday').hidden=['programs','live'].includes(route.page);
+  $('opsScopeHint').textContent=route.page==='live'?'최근 100건':route.page==='programs'?'15초마다 자동 갱신':'UTC+09 기준';
   $('opsDate').value=route.date;$('opsPeriodFilters').hidden=route.page!=='stats';for(const b of $('opsPeriodFilters').querySelectorAll('button'))b.setAttribute('aria-pressed',String(Number(b.dataset.days)===route.days));
   if(data){selectOptions('opsProjectSwitch',data.projects,route.project);selectOptions('opsContentScope',contents(),route.content,'전체 콘텐츠');if(route.content==='__common__'){$('opsContentScope').append(new Option('공용','__common__'));$('opsContentScope').value='__common__';}const chips=$('opsContentChips');chips.replaceChildren();for(const c of [{id:'',name:'전체 콘텐츠'},...contents(),{id:'__common__',name:'공용'}]){const a=link(c.name,{content:c.id},'ops-chip');a.setAttribute('aria-current',c.id===route.content?'page':'false');chips.append(a);}$('opsNavIssueCount').textContent=project()?.openErrors||'';}
   for(const screen of root.querySelectorAll('[data-ops-screen]'))screen.hidden=screen.dataset.opsScreen!==route.page;
@@ -386,12 +386,59 @@
   renderSettingsExtras();
   $('opsArchiveProject').textContent=project()?.archived_at?'프로젝트 다시 열기':'운영 종료';$('opsArchiveProject').disabled=readonly;
  }
+ const stepNames={'osc.sent':'OSC 전송','osc.failed':'OSC 전송 실패','video.request':'전송 시도','video.ack':'수신기 응답','video.unconfirmed':'응답 미확인','video.blocked':'전송 생략','video.received':'Player 수신','video.result':'신호 처리','video.playing':'영상 재생 확인','video.failed':'영상 재생 실패','light.command':'조명 출력 명령','light.failed':'조명 출력 실패'};
+ let liveScope='',livePending='',liveSteps=[],liveFilter='',liveRevision=0;
+ const liveKey=()=>JSON.stringify([route.project,route.content]);
+ function paintLive(){
+  const host=$('opsLiveRows'),groups=new Map();
+  for(const step of liveSteps){
+   if(!groups.has(step.trace_id))groups.set(step.trace_id,[]);
+   groups.get(step.trace_id).push(step);
+  }
+  const keep=new Set();
+  for(const [id,steps] of groups){
+   const type=steps[0].stage.split('.')[0],light=type==='light',osc=type==='osc';
+   if(liveFilter&&liveFilter!==type)continue;
+   const has=stage=>steps.some(s=>s.stage===stage),first=steps.find(s=>s.stage==='video.request'||s.stage==='video.received')||steps[0];
+   const status=osc?(has('osc.failed')?'전송 실패':'UDP 전송'):light?(has('light.failed')?'출력 실패':'출력 명령 전송'):has('video.failed')?'재생 실패':has('video.playing')?'재생 확인':has('video.blocked')?'전송 생략':has('video.received')||has('video.ack')?'수신 확인 · 재생 미확인':'수신 미확인';
+   let card=document.getElementById('trace-'+id);
+   if(!card){
+    card=node('details',undefined,'ops-live-row');card.id='trace-'+id;card.append(node('summary'),node('ol'),node('p'));
+   }
+   keep.add(card);
+   const signature=JSON.stringify(steps);
+   if(card.dataset.signature!==signature){
+    const [summary,list,note]=card.children;
+    summary.replaceChildren(node('small',clock(first.at)+' · '+(osc?'OSC':light?'조명':'영상')),node('strong',first.target||first.label),node('span',status));
+    list.replaceChildren(...steps.map(s=>{const item=node('li');item.append(node('small',clock(s.at)+' · '+s.label),node('strong',stepNames[s.stage]),node('span',s.message));return item;}));
+    note.textContent=osc?'OSC 전송에는 수신 확인 응답이 없습니다. Player에서 수신한 신호는 영상 로그에 따로 표시됩니다.':light?'등기구의 실제 점등·소등 상태는 미확인입니다.':status.includes('미확인')?'Player 재생 확인 기록을 기다리고 있습니다.':'';
+    note.hidden=!note.textContent;card.dataset.signature=signature;
+   }
+   const index=keep.size-1;if(host.children[index]!==card)host.insertBefore(card,host.children[index]||null);
+  }
+  for(const row of Array.from(host.children))if(!keep.has(row))row.remove();
+  if(!keep.size)host.append(node('p','이 범위에 수신된 로그가 없습니다.','ops-panel-message'));
+ }
+ async function readLive(){
+  if(!active()||route.page!=='live'||readonly)return;
+  const key=liveKey();
+  if(liveScope!==key){liveScope=key;livePending='';liveRevision++;liveSteps=[];$('opsLiveRows').replaceChildren();$('opsLiveState').textContent='불러오는 중';}
+  if(livePending===key)return;
+  const revision=liveRevision;livePending=key;
+  const current=()=>active()&&route.page==='live'&&liveKey()===key&&revision===liveRevision;
+  try{
+   const result=await request('live?'+new URLSearchParams({projectId:route.project,contentId:route.content}));
+   if(current()){liveSteps=result.steps;paintLive();$('opsLiveState').textContent=clock(Date.now())+' 갱신';}
+  }catch(error){if(current())$('opsLiveState').textContent='갱신 실패 · '+error.message;}
+  finally{if(revision===liveRevision)livePending='';}
+ }
+ $('opsLiveFilters').onclick=e=>{const button=e.target.closest('button');if(!button)return;liveFilter=button.dataset.type;for(const b of $('opsLiveFilters').children)b.setAttribute('aria-pressed',String(b===button));paintLive();};
  function render(){
   if(!data)return;
   if(location.hash==='#operations'&&route.page==='stats'&&project()&&!project().track_experiences){navigate({page:'overview'},true);return;}
   prepareForms();chrome();$('opsTelegramBadge').textContent=data.alerts.configured?'● 텔레그램 연결됨':'○ 텔레그램 미연결';
   if(!matches())return;
-  const renders={projects:renderProjects,stats:renderStats,programs:renderPrograms,logs:renderLogs,settings:renderSettings,program:renderProgram};renders[route.page]?.();
+  const renders={live:readLive,projects:renderProjects,stats:renderStats,programs:renderPrograms,logs:renderLogs,settings:renderSettings,program:renderProgram};renders[route.page]?.();
  }
  async function load(){
   if(readonly){notice('공유 문서에는 운영 기록이 포함되지 않습니다.');return;}if(busy){queued=true;return;}busy=true;$('opsRefresh').disabled=true;chrome();
@@ -464,5 +511,6 @@
  window.addEventListener('popstate',restore);window.addEventListener('hashchange',restore);
  setInterval(()=>{if(active()&&!['register','new-project'].includes(route.page))load();},15000);
  if(readonly)for(const form of root.querySelectorAll('form'))for(const c of form.elements)c.disabled=true;
+ setInterval(readLive,3000);
  chrome();if(active())load();
 })();
