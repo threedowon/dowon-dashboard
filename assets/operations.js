@@ -208,7 +208,7 @@
   const q=$('opsLogSearch').value.trim().toLowerCase();
   return logRows().filter(e=>(route.kind==='all'||(route.kind==='experience'?e.kind.startsWith('experience.'):e.kind===route.kind))&&[e.label,e.program_name,e.content_name,e.message,e.code,e.target,connectionText(e)].some(v=>(v||'').toLowerCase().includes(q)));
  }
- function visibleLogs(){return logCandidates().filter(e=>route.review==='all'||e.state===route.review).sort((a,b)=>($('opsUnreviewedFirst').checked?Number(b.state==='unreviewed')-Number(a.state==='unreviewed'):0)||b.at.localeCompare(a.at)||b.id.localeCompare(a.id));}
+ function visibleLogs(){return logCandidates().filter(e=>route.review==='all'||e.state===route.review).sort((a,b)=>b.at.localeCompare(a.at)||b.id.localeCompare(a.id));}
  function showReviewMessage(text,error=false){$('opsReviewStatus').textContent=text;$('opsReviewStatus').classList.toggle('is-error',error);}
  function renderUndo(){
   clearTimeout(undoTimer);const action=undoActions.get(route.project),valid=action&&action.expires>Date.now();
@@ -288,7 +288,6 @@
  $('opsBulkReview').onclick=()=>void changeReviews(visibleLogs().filter(e=>e.issue&&logSelection.has(reviewKey(e.issue))).map(e=>e.issue),true);
  $('opsUndoReview').onclick=()=>void changeReviews([{}],false,true);
  $('opsDismissUndo').onclick=()=>{undoActions.delete(route.project);renderUndo();};
- $('opsUnreviewedFirst').onchange=()=>renderLogs();
  $('opsLogKind').onchange=()=>navigate({kind:$('opsLogKind').value});
  $('opsLogPeriod').onchange=()=>navigate({logDays:Number($('opsLogPeriod').value)});
 

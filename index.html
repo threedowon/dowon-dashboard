@@ -157,7 +157,7 @@ html[data-active-page="home"] .side{display:none}
 <link rel="stylesheet" href="assets/retro-wirenest.css?v=20261122-v1">
 <link rel="stylesheet" href="assets/retro-signaltester.css?v=20261122-v1">
 <link rel="stylesheet" href="assets/arduino-sketchbook.css?v=20261125-sketch-explorer-v1">
-<link rel="stylesheet" href="assets/operations-workspace.css?v=20261216-telegram-icons-v1">
+<link rel="stylesheet" href="assets/operations-workspace.css?v=20261216-logs-newest-v1">
 <link rel="stylesheet" href="assets/archive.css?v=20261126-large">
 <link rel="stylesheet" href="assets/folio-home.css?v=index-pull-2">
 <script defer src="assets/index-pull.js?v=2"></script>
@@ -262,7 +262,7 @@ html[data-active-page="home"] .side{display:none}
 <div class="ops-retire"><div><strong>이 프로그램의 운영을 마쳤나요?</strong><p>이후 수신을 중단하고 기존 체험·오류 기록은 보관합니다. 다시 사용하려면 새로 등록하세요.</p></div><div class="ops-action-row"><button id="opsArchive" class="ops-danger" type="button">운영 종료·보관</button><button id="opsCancelEnrollment" type="button" hidden>미사용 등록 취소</button></div><p id="opsLifecycleStatus" role="status"></p></div></div></section>
 <section data-ops-screen="logs" id="opsLogsPage" hidden>
 <div class="ops-log-toolbar"><label>기간<select id="opsLogPeriod"><option value="1">하루</option><option value="7">최근 7일</option><option value="14" selected>최근 14일</option><option value="30">최근 30일</option></select></label><label class="ops-search"><span class="sr-only">프로그램·연결·오류 검색</span><input id="opsLogSearch" type="search" placeholder="프로그램·연결·오류 검색"></label><label><span class="sr-only">기록 종류</span><select id="opsLogKind"><option value="all">모든 기록</option><option value="error">오류</option><option value="recovered">복구</option><option value="experience">체험</option></select></label></div>
-<div class="ops-list-tools"><div id="opsReviewFilters" class="ops-segments" aria-label="오류 확인 상태"><button type="button" data-review="all">전체</button><button type="button" data-review="unreviewed">미확인</button><button type="button" data-review="reviewed">확인함 · 미복구</button><button type="button" data-review="resolved">복구됨</button></div><label class="ops-log-sort"><input id="opsUnreviewedFirst" type="checkbox" checked>미확인 먼저</label></div>
+<div class="ops-list-tools"><div id="opsReviewFilters" class="ops-segments" aria-label="오류 확인 상태"><button type="button" data-review="all">전체</button><button type="button" data-review="unreviewed">미확인</button><button type="button" data-review="reviewed">확인함 · 미복구</button><button type="button" data-review="resolved">복구됨</button></div><span class="ops-log-sort">최신순</span></div>
 <p id="opsReviewStatus" class="ops-review-status" role="status" aria-live="polite"></p>
 <section class="ops-panel ops-log-list"><div class="ops-scroll"><table class="ops-log-table"><colgroup><col class="ops-col-check"><col class="ops-col-time"><col class="ops-col-program"><col class="ops-col-message"><col class="ops-col-connection"><col class="ops-col-state"><col class="ops-col-action"><col class="ops-col-expand"></colgroup><thead><tr><th><input id="opsLogSelectAll" type="checkbox" aria-label="현재 목록의 미확인 오류 선택 (최대 50건)"></th><th>시각</th><th>프로그램</th><th>오류 내용</th><th>연결</th><th>상태</th><th>확인</th><th><span class="sr-only">상세</span></th></tr></thead><tbody id="opsRecent"></tbody></table></div>
 <div id="opsBulkReviewBar" class="ops-bulk-bar" hidden><strong id="opsSelectedCount"></strong><button id="opsClearLogSelection" type="button">선택 해제</button><small>한 번에 최대 50건</small><button id="opsBulkReview" type="button" class="ops-primary">선택한 오류 확인 ✓</button></div></section>
@@ -406,7 +406,7 @@ html[data-active-page="home"] .side{display:none}
 <dialog id="pdfViewer" aria-labelledby="pdfViewerTitle"><div class="sectionhead"><h2 id="pdfViewerTitle">PDF 보기</h2><button class="btn" id="pdfViewerClose">닫기</button></div><p class="small">미리보기가 표시되지 않으면 파일을 내려받아 열어주세요. <a id="pdfDownload">PDF 다운로드</a></p><iframe id="pdfFrame" title="PDF 미리보기"></iframe></dialog>
 <script src="assets/wirenest-preview.js?v=20261122-v1" defer></script>
 <script src="assets/wirenest.js?v=20261122-delete-key-v1" defer></script>
-<script src="assets/operations.js?v=20261216-telegram-icons-v1" defer></script>
+<script src="assets/operations.js?v=20261216-logs-newest-v1" defer></script>
 <script src="assets/archive.js?v=20261126-large" defer></script>
 <script src="assets/transfers.js?v=20261122-transfer-table-v1" defer></script>
 <script src="library.js?v=20261122-pdf-previews-v1" defer></script>
