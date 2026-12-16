@@ -237,6 +237,15 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
     assert.equal(await run('document.documentElement.scrollWidth<=window.innerWidth'),true,'expanded filters fit '+width);
     await click('#opsMobileFilters');assert.equal(await run("document.getElementById('opsScopeBar').checkVisibility()"),false);
    }
+   if(screen==='programs'){
+    assert.equal(await run("document.querySelector('.ops-pc-card').getBoundingClientRect().top<400"),true,'first PC visible near the top at '+width);
+    assert.equal(await run("document.querySelector('.ops-pc-resources').getBoundingClientRect().bottom<600"),true,'PC resource status is above the fold at '+width);
+    assert.equal(await run("document.getElementById('opsAddPc').checkVisibility()"),false);
+    await click('#opsMobileAddToggle');assert.equal(await run("document.getElementById('opsAddPc').checkVisibility() && document.getElementById('opsPrimaryAction').checkVisibility()"),true);
+    await click('#opsMobileAddToggle');assert.equal(await run("document.getElementById('opsAddPc').checkVisibility()"),false);
+   }
+   if(screen==='logs')assert.equal(await run("document.querySelector('#opsRecent .ops-log-row').getBoundingClientRect().top<360"),true,'first error is visible near the top at '+width);
+   assert.equal(await run("document.querySelector('.ops-appbar').getBoundingClientRect().height<=64"),true,'app bar stays one row at '+width);
    if(width===390)await shot('-phone-'+screen);
    if(width===390&&['programs','logs','stats','program'].includes(screen)){
     await run("document.querySelector('[data-ops-screen]:not([hidden])').scrollIntoView({block:'start'});new Promise(r=>requestAnimationFrame(r))");await delay(80);

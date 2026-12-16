@@ -63,6 +63,7 @@
   selectOptions('opsDevicePc',(data.pcs||[]).filter(p=>!p.revoked),$('opsDevicePc').value,'PC 미지정');
   if(!settingsDirty){const p=project();$('opsDisplayExperiences').checked=!!p?.track_experiences;for(const [id,key] of Object.entries({opsSettingsName:'name',opsSettingsStart:'start_date',opsSettingsEnd:'end_date',opsSettingsZone:'timezone',opsSettingsDescription:'description'}))$(id).value=p?.[key]|| (key==='timezone'?'Asia/Tokyo':'');}renderRegistrationPreview();
  }
+ $('opsMobileAddToggle').onclick=()=>{const expanded=root.classList.toggle('ops-mobile-add-open');$('opsMobileAddToggle').setAttribute('aria-expanded',String(expanded));};
  $('opsMobileFilters').onclick=()=>{const expanded=root.classList.toggle('ops-mobile-filters-open');$('opsMobileFilters').setAttribute('aria-expanded',String(expanded));};
  function chrome(){
   const p=project(),global=!route.project;
@@ -80,6 +81,7 @@
   bindLink($('opsBackToList'),{page:'projects'});bindLink($('opsCancelProject'),{page:'projects'});
   for(const a of root.querySelectorAll('[data-ops-page]')){const page=a.dataset.opsPage;a.hidden=page==='stats'&&!!p&&!p.track_experiences;bindLink(a,{page});a.setAttribute('aria-current',(route.page===page||(['register','program'].includes(route.page)&&page==='programs'))?'page':'false');}
   $('opsAddPc').hidden=route.page!=='programs'||!!p?.archived_at;
+  $('opsMobileAddToggle').hidden=route.page!=='programs'||!!p?.archived_at;
   const primary=$('opsPrimaryAction');primary.hidden=['new-project','register','program','logs','stats','settings','live'].includes(route.page);primary.textContent=global?'+ 새 프로젝트':'+ 프로그램 등록';primary.hidden=primary.hidden||!!p?.archived_at;bindLink(primary,{page:global?'new-project':'register'},!global);
   bindLink($('opsAllProjects'),{page:'projects'});bindLink($('opsRegisterAnother'),{page:'register'},true);bindLink($('opsCancelRegister'),{page:'programs'});bindLink($('opsRegistrationDone'),{page:'programs'});
   const scope=$('opsScopeBar');if(route.page==='programs'){$('opsProgramsPage').insertBefore(scope,$('opsProgramsPage').querySelector('.ops-list-tools'));scope.append($('opsProgramSearch').closest('label'));}else {$('opsStatus').before(scope);$('opsProgramsPage').querySelector('.ops-list-tools').prepend($('opsProgramSearch').closest('label'));}
@@ -150,7 +152,7 @@
  const pcKeys=new Map(),pcStates={online:'응답 정상',offline:'응답 없음',unconnected:'연결 전',archived:'운영 종료'};
  const gb=n=>(n/1073741824).toLocaleString('ko-KR',{maximumFractionDigits:1});
  const pcDialog=node('dialog',undefined,'ops-pc-dialog');root.append(pcDialog);
- const addPc=node('button','+ PC 등록','ops-primary');addPc.id='opsAddPc';addPc.type='button';const pcActions=node('div',undefined,'ops-pc-actions');$('opsPrimaryAction').before(pcActions);pcActions.append(addPc,$('opsPrimaryAction'));addPc.onclick=()=>openPc(null);
+ const addPc=node('button','+ PC 등록','ops-primary');addPc.id='opsAddPc';addPc.type='button';const pcActions=node('div',undefined,'ops-pc-actions');pcActions.id='opsRegistrationActions';$('opsPrimaryAction').before(pcActions);pcActions.append(addPc,$('opsPrimaryAction'));addPc.onclick=()=>openPc(null);
  let pcInstallerTemplate=null;
  async function downloadPc(config){
   if(!pcInstallerTemplate){const response=await fetch('downloads/pc-monitor-setup.exe?v=20261216-1',{signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('설치 파일을 가져오지 못했습니다. 잠시 후 다시 다운로드하세요.');const bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length<1024||bytes.length>4*1024*1024||bytes[0]!==77||bytes[1]!==90)throw Error('설치 파일 형식을 확인할 수 없습니다.');pcInstallerTemplate=bytes;}

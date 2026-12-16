@@ -1,37 +1,46 @@
+#operationsPage #opsMobileAddToggle { display:none; }
 #operationsPage #opsMobileFilters { display:none; }
 /* Mobile layouts share the desktop controls, data and keyboard behavior. */
 @media (max-width: 760px) {
-  #operationsPage #opsMobileFilters { display:flex; width:100%; justify-content:space-between; min-height:44px; margin-bottom:12px; font-size:12px; color:#596653; background:#edeFE7; border-color:#dfe3d7; white-space:normal; text-align:left; }
+  #operationsPage #opsMobileFilters { display:flex; width:100%; justify-content:space-between; min-height:36px; margin-bottom:8px; padding:5px 10px; font-size:12px; color:#596653; background:#edeFE7; border-color:#dfe3d7; white-space:normal; text-align:left; }
   #operationsPage #opsMobileFilters::after { content:'⌄'; font-size:18px; }
   #operationsPage #opsMobileFilters[aria-expanded=true]::after { content:'⌃'; }
   #operationsPage:not(.ops-mobile-filters-open):is([data-ops-view=logs],[data-ops-view=stats],[data-ops-view=live],[data-ops-view=programs]) #opsScopeBar,
   #operationsPage:not(.ops-mobile-filters-open)[data-ops-view=logs] #opsLogToolbar,
   #operationsPage:not(.ops-mobile-filters-open)[data-ops-view=programs] .ops-list-tools { display:none; }
   #operationsPage { font-size:14px; line-height:1.6; }
-  #operationsPage .ops-appbar { padding:10px 14px; gap:6px; }
-  #operationsPage .ops-appbar>div:first-child { width:100%; flex-wrap:nowrap; gap:8px; }
+  #operationsPage .ops-appbar { padding:6px 12px; gap:6px; flex-wrap:nowrap; min-height:56px; }
+  #operationsPage .ops-appbar>div:first-child { width:auto; flex:1; flex-wrap:nowrap; gap:6px; }
   #operationsPage .ops-home { padding:0; width:40px; min-height:44px; flex-shrink:0; font-size:0; gap:0; }
   #operationsPage .ops-home span { font-size:20px; }
-  #operationsPage .ops-appbar h1 { font-size:15px; letter-spacing:-.6px; }
+  #operationsPage .ops-appbar h1 { display:none; font-size:15px; letter-spacing:-.6px; }
+  #operationsPage:has(.ops-project-switch[hidden]) .ops-appbar h1 { display:block; }
   #operationsPage .ops-project-switch { flex:1; max-width:none; padding:0; margin:0 0 0 auto; border:0; }
   #operationsPage .ops-project-switch select { font-size:16px; min-height:44px; padding:8px; }
-  #operationsPage .ops-app-actions { width:100%; justify-content:flex-end; gap:8px; }
-  #operationsPage .ops-app-actions button { min-height:40px; padding:8px 10px; }
-  #operationsPage #opsSyncStatus { margin-right:auto; font-size:11px; }
-  #operationsPage .ops-workspace { padding:16px 14px calc(32px + env(safe-area-inset-bottom)); }
-  #operationsPage .ops-back { display:inline-flex; align-items:center; min-height:36px; margin:0 0 8px; }
+  #operationsPage .ops-app-actions { width:auto; flex:none; justify-content:flex-end; gap:4px; margin:0; }
+  #operationsPage .ops-app-actions button { min-height:44px; padding:6px 8px; }
+  #operationsPage #opsRefresh { width:40px; font-size:0; padding:0; }
+  #operationsPage #opsRefresh::before { content:"↻"; font-size:23px; }
+  #operationsPage #opsSyncStatus { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  #operationsPage .ops-workspace { padding:6px 14px calc(32px + env(safe-area-inset-bottom)); }
+  #operationsPage .ops-back { display:inline-flex; align-items:center; min-height:32px; margin:0; font-size:11px; }
   #operationsPage .ops-breadcrumb { display:none; }
-  #operationsPage .ops-page-heading { gap:12px; margin-bottom:16px; }
-  #operationsPage .ops-page-heading>div:first-child { flex:1 1 100%; }
-  #operationsPage .ops-page-heading h2 { font-size:23px; letter-spacing:-.7px; }
-  #operationsPage .ops-page-heading p { font-size:13px; line-height:1.6; margin-top:5px; }
+  #operationsPage .ops-page-heading { gap:8px; margin-bottom:10px; }
+  #operationsPage .ops-page-heading>div:first-child { flex:1; }
+  #operationsPage .ops-page-heading h2 { font-size:18px; letter-spacing:-.5px; }
+  #operationsPage .ops-page-heading p { display:none; }
+  #operationsPage:is([data-ops-view=logs],[data-ops-view=live],[data-ops-view=stats],[data-ops-view=settings]) .ops-page-heading { display:none; }
+  #operationsPage #opsMobileAddToggle { display:inline-flex; min-height:36px; padding:5px 10px; font-size:12px; }
+  #operationsPage[data-ops-view=programs]:not(.ops-mobile-add-open) .ops-pc-actions { display:none; }
+  #operationsPage[data-ops-view=programs] .ops-page-heading { flex-wrap:wrap; }
+  #operationsPage[data-ops-view=programs] .ops-page-heading h2 { font-size:16px; }
   #operationsPage .ops-pc-actions:not(:has(>:not([hidden]))) { display:none; }
   #operationsPage .ops-pc-actions { width:100%; margin:0; gap:8px; }
   #operationsPage .ops-pc-actions>:not([hidden]) { flex:1; min-height:44px; font-size:13px; }
   #operationsPage #opsSidebar { position:sticky; top:0; z-index:8; background:#f4f2ed; }
-  #operationsPage [data-ops-screen] { scroll-margin-top:62px; }
-  #operationsPage #opsPageNav { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0; position:static; margin:0 -4px 16px; padding:4px 0 0; background:#f4f2ed; overflow:visible; }
-  #operationsPage #opsPageNav a { min-height:50px; padding:8px 2px; font-size:12px; justify-content:center; gap:3px; flex-wrap:wrap; line-height:1.3; text-align:center; }
+  #operationsPage [data-ops-screen] { scroll-margin-top:48px; }
+  #operationsPage #opsPageNav { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0; position:static; margin:0 -4px 8px; padding:0; background:#f4f2ed; overflow:visible; }
+  #operationsPage #opsPageNav a { min-height:44px; padding:6px 2px; font-size:12px; justify-content:center; gap:3px; flex-wrap:wrap; line-height:1.3; text-align:center; }
   #operationsPage #opsPageNav a[aria-current=page] { color:#37634c; border-color:#427458; }
   #operationsPage .ops-count { height:17px; min-width:17px; font-size:10px; padding:0 4px; }
   #operationsPage :is(button,.ops-button) { min-height:44px; }
@@ -52,6 +61,14 @@
   #operationsPage :is(.ops-health-strip,.ops-metric-strip)>:nth-child(odd) { border-right:1px solid #e8e7e0; }
   #operationsPage :is(.ops-health-strip,.ops-metric-strip)>:last-child:nth-child(odd) { grid-column:1/-1; border:0; }
   #operationsPage :is(.ops-health-strip,.ops-metric-strip) strong { font-size:23px; }
+  #operationsPage #opsProgramsPage .ops-health-strip { grid-template-columns:repeat(5,minmax(0,1fr)); margin-bottom:10px; padding:10px 0; }
+  #operationsPage #opsProgramsPage .ops-health-strip>* { grid-column:auto; display:flex; flex-direction:column; justify-content:center; gap:4px; padding:0 4px; border:0; border-right:1px solid #e8e7e0; }
+  #operationsPage #opsProgramsPage .ops-health-strip>:last-child { border:0; }
+  #operationsPage #opsProgramsPage .ops-health-strip span { font-size:10px; white-space:nowrap; }
+  #operationsPage #opsProgramsPage .ops-health-strip strong { font-size:20px; }
+  #operationsPage #opsLogsPage .ops-list-tools { flex-wrap:nowrap; gap:6px; margin-bottom:8px; }
+  #operationsPage #opsLogsPage #opsReviewFilters { flex:1; width:auto; }
+  #operationsPage #opsLogsPage .ops-log-sort { font-size:10px; white-space:nowrap; }
   #operationsPage .ops-metric-strip>* { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 8px; }
   #operationsPage .ops-metric-strip strong { white-space:nowrap; }
   #operationsPage .ops-metric-strip small { grid-column:1/-1; line-height:1.5; font-size:11px; }
