@@ -157,7 +157,7 @@ html[data-active-page="home"] .side{display:none}
 <link rel="stylesheet" href="assets/retro-wirenest.css?v=20261122-v1">
 <link rel="stylesheet" href="assets/retro-signaltester.css?v=20261122-v1">
 <link rel="stylesheet" href="assets/arduino-sketchbook.css?v=20261125-sketch-explorer-v1">
-<link rel="stylesheet" href="assets/operations-workspace.css?v=20261216-bulk-resolve-v1">
+<link rel="stylesheet" href="assets/operations-workspace.css?v=20261217-home-link">
 <link rel="stylesheet" href="assets/archive.css?v=20261126-large">
 <link rel="stylesheet" href="assets/folio-home.css?v=index-pull-2">
 <link rel="stylesheet" href="assets/memo.css?v=20261216-folder-1">
@@ -267,7 +267,7 @@ html[data-active-page="home"] .side{display:none}
 </form></dialog>
 </section>
 <section id="operationsPage" data-screen="operations" aria-labelledby="operationsTitle" hidden>
-<header class="ops-appbar"><div><img src="assets/tab-icons/operations.svg" alt=""><a href="#home" class="ops-home" aria-label="대시보드 홈으로">▦</a><h1 id="operationsTitle"><a id="opsAllProjects" href="#operations">프로젝트 현황</a></h1><label class="ops-project-switch"><span class="sr-only">프로젝트</span><select id="opsProjectSwitch" aria-label="프로젝트 전환"></select></label></div><div class="ops-app-actions"><span id="opsSyncStatus" role="status">연결 확인 중</span><button id="opsRefresh" type="button">↻ 새로고침</button><button id="opsLogin" type="button">로그인</button></div></header>
+<header class="ops-appbar"><div><img src="assets/tab-icons/operations.svg" alt=""><a href="#home" class="ops-home"><span aria-hidden="true">←</span> 대시보드 홈</a><h1 id="operationsTitle"><a id="opsAllProjects" href="#operations">프로젝트 현황</a></h1><label class="ops-project-switch"><span class="sr-only">프로젝트</span><select id="opsProjectSwitch" aria-label="프로젝트 전환"></select></label></div><div class="ops-app-actions"><span id="opsSyncStatus" role="status">연결 확인 중</span><button id="opsRefresh" type="button">↻ 새로고침</button><button id="opsLogin" type="button">로그인</button></div></header>
 <div class="ops-shell" id="opsShell">
 <div class="ops-workspace"><a id="opsBackToList" class="ops-back" href="#operations">← 모든 프로젝트</a><nav id="opsBreadcrumb" class="ops-breadcrumb" aria-label="현재 위치"></nav>
 <header class="ops-page-heading"><div><h2 id="opsPageTitle" tabindex="-1">전체 프로젝트</h2><p id="opsPageDescription"></p></div><a id="opsPrimaryAction" href="#operations" class="ops-button ops-primary">+ 새 프로젝트</a></header>
