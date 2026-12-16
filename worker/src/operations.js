@@ -1,3 +1,4 @@
+import {runPcWatch} from './operation-pc-watch.js';
 import {pcAdmin,pcHeartbeat,pcSummary,validatePcAssignment} from './operation-pcs.js';
 import {reviewsAdmin} from './operation-reviews.js';
 import {resolveIncident} from './operation-resolution.js';
@@ -42,7 +43,7 @@ export function validateEvent(event,device,now=Date.now()){
 export async function operationsNative(req,env,ctx){
  try{
   if(req.headers.has('origin')||req.headers.has('cookie'))return response({error:'Native client required'},403);
-  if(new URL(req.url).pathname==='/native/operations/pc-heartbeat')return response(await pcHeartbeat(req,requireDB(env),body));
+  if(new URL(req.url).pathname==='/native/operations/pc-heartbeat'){const {notify,pcId,...result}=await pcHeartbeat(req,requireDB(env),body);if(notify&&ctx)ctx.waitUntil(runPcWatch(env,sendTelegram,{pcId}));return response(result);}
   if(new URL(req.url).pathname!=='/native/operations/events'||req.method!=='POST')return response({error:'Not found'},404);
   const db=requireDB(env),credential=(req.headers.get('authorization')||'').match(/^Bearer ([A-Za-z0-9_-]{40,100})$/)?.[1];
   if(!credential)return response({error:'Device key required'},401);

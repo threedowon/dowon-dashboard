@@ -62,7 +62,7 @@ export async function pcHeartbeat(req,db,readBody){
  if(req.method!=='POST')bad('Method not allowed',405);
  const token=(req.headers.get('authorization')||'').match(/^Bearer ([A-Za-z0-9_-]{40,100})$/)?.[1];
  if(!token)bad('PC key required',401);
- const pc=await db.prepare('SELECT id FROM operation_pcs WHERE token_hash=? AND revoked=0').bind(await sha(token)).first();
+ const pc=await db.prepare('SELECT id,alert_state FROM operation_pcs WHERE token_hash=? AND revoked=0').bind(await sha(token)).first();
  if(!pc)bad('PC key invalid or revoked',401);
  const b=await readBody(req,16384),now=Date.now(),number=(n,max)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=max;
  if(!b||typeof b!=='object'||Array.isArray(b))bad('Invalid PC sample');
@@ -75,5 +75,5 @@ export async function pcHeartbeat(req,db,readBody){
  const disks=b.disks.map(({name,total,free})=>({name,total,free}));
  const saved=await db.prepare(`UPDATE operation_pcs SET last_seen=?,sampled_at=?,session_id=?,sequence=?,hostname=?,cpu_percent=?,memory_total=?,memory_available=?,disks=?
   WHERE id=? AND revoked=0 AND token_hash=? AND (sampled_at IS NULL OR sampled_at<?) AND (session_id IS NULL OR session_id!=? OR sequence<?) RETURNING id`).bind(new Date(now).toISOString(),b.sampledAt,b.sessionId,b.sequence,b.hostname,b.cpuPercent,b.memoryTotal,b.memoryAvailable,JSON.stringify(disks),pc.id,await sha(token),b.sampledAt,b.sessionId,b.sequence).first();
- return {ok:true,accepted:!!saved,receivedAt:new Date(now).toISOString()};
+ return {ok:true,accepted:!!saved,notify:!!saved&&pc.alert_state!=='online',pcId:pc.id,receivedAt:new Date(now).toISOString()};
 }

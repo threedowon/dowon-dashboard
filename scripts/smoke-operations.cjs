@@ -11,6 +11,7 @@ sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0005_operation_watch.
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0006_project_workspace.sql'),'utf8'));
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0008_incident_review_revision.sql'),'utf8'));
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0009_pc_monitoring.sql'),'utf8'));
+sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0010_pc_connection_alerts.sql'),'utf8'));
 const wrap=(q,p=[])=>({bind:(...v)=>wrap(q,v),first:async()=>sql.prepare(q).get(...p)||null,all:async()=>({results:sql.prepare(q).all(...p)}),run:async()=>({meta:sql.prepare(q).run(...p)})});
 const db={prepare:wrap,batch:async statements=>{sql.exec('BEGIN');try{const r=[];for(const s of statements)r.push(await s.all());sql.exec('COMMIT');return r;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -29,7 +30,7 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
   if(req.url.startsWith('/api/operations/')){
    if(fail){res.writeHead(503,{'content-type':'application/json'});res.end(JSON.stringify({error:'오프라인 테스트'}));return;}
    const chunks=[];for await(const c of req)chunks.push(c);
-   const r=await operationsAdmin(new Request('http://127.0.0.1'+req.url,{method:req.method,headers:req.headers,...(req.method==='POST'?{body:Buffer.concat(chunks)}:{})}),env);
+   const r=await operationsAdmin(new Request('https://api.3dowon.com'+req.url,{method:req.method,headers:req.headers,...(req.method==='POST'?{body:Buffer.concat(chunks)}:{})}),env);
    res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()));return;
   }
   const url=new URL(req.url,'http://localhost'),file=path.resolve(root,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));
@@ -38,6 +39,7 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const port=server.address().port;
  await app.whenReady();session.defaultSession.webRequest.onBeforeRequest((details,callback)=>callback({cancel:!details.url.startsWith('http://127.0.0.1:'+port)&&!details.url.startsWith('data:')&&!details.url.startsWith('blob:')}));
+ const pcDownloads=[];session.defaultSession.on('will-download',(_event,item)=>{if(!item.getFilename().startsWith('Dowon-PC-Monitor-'))return;const target=path.join(require('node:os').tmpdir(),'pc-installer-smoke-'+crypto.randomUUID()+'.exe');item.setSavePath(target);item.once('done',(_e,state)=>{if(state==='completed')pcDownloads.push(target);});});
  const win=new BrowserWindow({show:false,width:1440,height:1000,webPreferences:{backgroundThrottling:false}}),errors=[];
  win.webContents.on('console-message',(_e,level,message)=>{if(level===3&&/Uncaught/.test(message)){errors.push(message);console.error(message);}});
  const address='http://127.0.0.1:'+port;
@@ -187,9 +189,11 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  await click('#opsPageNav [data-ops-page=logs]');await page('logs');assert.equal(await run("document.documentElement.scrollWidth<=window.innerWidth"),true,'mobile logs must not overflow');
  win.setSize(1440,1000);await click('#opsPageNav [data-ops-page=programs]');await page('programs');
  await click('#opsAddPc');await wait("document.querySelector('.ops-pc-dialog').open");
- await run("document.querySelector('.ops-pc-dialog input').value='PC-01';document.querySelector('.ops-pc-dialog form').requestSubmit()");
+ await run("document.querySelector('.ops-pc-dialog input').value='PC-01 · 테스트';document.querySelector('.ops-pc-dialog form').requestSubmit()");
  await wait("document.querySelector('.ops-pc-dialog h2').textContent.includes('PC-01')");
- assert.match(await run("document.querySelector('.ops-pc-dialog').textContent"),/Windows 수집기 다운로드/);
+ assert.match(await run("document.querySelector('.ops-pc-dialog').textContent"),/EXE 설치 파일 다운로드/);
+ for(let i=0;i<100&&!pcDownloads.length;i++)await delay(30);assert.equal(pcDownloads.length,1,'registration downloads a personalized EXE');
+ const exe=fs.readFileSync(pcDownloads[0]),template=fs.readFileSync(path.join(root,'downloads/pc-monitor-setup.exe'));assert.equal(exe.subarray(-12).toString(),'DWPCSETUPv1!');const size=exe.readUInt32LE(exe.length-16),cfg=JSON.parse(exe.subarray(exe.length-16-size,exe.length-16).toString());assert.equal(cfg.pcId,sql.prepare('SELECT id FROM operation_pcs').get().id);assert.deepEqual(exe.subarray(0,template.length),template);assert.equal(require('node:child_process').spawnSync(pcDownloads[0],['--verify'],{windowsHide:true}).status,0,'EXE accepts the browser-generated Korean-capable configuration');
  await click('.ops-pc-member button');await wait("document.querySelector('.ops-pc-member button').textContent==='연결 해제'");
  const pc=sql.prepare('SELECT id FROM operation_pcs').get();
  sql.prepare('UPDATE operation_pcs SET last_seen=?,cpu_percent=24,memory_total=?,memory_available=?,disks=? WHERE id=?').run(new Date().toISOString(),32*2**30,20*2**30,JSON.stringify([{name:'C:',total:512*2**30,free:180*2**30}]),pc.id);
@@ -205,5 +209,5 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  await click('#opsPageNav [data-ops-page=logs]');await page('logs');
  fail=true;await click('#opsRefresh');await wait("document.getElementById('opsStatus').textContent.includes('이전 조회 결과')");assert.equal(await run("document.getElementById('opsLogsPage').checkVisibility()"),true);
  await click('#opsBackToList');await wait("document.getElementById('opsStatus').textContent.includes('오프라인')");assert.equal(await run("document.getElementById('opsScreens').hidden"),true,'offline navigation must not display another scope');
- assert.deepEqual(errors,[]);win.destroy();server.close();sql.close();clearTimeout(timeout);console.log('PASS: separate pages, history, deep links, filters, creation, optional content, settings, read-only scope and responsive layouts');app.exit(0);
+ assert.deepEqual(errors,[]);for(const file of pcDownloads)fs.unlinkSync(file);win.destroy();server.close();sql.close();clearTimeout(timeout);console.log('PASS: separate pages, history, deep links, filters, creation, optional content, settings, read-only scope and responsive layouts');app.exit(0);
 })().catch(e=>{console.error(e);clearTimeout(timeout);app.exit(1);});

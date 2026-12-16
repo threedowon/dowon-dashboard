@@ -11,7 +11,7 @@ New-Item -ItemType Directory -Path $target -Force | Out-Null
 # Restrict the installed configuration to this Windows user and SYSTEM.
 $acl = [Security.AccessControl.DirectorySecurity]::new(); $acl.SetAccessRuleProtection($true,$false)
 foreach ($sid in @([Security.Principal.WindowsIdentity]::GetCurrent().User,[Security.Principal.SecurityIdentifier]::new('S-1-5-18'))) { $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($sid,'FullControl','ContainerInherit,ObjectInherit','None','Allow')) }
-Set-Acl -LiteralPath $target -AclObject $acl
+[IO.Directory]::SetAccessControl($target, $acl)
 $installedScript = Join-Path $target 'pc-monitor.ps1'
 Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -and $_.CommandLine.Contains($installedScript) } | ForEach-Object { Stop-Process -Id $_.ProcessId -ErrorAction SilentlyContinue }
 foreach ($file in @('pc-monitor.ps1','uninstall.ps1','uninstall.cmd')) { $source = Join-Path $PSScriptRoot $file; $destination = Join-Path $target $file; if ([IO.Path]::GetFullPath($source) -ne [IO.Path]::GetFullPath($destination)) { Copy-Item -LiteralPath $source -Destination $destination -Force } }
