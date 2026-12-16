@@ -12,6 +12,7 @@ sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0006_project_workspac
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0008_incident_review_revision.sql'),'utf8'));
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0009_pc_monitoring.sql'),'utf8'));
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0010_pc_connection_alerts.sql'),'utf8'));
+sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0011_live_logs.sql'),'utf8'));
 const wrap=(q,p=[])=>({bind:(...v)=>wrap(q,v),first:async()=>sql.prepare(q).get(...p)||null,all:async()=>({results:sql.prepare(q).all(...p)}),run:async()=>({meta:sql.prepare(q).run(...p)})});
 const db={prepare:wrap,batch:async statements=>{sql.exec('BEGIN');try{const r=[];for(const s of statements)r.push(await s.all());sql.exec('COMMIT');return r;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -20,9 +21,11 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  const {operationsAdmin,operationsNative}=await import('../worker/src/operations.js'),env={OPERATIONS_DB:db,SESSION_KEY:"local-test-undo-signing-key"};
  const register=async source=>(await operationsAdmin(new Request('https://api.3dowon.com/api/operations/devices',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({source,contentId:'SKZ',label:'SKZ-01'})}),env)).json();
  const player=await register('player'),sensor=await register('signal-tester'),sessionId=crypto.randomUUID();
+ const liveTrace=crypto.randomUUID();
  for(const d of [player,sensor]){
   const fields={bootId:crypto.randomUUID(),deviceId:d.deviceId,source:d.source,contentId:'SKZ',at:new Date().toISOString()};
   const events=d===player?['experience.start','experience.complete'].map(kind=>({...fields,id:crypto.randomUUID(),kind,sessionId})):[{...fields,id:crypto.randomUUID(),kind:'error',code:'connection',target:'sensor',connection:{id:'sensor',name:'FSR 입구',type:'serial',port:'COM9'},message:'센서 연결 끊김 · 로컬 테스트'}];
+  events.push({...fields,id:crypto.randomUUID(),kind:'live.step',traceId:liveTrace,code:d===player?'video.received':'video.request',target:'intro',message:d===player?'OSC':'입구 센서'});
   assert.equal((await operationsNative(new Request('https://api.3dowon.com/native/operations/events',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+d.token},body:JSON.stringify({events,heartbeat:{bootId:fields.bootId,mode:'running'}})}),env)).status,200);
  }
  let fail=false;
@@ -185,6 +188,18 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  await click('#opsPageNav [data-ops-page=logs]');await page('logs');await shot('-logs');
  await click('#opsPageNav [data-ops-page=settings]');await page('settings');await shot('-settings');for(const tab of ['contents','alerts','schedule']){await click('[data-setting='+tab+']');await shot('-settings-'+tab);}
  win.setSize(390,844);await delay(100);await click('#opsPageNav [data-ops-page=programs]');await page('programs');
+ await click('#opsPageNav [data-ops-page=live]');await page('live');
+ await wait("document.querySelector('#opsLiveRows details')");await click('#opsLiveRows summary');
+ assert.match(await run("document.querySelector('#opsLiveRows details').innerText"),/수신 확인 · 재생 미확인/);
+ sql.prepare('INSERT INTO operation_live_steps VALUES(?,?,?,?,?,?,?,?,?)').run('dfesta-japan','SKZ',player.deviceId,crypto.randomUUID(),liveTrace,'video.playing',new Date().toISOString(),'scene-a','재생 시작');
+ await wait("document.querySelector('#opsLiveRows details[open] summary').textContent.includes('재생 확인')");
+ assert.equal(await run("document.documentElement.scrollWidth<=window.innerWidth"),true,'mobile live log must fit');
+ for(const phase of ['send','receive','executed']){
+  await click('#opsLiveFilters [data-type='+phase+']');
+  assert.match(await run("document.querySelector('#opsLiveRows details[open] summary').textContent"),/재생 확인/);
+ }
+ await click('#opsLiveFilters [data-type=exception]');await wait("!document.querySelector('#opsLiveRows details')");
+ await click('#opsPageNav [data-ops-page=programs]');await page('programs');
  await shot('-mobile');assert.equal(await run("document.documentElement.scrollWidth<=window.innerWidth"),true,'mobile overview must not overflow');
  await click('#opsPageNav [data-ops-page=logs]');await page('logs');assert.equal(await run("document.documentElement.scrollWidth<=window.innerWidth"),true,'mobile logs must not overflow');
  win.setSize(1440,1000);await click('#opsPageNav [data-ops-page=programs]');await page('programs');

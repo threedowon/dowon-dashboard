@@ -1,0 +1,23 @@
+html[data-active-page="memo"],html[data-active-page="memo"] body{background:#dededc;color:#20211f}
+html[data-active-page="memo"] .retro-taskbar{display:none}
+html[data-active-page="memo"] .app{max-width:1040px;padding:36px 28px 80px}
+#memoPage{color:#20211f;letter-spacing:-.02em}
+#memoPage .memo-top{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #b4b4ae;padding-bottom:22px}
+#memoPage .memo-top a{font-size:13px;text-decoration:none}
+#memoPage .memo-heading{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:38px 0 26px}
+#memoPage h1{font-size:42px;font-weight:550;letter-spacing:-1.5px;margin:0 0 10px}
+#memoPage p{font-size:14px;line-height:1.7;margin:0;color:#5c5d57}
+#memoPage .memo-actions{display:flex;flex-wrap:wrap;gap:8px}
+#memoPage .btn{border:1px solid #a9aaa2;border-radius:4px;background:transparent;color:#20211f;padding:10px 15px;white-space:nowrap}
+#memoPage .btn:hover{background:#eeeee9}
+#memoPage .btn.primary{background:#22251f;border-color:#22251f;color:#fff}
+#memoPage .memo-paper{background:#fafaf5;border:1px solid #b9bab1;border-radius:5px;overflow:hidden}
+#memoPage .memo-paper label{padding:16px 22px 0;font-size:12px;font-weight:500;color:#64665e}
+#memoText{display:block;width:100%;min-height:420px;height:52dvh;resize:vertical;border:0;border-radius:0;background:transparent;color:#24261f;padding:16px 22px 24px;font:16px/1.85 "Pretendard Variable",sans-serif;tab-size:4}
+#memoText:focus{outline:2px solid #7e8773;outline-offset:-3px}
+#memoText::placeholder{color:#92958a}
+#memoPage .memo-paper-footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 22px;border-top:1px solid #e1e2d9;color:#73766c;font-size:12px}
+#memoPage .memo-bottom{display:flex;justify-content:space-between;align-items:start;gap:16px;margin-top:16px}
+#memoPage #memoStatus{font-size:13px;min-height:24px}
+#memoPage .memo-hint{font-size:12px;margin-top:18px}
+@media(max-width:650px){html[data-active-page="memo"] .app{padding:22px 16px 90px}#memoPage .memo-heading{align-items:start;flex-direction:column;margin-top:28px}#memoPage h1{font-size:34px}#memoPage .memo-actions{width:100%}#memoPage .memo-actions .btn{flex:1}#memoText{min-height:330px;padding:16px}#memoPage .memo-bottom{flex-wrap:wrap}}

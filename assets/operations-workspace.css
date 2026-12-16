@@ -132,3 +132,16 @@ html[data-active-page=operations] .main{max-width:none;padding:0!important;margi
 
 #operationsPage .ops-pc-actions{display:flex;gap:10px;align-items:center;flex-shrink:0}
 @media(max-width:760px){#operationsPage .ops-page-heading{flex-wrap:wrap}#operationsPage .ops-pc-actions{margin-left:auto}#operationsPage #opsAddPc{font-size:11px;padding:7px 9px}}
+
+#operationsPage .ops-live-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0;color:#536056}
+#operationsPage .ops-live-row{border:1px solid #d1d5cd;border-radius:10px;background:white;margin:8px 0;overflow-wrap:anywhere}
+#operationsPage .ops-live-row summary{cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:14px 16px;min-height:48px}
+#operationsPage .ops-live-row small{display:block;color:#535e53;font-variant-numeric:tabular-nums}
+#operationsPage .ops-live-row summary small{grid-column:1/-1}
+#operationsPage .ops-live-row summary span{font-size:13px;align-self:center}
+#operationsPage .ops-live-row summary span::after{content:' ﹀'}
+#operationsPage .ops-live-row[open] summary span::after{content:' ﹀';display:inline-block;transform:rotate(180deg)}
+#operationsPage .ops-live-row ol{margin:0 16px 12px;padding:0 0 0 24px;border-top:1px solid #ddd}
+#operationsPage .ops-live-row li{padding:8px 0}#operationsPage .ops-live-row li span{display:block}
+#operationsPage .ops-live-row p{margin:8px 16px 16px;color:#526052;font-size:13px}
+@media(max-width:760px){#operationsPage #opsPageNav{overflow-x:auto}#operationsPage .ops-live-toolbar{flex-wrap:wrap}}

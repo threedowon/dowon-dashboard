@@ -11,7 +11,7 @@ import {heartbeatStatements,validateSchedule} from './operation-watch.js';
 const legacyProject='dfesta-japan';
 const identifier=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(value);
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
-const kinds=new Set(['experience.start','experience.complete','experience.abandoned','experience.interrupted','error','recovered','program.autostart']);
+const kinds=new Set(['experience.start','experience.complete','experience.abandoned','experience.interrupted','error','recovered','program.autostart','live.step']);
 const response=(body,status=200,headers={})=>Response.json(body,{status,headers:{'cache-control':'no-store',...headers}});
 const sha=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),v=>v.toString(16).padStart(2,'0')).join('');
 function requireDB(env){if(!env.OPERATIONS_DB)throw Object.assign(Error('운영 기록 DB 설정이 필요합니다.'),{status:503});return env.OPERATIONS_DB;}
@@ -29,7 +29,12 @@ export function validateEvent(event,device,now=Date.now()){
  if(event?.projectId!==undefined&&event.projectId!==(device.project_id||legacyProject))fail('Invalid project identity');
  if(!event||!uuid.test(event.id)||!uuid.test(event.bootId)||event.deviceId!==device.id||event.source!==device.source||event.contentId!==device.content_id||!kinds.has(event.kind))fail('Invalid event identity or kind');
  if(!text(event.at,30)||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(event.at)||!Number.isFinite(Date.parse(event.at))||new Date(event.at).toISOString()!==event.at||Date.parse(event.at)>now+300000||Date.parse(event.at)<Date.UTC(2020,0,1))fail('Invalid event time; check PC clock');
- if(event.kind==='program.autostart'&&(device.source!=='signal-tester'||event.id!==event.bootId||event.code!=='windows-login'))fail('Invalid login launch');
+ if(event.kind==='live.step'){
+   const stages=device.source==='player'?['video.received','video.result','video.playing','video.failed']:device.source==='signal-tester'?['video.request','video.ack','video.unconfirmed','video.blocked','light.command','light.failed','osc.sent','osc.failed']:[];
+   if(!uuid.test(event.traceId)||!stages.includes(event.code)||!text(event.target,100)||!text(event.message,240))fail('Invalid live step');
+   return {id:event.id,at:event.at,kind:event.kind,traceId:event.traceId,code:event.code,target:event.target,message:event.message};
+ }
+ if(event.kind==='program.autostart' &&(device.source!=='signal-tester'||event.id!==event.bootId||event.code!=='windows-login'))fail('Invalid login launch');
  if(event.kind.startsWith('experience.')){
    if(device.source==='signal-tester'||!device.counts_experiences)fail('This program is not authorized to count experiences');
    if(!uuid.test(event.sessionId))fail('Invalid session');
@@ -59,6 +64,11 @@ export async function operationsNative(req,env,ctx){
   const now=Date.now(),received=new Date(now).toISOString(),events=[...input.events,...launches].map(e=>validateEvent(e,device,now)),statements=[];
   if(new Set(events.map(e=>e.id)).size!==events.length)fail('Duplicate IDs in batch');
   for(const event of events){
+   if(event.kind==='live.step'){
+     statements.push(db.prepare('INSERT INTO operation_live_steps VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING')
+       .bind(device.project_id,device.content_id,device.id,event.id,event.traceId,event.code,event.at,event.target,event.message));
+     continue;
+   }
    statements.push(db.prepare('INSERT INTO operation_events(device_id,id,at,received_at,kind,session_id,code,target,message,body) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING')
      .bind(device.id,event.id,event.at,received,event.kind,event.sessionId,event.code,event.target,event.message,JSON.stringify(event)));
    // Select persisted payloads, so a retried ID with changed data cannot alter counts.
@@ -87,6 +97,15 @@ export function japanDay(value){
 export async function operationsAdmin(req,env,headers={}){
  try{
   const db=requireDB(env),url=new URL(req.url),route=url.pathname.replace('/api/operations','');
+  if(route==='/live'&&req.method==='GET'){
+   const project=url.searchParams.get('projectId'),content=url.searchParams.get('contentId')||'';
+   if(!identifier(project)||(content&&!identifier(content)))fail('Invalid project or content');
+   const where="project_id=? AND at>=? AND (?='' OR content_id=? OR (?='__common__' AND content_id IS NULL))";
+   const args=[project,new Date(Date.now()-86400000).toISOString(),content,content,content];
+   const {results}=await db.prepare(`WITH recent AS (SELECT trace_id,MAX(at) AS latest FROM operation_live_steps WHERE ${where} GROUP BY trace_id ORDER BY latest DESC,trace_id LIMIT 100)
+    SELECT s.trace_id,s.at,s.stage,s.target,s.message,d.label,recent.latest FROM (SELECT * FROM operation_live_steps WHERE ${where}) s JOIN recent USING(trace_id) JOIN operation_devices d ON s.device_id=d.id ORDER BY latest DESC,s.trace_id,s.at,s.event_id`).bind(...args,...args).all();
+   return response({steps:results},200,headers);
+  }
   const pc=await pcAdmin(route,req,db,body);if(pc)return response(pc,route==='/pcs'?201:200,headers);
   const program=await programAdmin(route,req,db,body);if(program)return response(program,200,headers);
   if(['/incident-review','/incident-reviews','/incident-review-undo'].includes(route))return response({error:'확인 기능은 종료됐습니다. 페이지를 새로고침하고 수동 복구를 사용하세요.'},410,headers);

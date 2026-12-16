@@ -160,6 +160,8 @@ html[data-active-page="home"] .side{display:none}
 <link rel="stylesheet" href="assets/operations-workspace.css?v=20261216-bulk-resolve-v1">
 <link rel="stylesheet" href="assets/archive.css?v=20261126-large">
 <link rel="stylesheet" href="assets/folio-home.css?v=index-pull-2">
+<link rel="stylesheet" href="assets/memo.css?v=20261216">
+<script src="assets/memo.js?v=20261216" defer></script>
 <script defer src="assets/index-pull.js?v=2"></script>
 </head>
 <body>
@@ -167,6 +169,7 @@ html[data-active-page="home"] .side{display:none}
 <div class="small">WORKSPACE</div>
 <nav lang="en" class="workspace-nav" aria-label="Main navigation">
 <a class="workspace-link" href="#home" data-page="home"><span class="nav-symbol" aria-hidden="true">⌂</span>Home</a>
+<a class="workspace-link" href="#memo" data-page="memo">Memo</a>
 <a class="workspace-link" href="#milestones" data-page="milestones"><span class="nav-symbol" aria-hidden="true">☷</span>Milestones</a>
 <a class="workspace-link" href="#pdf" data-page="pdf"><span class="nav-symbol" aria-hidden="true">▤</span>PDF Library</a>
 <a class="workspace-link" href="#ideas" data-page="ideas"><span class="nav-symbol" aria-hidden="true">✧</span>Reference</a>
@@ -201,9 +204,10 @@ html[data-active-page="home"] .side{display:none}
         <a class="index-row slot-right" style="--layer:10" href="#arduino"><span class="index-tab"><small aria-hidden="true">08</small><span>Arduino Sketchbook</span></span><span class="index-preview" aria-hidden="true">Code, wiring and project settings</span></a>
       </section>
       <section class="index-group" aria-labelledby="index-files">
-        <h2 id="index-files" class="index-row" style="--layer:11"><span class="index-tab">Files<small aria-hidden="true">02</small></span></h2>
+        <h2 id="index-files" class="index-row" style="--layer:11"><span class="index-tab">Files<small aria-hidden="true">03</small></span></h2>
         <a class="index-row slot-middle" style="--layer:12" href="#archive"><span class="index-tab"><small aria-hidden="true">09</small><span>File Cabinet</span></span><span class="index-preview" aria-hidden="true">Stored files and downloads</span></a>
         <a class="index-row slot-right" style="--layer:13" href="#transfers"><span class="index-tab"><small aria-hidden="true">10</small><span>File Transfer</span></span><span class="index-preview" aria-hidden="true">Files shared between workspaces</span></a>
+        <a class="index-row slot-middle" style="--layer:14" href="#memo"><span class="index-tab"><small aria-hidden="true">11</small><span>Memo</span></span><span class="index-preview" aria-hidden="true">Copy and paste between devices</span></a>
       </section>
     </nav>
     <header class="index-front"><h1 id="homeTitle" tabindex="-1">3Dowon Workspace</h1></header>
@@ -220,6 +224,13 @@ html[data-active-page="home"] .side{display:none}
   <textarea id="retroNoteText" aria-label="Quick note, saved on this device" maxlength="4000" spellcheck="false">Make something today.</textarea>
 </section>
 </div></section>
+<section id="memoPage" data-screen="memo" aria-labelledby="memoTitle" hidden>
+  <div class="memo-top"><a href="#home">← Workspace</a><span class="small">TEXT / MEMO</span></div>
+  <div class="memo-heading"><div><h1 id="memoTitle" tabindex="-1">Memo</h1><p>여기에 붙여넣고, 다른 기기에서 복사하세요.</p></div><div class="memo-actions"><button class="btn" id="memoCopy" disabled>전체 복사</button><button class="btn primary editable" id="memoSave" disabled>저장</button></div></div>
+  <div class="memo-paper"><label for="memoText">전달할 텍스트</label><textarea id="memoText" placeholder="텍스트를 붙여넣으세요…" spellcheck="false" autocomplete="off"></textarea><div class="memo-paper-footer"><span id="memoDraft"></span><span id="memoCount">0자</span></div></div>
+  <div class="memo-bottom"><p id="memoStatus" role="status" aria-live="polite"></p><div class="memo-actions"><button class="btn editable" id="memoConnect" hidden>로그인</button><button class="btn" id="memoRefresh">최신 메모 불러오기</button></div></div>
+  <p class="memo-hint">같은 계정으로 연결된 기기에서 사용할 수 있어요. · Ctrl / ⌘ + S로 저장</p>
+</section>
 <section id="hardwarePage" data-screen="hardware" aria-labelledby="hardwareTitle" hidden>
 <div class="page-top"><span class="eyebrow">HARDWARE / PURCHASES</span><a class="back-link" href="#home">← 대시보드 홈</a></div>
 <div class="placeholder-heading"><div><h1 id="hardwareTitle" tabindex="-1">Hardware Sheet</h1><p class="page-intro">이름을 추가하고 필요한 수량을 입력하세요. 팀원들과 같은 신청표를 사용합니다.</p></div><a class="btn primary" href="hardware/" target="_blank" rel="noopener noreferrer">Open in new tab ↗</a></div>
@@ -245,9 +256,12 @@ html[data-active-page="home"] .side{display:none}
 <div class="ops-shell" id="opsShell">
 <div class="ops-workspace"><a id="opsBackToList" class="ops-back" href="#operations">← 모든 프로젝트</a><nav id="opsBreadcrumb" class="ops-breadcrumb" aria-label="현재 위치"></nav>
 <header class="ops-page-heading"><div><h2 id="opsPageTitle" tabindex="-1">전체 프로젝트</h2><p id="opsPageDescription"></p></div><a id="opsPrimaryAction" href="#operations" class="ops-button ops-primary">+ 새 프로젝트</a></header>
-<aside id="opsSidebar"><nav id="opsPageNav" aria-label="프로젝트 페이지"><a data-ops-page="programs" href="#operations">기기 현황</a><a data-ops-page="stats" href="#operations">체험 통계</a><a data-ops-page="logs" href="#operations">오류 기록 <span id="opsNavIssueCount" class="ops-count"></span></a><a data-ops-page="settings" href="#operations">설정</a></nav><span id="opsTelegramBadge" class="sr-only"></span></aside><div id="opsScopeBar" class="ops-scope" hidden><label id="opsContentScopeLabel" class="sr-only">콘텐츠<select id="opsContentScope" aria-label="조회할 콘텐츠"></select></label><label id="opsDateLabel">조회 날짜<input id="opsDate" type="date"></label><button id="opsToday" type="button">오늘</button><div id="opsPeriodFilters" class="ops-segments" hidden><button type="button" data-days="1">하루</button><button type="button" data-days="7">최근 7일</button><button type="button" data-days="30">최근 30일</button></div><span id="opsScopeHint"></span><nav id="opsContentChips" class="ops-chips" aria-label="콘텐츠 필터"></nav></div>
+<aside id="opsSidebar"><nav id="opsPageNav" aria-label="프로젝트 페이지"><a data-ops-page="programs" href="#operations">기기 현황</a><a data-ops-page="live" href="#operations">실시간 로그</a><a data-ops-page="stats" href="#operations">체험 통계</a><a data-ops-page="logs" href="#operations">오류 기록 <span id="opsNavIssueCount" class="ops-count"></span></a><a data-ops-page="settings" href="#operations">설정</a></nav><span id="opsTelegramBadge" class="sr-only"></span></aside><div id="opsScopeBar" class="ops-scope" hidden><label id="opsContentScopeLabel" class="sr-only">콘텐츠<select id="opsContentScope" aria-label="조회할 콘텐츠"></select></label><label id="opsDateLabel">조회 날짜<input id="opsDate" type="date"></label><button id="opsToday" type="button">오늘</button><div id="opsPeriodFilters" class="ops-segments" hidden><button type="button" data-days="1">하루</button><button type="button" data-days="7">최근 7일</button><button type="button" data-days="30">최근 30일</button></div><span id="opsScopeHint"></span><nav id="opsContentChips" class="ops-chips" aria-label="콘텐츠 필터"></nav></div>
 <p id="opsStatus" class="ops-notice" role="status" aria-live="polite" hidden></p><div id="opsLoading" class="ops-empty" hidden>운영 기록을 불러오고 있습니다.</div>
 <div id="opsScreens">
+<section data-ops-screen="live" hidden>
+<div class="ops-live-toolbar"><div id="opsLiveFilters" class="ops-segments" role="group" aria-label="기록에 포함된 단계"><button type="button" aria-pressed="true" data-type="">전체</button><button type="button" aria-pressed="false" data-type="send">전송</button><button type="button" aria-pressed="false" data-type="receive">수신</button><button type="button" aria-pressed="false" data-type="executed">실행 확인</button><button type="button" aria-pressed="false" data-type="exception">예외</button></div><small id="opsLiveState"></small></div>
+<div id="opsLiveRows"></div></section>
 <section data-ops-screen="projects" id="opsProjectsPage"><div id="opsProjectMetrics" class="ops-health-strip"></div><div class="ops-list-tools"><div id="opsProjectFilters" class="ops-segments"><button type="button" data-project-state="active" aria-pressed="true">운영 중</button><button type="button" data-project-state="all">전체</button><button type="button" data-project-state="archived">운영 종료</button></div><label class="ops-search"><span class="sr-only">프로젝트 검색</span><input id="opsProjectSearch" type="search" placeholder="프로젝트 이름으로 검색"></label></div><p id="opsProjectCount" class="ops-footnote"></p><div id="opsProjects" class="ops-project-grid"></div><section class="ops-panel"><header><h3>프로젝트별 확인할 문제</h3><span>현재 운영 중인 프로그램</span></header><div id="opsProjectIssues"></div></section></section>
 <section data-ops-screen="stats" id="opsStatsPage" hidden><div class="ops-metric-strip"><article><span id="opsDailyLabel">체험 시작</span><strong id="opsStarted">—</strong><small>고유 인원이 아닌 체험 횟수</small></article><article><span>정상 완료</span><strong id="opsCompleted">—</strong><small id="opsCompletionRate"></small></article><article><span>중도 종료</span><strong id="opsAbandoned">—</strong><small>종료 신호가 확인된 체험</small></article><article><span>미종료</span><strong id="opsUnfinished">—</strong><small>종료 기록이 아직 도착하지 않음</small></article></div><div class="ops-stats-layout"><section class="ops-panel" id="opsChart"><header><h3>시간대별 체험 횟수</h3><span>체험 시작 시각 · UTC+09</span></header><div id="opsHours" class="ops-hours" role="img"></div><p id="opsChartNote" class="ops-footnote"></p></section><section class="ops-panel"><header><h3>체험 완료 현황</h3></header><div id="opsOutcomeSummary"></div></section></div><section class="ops-panel"><header><h3>콘텐츠별 집계</h3></header><div class="ops-scroll"><table><thead><tr><th>콘텐츠</th><th>시작</th><th>완료</th><th>완료율</th><th>집계 프로그램</th></tr></thead><tbody id="opsStatsContents"></tbody></table></div></section><p id="opsOutcomes" class="ops-footnote"></p></section>
 <section data-ops-screen="programs" id="opsProgramsPage" hidden>
@@ -381,6 +395,7 @@ html[data-active-page="home"] .side{display:none}
 <a class="retro-task" href="#pdf" data-page="pdf"><img src="assets/dashboard-objects/retro-v1/library.png" alt="" decoding="async"><span>PDF Library</span></a>
 <a class="retro-task" href="#ideas" data-page="ideas"><img src="assets/dashboard-objects/retro-v1/ideas.png" alt="" decoding="async"><span>Reference</span></a>
 <a class="retro-task" href="#wirenest" data-page="wirenest"><img src="assets/dashboard-objects/retro-v1/wirenest.png" alt="" decoding="async"><span>WireNest</span></a>
+<a class="retro-task" href="#memo" data-page="memo"><img src="assets/tab-icons/memo.svg" alt=""><span>Memo</span></a>
 <a class="retro-task" href="#archive" data-page="archive"><img src="assets/dashboard-objects/retro-v1/cabinet-v2.png" alt="" decoding="async"><span>File Cabinet</span></a>
 <a class="retro-task" href="#transfers" data-page="transfers"><img src="assets/dashboard-objects/retro-v1/transfers.png" alt="" decoding="async"><span>File Transfer</span></a>
 <a class="retro-task" href="#signaltester" data-page="signaltester"><img src="assets/dashboard-objects/retro-v1/signaltester.png" alt="" decoding="async"><span>Signal Tester</span></a>
@@ -388,6 +403,7 @@ html[data-active-page="home"] .side{display:none}
 <a class="retro-task" href="#operations" data-page="operations"><img src="assets/tab-icons/operations.svg" alt=""><span>프로젝트 현황</span></a>
 <a class="retro-task" href="#hardware" data-page="hardware"><img src="assets/dashboard-objects/retro-v1/hardware.png" alt="" decoding="async"><span>Hardware Sheet</span></a></nav><time id="retroClock" class="retro-clock" aria-label="Current time"></time></div>
 <nav class="retro-start-menu" lang="en" id="retroStartMenu" aria-label="Start menu" hidden><a href="#home"><img src="assets/dashboard-objects/retro-v1/computer.png" alt="" decoding="async"><span>Home</span></a>
+<a href="#memo"><img src="assets/tab-icons/memo.svg" alt=""><span>Memo</span></a>
 <a href="#milestones"><img src="assets/dashboard-objects/retro-v1/milestones.png" alt="" decoding="async"><span>Milestones</span></a>
 <a href="#pdf"><img src="assets/dashboard-objects/retro-v1/library.png" alt="" decoding="async"><span>PDF Library</span></a>
 <a href="#ideas"><img src="assets/dashboard-objects/retro-v1/ideas.png" alt="" decoding="async"><span>Reference</span></a>
@@ -448,7 +464,7 @@ document.addEventListener("keydown",e=>{
 });
 let tab="connections",month=new Date(),selected=day(),edit=null,detailId=null;
 const current=()=>state.projects.find(p=>p.id===state.selectedId)||state.projects[0];
-const pages={operations:"프로젝트 현황",home:"홈",milestones:"프로젝트 일정",pdf:"PDF 자료실",ideas:"Reference",wirenest:"WireNest",transfers:"파일 전송",archive:"File Cabinet",signaltester:"신호 테스트",hardware:"하드웨어 구매",arduino:"Arduino Sketchbook"};
+const pages={memo:"Memo",operations:"프로젝트 현황",home:"홈",milestones:"프로젝트 일정",pdf:"PDF 자료실",ideas:"Reference",wirenest:"WireNest",transfers:"파일 전송",archive:"File Cabinet",signaltester:"신호 테스트",hardware:"하드웨어 구매",arduino:"Arduino Sketchbook"};
 const projectHref=pid=>"#milestones/"+encodeURIComponent(pid);
 function route(focus=false){
  const requested=location.hash.slice(1),isProject=requested.startsWith("milestones/");

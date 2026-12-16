@@ -1,3 +1,8 @@
+Signal Tester v1.4.7
+
+- 운영 기록을 켜면 Operations 실시간 로그에서 신호의 전송 원인, Player 응답 및 조명 출력 상태를 확인할 수 있습니다.
+- Player의 재생 기록은 같은 프로젝트에 등록된 실시간 로그 지원 Player가 전송합니다.
+
 Signal Tester v1.4.1 — 공통 센서 테스트 프로그램
 
 - 대시보드와 DFESTA에서 같은 릴리스/웹 화면을 사용합니다. DFESTA의 기본 CMD는 공통 EXE를 설치·실행하며 Python이 필요 없습니다.

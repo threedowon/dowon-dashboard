@@ -15,6 +15,7 @@ export function database(){
  sql.exec(readFileSync(new URL('./migrations/0008_incident_review_revision.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('./migrations/0009_pc_monitoring.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('./migrations/0010_pc_connection_alerts.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('./migrations/0011_live_logs.sql',import.meta.url),'utf8'));
  const wrap=(query,params=[])=>({bind:(...values)=>wrap(query,values),first:async()=>sql.prepare(query).get(...params)||null,all:async()=>({results:sql.prepare(query).all(...params)}),run:async()=>({meta:sql.prepare(query).run(...params)})});
  return {sql,prepare:wrap,batch:async statements=>{sql.exec('BEGIN');try{const result=[];for(const s of statements)result.push(await s.all());sql.exec('COMMIT');return result;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 }
@@ -558,4 +559,18 @@ test('bulk recovery rolls back all writes when alert insertion fails',async t=>{
  assert.equal((await programPost(f,'incident-resolutions',{projectId:'dfesta-japan',items:[item]})).status,500);f.db.prepare=prepare;
  assert.equal((await programDetail(f,d)).incidents.length,1);assert.equal(f.db.sql.prepare("SELECT count(*) AS n FROM operation_events WHERE kind='recovered'").get().n,0);
  assert.equal(f.db.sql.prepare('SELECT state FROM operation_alerts').get().state,'pending');
+});
+
+test('live traces join actual Player evidence and deduplicate retries within project and content',async t=>{
+ const f=await fixture(t),tester=await f.register('signal-tester'),player=await f.register(),traceId=crypto.randomUUID();
+ const step=(d,code)=>f.event(d,{kind:'live.step',traceId,code,message:'확인',target:'entry'});
+ const request=step(tester,'video.request'),playing=step(player,'video.playing');
+ const get=async(project='dfesta-japan',content='')=>(await operationsAdmin(new Request('https://example.org/api/operations/live?'+new URLSearchParams({projectId:project,contentId:content})),f.env)).json();
+ assert.equal((await f.send(tester,[step(tester,'video.playing')])).status,400);
+ assert.equal((await f.send(tester,[request])).status,200);
+ assert.deepEqual((await get()).steps.map(s=>s.stage),['video.request']);
+ for(let i=0;i<2;i++)assert.equal((await f.send(player,[playing])).status,200);
+ const steps=(await get('dfesta-japan','SKZ')).steps;
+ assert.equal(steps.length,2);assert.ok(steps.every(s=>s.trace_id===traceId));assert.ok(steps.some(s=>s.stage==='video.playing'));
+ assert.deepEqual((await get('other')).steps,[]);assert.deepEqual((await get('dfesta-japan','__common__')).steps,[]);
 });

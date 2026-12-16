@@ -243,8 +243,11 @@ def endpoint(item, route):
 
 
 def request_receiver(item, route, payload=None):
+    trace = payload.get('traceId') if route == 'signal' and payload else None
+    if trace:
+        payload = {k: v for k, v in payload.items() if k != 'traceId'}
     encoded = None if payload is None else json.dumps(payload, ensure_ascii=False, allow_nan=False).encode('utf-8')
-    req = urllib.request.Request(endpoint(item, route), data=encoded, headers={'Content-Type': 'application/json'})
+    req = urllib.request.Request(endpoint(item, route), data=encoded, headers={'Content-Type': 'application/json', **({'X-Operations-Trace': trace} if trace else {})})
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
     with opener.open(req, timeout=3 if route == 'health' else 5) as res:
         if res.headers.get_content_type() != 'application/json':
@@ -284,6 +287,7 @@ def perform_send(store, body, target_snapshot=None):
     key, value = signal_key(body.get('key')), validate_value(body.get('value'))
     started = time.monotonic()
     result = {'id': uid(), 'time': time.time()*1000, 'target': item, 'key': key, 'value': value, 'received': False}
+    result.update(traceId=str(uuid.uuid4()), traceAt=time.time())
     if body.get('origin'):
         result['origin'] = label(body['origin'], 'Send origin', 160)
     with store.lock:
@@ -298,7 +302,7 @@ def perform_send(store, body, target_snapshot=None):
         # Reserve before network I/O so simultaneous sources share one limit.
         store.last_signal_sends[key] = now
     try:
-        response = request_receiver(item, 'signal', {'key': key, 'value': value})
+        response = request_receiver(item, 'signal', {'key': key, 'value': value, 'traceId': result['traceId']})
         result.update(status=response['status'], received=True, response=response)
         result['label'], result['detail'] = STATUS[response['status']]
     except (urllib.error.URLError, OSError, ValueError) as error:

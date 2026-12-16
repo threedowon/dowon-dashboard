@@ -130,6 +130,42 @@ class Operations:
             self.incidents[key] = {'kind': kind, 'at': now}
             self.wake.set()
 
+    def live(self, trace, stage, target, message, at=None):
+        cfg = self.config
+        if not cfg.get('enabled'):
+            return
+        event = dict(id=str(uuid.uuid4()), traceId=trace, at=stamp(at if at is not None else self.clock()),
+                     bootId=self.boot_id, projectId=cfg.get('projectId', 'dfesta-japan'), deviceId=cfg['deviceId'],
+                     contentId=cfg.get('contentId', 'SKZ'), source='signal-tester', kind='live.step',
+                     code=stage, target=str(target)[:100], message=str(message)[:240])
+        with self.lock, self.db:
+            self.db.execute('INSERT INTO events(id,at,body) VALUES(?,?,?)', (event['id'], event['at'], json.dumps(event, ensure_ascii=False)))
+        self.wake.set()
+
+    def observe_live(self, event):
+        trace = event.get('traceId')
+        target = (event.get('target') or {}).get('name') or 'Signal Tester'
+        if trace:
+            key = event.get('key') or 'Signal'
+            if event.get('stage') == 'cooldown':
+                self.live(trace, 'video.blocked', key, '쿨다운 중 · 전송하지 않음')
+                return
+            self.live(trace, 'video.request', key, str(event.get('origin') or '수동 전송')+' → '+target, event.get('traceAt'))
+            if event.get('received') and isinstance(event.get('response'), dict):
+                self.live(trace, 'video.ack', key, 'Player 응답 · '+str(event.get('status')))
+            else:
+                self.live(trace, 'video.unconfirmed', key, '수신 응답 없음 · '+str(event.get('status')))
+        address = event.get('oscAddress')
+        if address and event.get('direction') == 'TX':
+            self.live(str(uuid.uuid4()), 'osc.sent' if event.get('ok') else 'osc.failed', address,
+                      str(event.get('origin') or '수동 전송')+' → '+target)
+        lighting = event.get('lighting')
+        if lighting:
+            levels = [lighting['brightness'] if enabled else 0 for enabled in lighting['on']]
+            message = ' · '.join('등 '+str(i+1)+' '+str(level)+'%' for i,level in enumerate(levels))
+            self.live(str(uuid.uuid4()), 'light.command' if event.get('ok') else 'light.failed',
+                      target, str(event.get('origin') or '수동 조작')+' · '+message)
+
     def observe(self, event):
         """Called from Store.emit; failures must never stop sensor delivery."""
         context = connection_context(event.get('target'))
@@ -138,6 +174,7 @@ class Operations:
         if not self.config.get('enabled'):
             return
         try:
+            self.observe_live(event)
             status, stage = event.get('status'), event.get('stage')
             if stage == 'cooldown' or status in ('busy', 'ignored', 'matched', 'queued', 'stopped', 'closed'):
                 return
