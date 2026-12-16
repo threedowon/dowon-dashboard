@@ -574,3 +574,15 @@ test('live traces join actual Player evidence and deduplicate retries within pro
  assert.equal(steps.length,2);assert.ok(steps.every(s=>s.trace_id===traceId));assert.ok(steps.some(s=>s.stage==='video.playing'));
  assert.deepEqual((await get('other')).steps,[]);assert.deepEqual((await get('dfesta-japan','__common__')).steps,[]);
 });
+
+test('one batch recovers fifty connections on one program without touching another and suppresses queued alerts',async t=>{
+ const f=await fixture(t),d=await f.register();f.env.SESSION_KEY='test-secret';
+ const events=Array.from({length:51},(_,i)=>f.event(d,{target:'sensor-'+i}));
+ for(let i=0;i<events.length;i+=25)assert.equal((await f.send(d,events.slice(i,i+25))).status,200);
+ const details=await programDetail(f,d),items=details.incidents.slice(0,50).map(i=>({deviceId:d.deviceId,episodeId:i.episode_id,expectedEventId:i.id,expectedRevision:i.revision}));
+ const response=await programPost(f,'incident-resolutions',{projectId:'dfesta-japan',items});assert.equal(response.status,200);const result=await response.json();assert.equal(result.updated.length,50);assert.ok(result.undoToken.length<20000);
+ assert.equal((await programDetail(f,d)).incidents.length,1);
+ assert.equal(f.db.sql.prepare("SELECT count(*) AS n FROM operation_alerts a JOIN operation_events e ON e.id=a.event_id WHERE e.kind='error' AND a.state='pending'").get().n,1);
+ const undone=await (await programPost(f,'incident-resolution-undo',{projectId:'dfesta-japan',undoToken:result.undoToken})).json();assert.equal(undone.updated.length,50);assert.equal((await programDetail(f,d)).incidents.length,51);
+ assert.equal(f.db.sql.prepare("SELECT count(*) AS n FROM operation_alerts a JOIN operation_events e ON e.id=a.event_id WHERE e.kind='recovered' AND a.state='pending'").get().n,0);
+});

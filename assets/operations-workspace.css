@@ -14,7 +14,7 @@
 #operationsPage #opsLogsPage .ops-segments button{border-radius:20px;border:1px solid #d5d7cc;padding:7px 15px;background:#fffefb;min-height:34px;color:#3d4437}
 #operationsPage #opsLogsPage .ops-segments button[aria-pressed=true]{background:#427458;color:#fff;border-color:#427458}
 #operationsPage #opsLogsPage .ops-log-table{table-layout:fixed;min-width:1120px}
-#operationsPage .ops-col-check{width:40px}#operationsPage .ops-col-time{width:112px}#operationsPage .ops-col-program{width:180px}#operationsPage .ops-col-connection{width:175px}#operationsPage .ops-col-state{width:135px}#operationsPage .ops-col-action{width:90px}#operationsPage .ops-col-expand{width:40px}
+#operationsPage .ops-col-check{width:40px}#operationsPage .ops-col-time{width:112px}#operationsPage .ops-col-program{width:180px}#operationsPage .ops-col-connection{width:175px}#operationsPage .ops-col-state{width:135px}#operationsPage .ops-col-action{width:110px}#operationsPage .ops-col-expand{width:40px}
 #operationsPage #opsLogsPage .ops-log-table :is(th,td){padding:12px 10px}
 #operationsPage #opsLogsPage .ops-log-row td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;height:52px}
 #operationsPage #opsLogsPage :is(.ops-log-table th,.ops-log-row td):is(:first-child,:last-child){padding-inline:6px;text-align:center;min-width:0;text-overflow:clip}
@@ -29,8 +29,7 @@
 #operationsPage .ops-log-symbol.is-warning{background:#ba861e;color:white}
 #operationsPage .ops-log-symbol.is-live{background:#54836a;color:white}
 #operationsPage .ops-log-message>span:last-child{display:inline-block;vertical-align:middle;max-width:calc(100% - 28px);overflow:hidden;text-overflow:ellipsis}
-#operationsPage #opsLogsPage .ops-log-table button.ops-resolve-one{border:1px solid #8e9486;border-radius:6px;padding:4px 13px;min-height:28px;background:#fffefb;display:inline-flex;font-size:12px;font-weight:550}
-#operationsPage #opsLogsPage .ops-log-table button.ops-review-cancel{font-size:12px;text-decoration:underline;color:#72796b;white-space:nowrap}
+#operationsPage #opsLogsPage .ops-log-table button.ops-resolve-one{white-space:nowrap;justify-content:center;border:1px solid #8e9486;border-radius:6px;padding:4px 13px;min-height:28px;background:#fffefb;display:inline-flex;font-size:12px;font-weight:550}
 #operationsPage #opsLogsPage .ops-log-table button.ops-log-expand{width:28px;height:28px;justify-content:center;display:inline-flex;font-size:20px;line-height:1}
 #operationsPage #opsLogsPage .ops-log-detail-row>td{padding:0;background:#f8f9f3;white-space:normal}
 #operationsPage .ops-log-expanded{padding:20px 24px;display:grid;gap:14px}
