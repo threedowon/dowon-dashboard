@@ -126,7 +126,7 @@ test('projects isolate contents, device registration, statistics and alert names
  assert.equal((await summary('contentId=SKZ')).status,400);
  const messages=[];Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});
  await deliverOperationAlerts(f.env,{transport:async(_url,options)=>{messages.push(JSON.parse(options.body).text);return Response.json({ok:true});}});
- assert.match(messages[0],/^Other Project · SKZ · 오류/);
+ assert.match(messages[0],/^🚨 오류 · Other Project \/ SKZ/);
 });
 
 test('a monitoring-only project accepts independent errors but cannot collect experiences',async t=>{
@@ -167,7 +167,7 @@ test('custom programs can register directly under projects and receive independe
  const summary=await f.summary();assert.equal(summary.devices.find(x=>x.id===d.deviceId).program_name,'Lighting Controller');assert.equal(summary.projects.find(x=>x.id===p.id).openErrors,1);assert.equal(summary.recent[0].content_name,null);
  Object.assign(f.env,{TELEGRAM_BOT_TOKEN:'fake',TELEGRAM_CHAT_ID:'fake'});const messages=[];
  await deliverOperationAlerts(f.env,{transport:async(_url,options)=>{messages.push(JSON.parse(options.body).text);return Response.json({ok:true});}});
- assert.match(messages[0],/^Lighting · 오류/);assert.match(messages[0],/발생: Lighting Controller/);assert.ok(!messages[0].includes('null'));
+ assert.match(messages[0],/^🚨 오류 · Lighting/);assert.match(messages[0],/프로그램: Lighting Controller/);assert.ok(!messages[0].includes('null'));
  assert.equal((await post('devices',{projectId:p.id,source:'custom',label:'No program name'})).status,400);
  assert.equal((await post('devices',{projectId:p.id,source:'signal-tester',label:'Sensor',countsExperiences:true})).status,400);
 });

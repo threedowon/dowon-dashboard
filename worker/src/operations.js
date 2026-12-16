@@ -134,7 +134,7 @@ export async function operationsAdmin(req,env,headers={}){
    const now=Date.now();
    const lease=await db.prepare(`INSERT INTO operation_alert_gates(id,last_sent,lease_until) VALUES('test',?,?) ON CONFLICT(id) DO UPDATE SET last_sent=excluded.last_sent,lease_until=excluded.lease_until WHERE operation_alert_gates.last_sent<? RETURNING id`).bind(now,now+60000,now-60000).first();
    if(!lease)return response({error:'테스트 알림은 1분 뒤 다시 보낼 수 있습니다.'},429,headers);
-   await sendTelegram(env,'프로젝트 현황 알림 연결 테스트\n등록한 프로그램의 오류·복구 알림을 이 채팅으로 받습니다.');
+   await sendTelegram(env,'🔔 프로젝트 현황 알림 연결 테스트\n\n등록한 프로그램의 운영 알림을 이 채팅으로 받습니다.\n🚨 오류 · ✅ 복구 · 🛠️ 수동 복구');
    return response({ok:true},200,headers);
   }
   if(route==='/summary'&&req.method==='GET'){
@@ -212,10 +212,11 @@ export async function deliverOperationAlerts(env,{clock=()=>Date.now(),transport
   if(gate.last_sent&&now-gate.last_sent<300000){
    await db.batch([db.prepare("UPDATE operation_alerts SET state='suppressed',lease_until=0 WHERE device_id=? AND event_id=?").bind(row.device_id,row.event_id),db.prepare('UPDATE operation_alert_gates SET lease_until=0 WHERE id=?').bind(row.gate)]);continue;
   }
-  const delayed=now-Date.parse(row.at)>120000?'\n지연 수신 · 과거 기록':'';
+  const delayed=now-Date.parse(row.at)>120000?'\n⏱️ 지연 수신 · 과거 기록':'';
   const cancelled=row.kind==='recovered' && row.resolution_method!=='manual' && ['startup','startup-wait','device-reconnect'].includes(row.code) && /수동|자동 연결 해제|다음 시작/.test(row.message);
   const title=row.kind==='program.autostart'?'자동 실행':cancelled?'자동 대기 해제':row.kind==='recovered'?(row.resolution_method==='manual'?'수동 복구':'복구'):row.code==='startup-wait'?'자동 시작 대기':row.code==='device-reconnect'?'장치 자동 복구 지연':'오류';
-  const message=`${[row.project_name,row.content_name,title].filter(Boolean).join(' · ')}\n장치: ${row.label}\n발생: ${row.program_name}\n시각: ${new Date(row.at).toLocaleString('ko-KR',{timeZone:'Asia/Tokyo',hour12:false})} (UTC+09)\n${row.message||row.code}${connectionNotice(row)}${delayed}`;
+  const icon=row.kind==='program.autostart'?'▶️':cancelled?'⏹️':row.kind==='recovered'?(row.resolution_method==='manual'?'🛠️':'✅'):['startup-wait','device-reconnect'].includes(row.code)?'⚠️':'🚨';
+  const message=`${icon} ${title} · ${[row.project_name,row.content_name].filter(Boolean).join(' / ')}\n\n🖥️ 장치: ${row.label}\n📦 프로그램: ${row.program_name}${connectionNotice(row)}\n\n📋 내용\n${row.message||row.code}\n\n🕒 시각: ${new Date(row.at).toLocaleString('ko-KR',{timeZone:'Asia/Tokyo',hour12:false})} (UTC+09)${delayed}`;
   try{
    const parent=row.kind==='recovered'?await db.prepare("SELECT a.telegram_id FROM operation_events e JOIN operation_alerts a ON a.device_id=e.device_id AND a.event_id=e.id WHERE e.device_id=? AND e.code=? AND e.target=? AND e.at<=? AND e.kind='error' AND a.telegram_id IS NOT NULL ORDER BY e.at DESC,e.rowid DESC LIMIT 1").bind(row.device_id,row.code,row.target,row.at).first():null;
    const telegramId=await sendTelegram(env,message,transport,row.kind==='program.autostart'||row.kind==='recovered'||(row.source==='signal-tester'&&row.code==='connection'),parent?.telegram_id);

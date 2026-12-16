@@ -22,6 +22,6 @@ export function withConnection(row){
 }
 export function connectionNotice(row){
  const c=withConnection(row).connection;
- if(!c)return row.target?'\n대상 ID: '+row.target:'';
- return '\n연결 이름: '+(c.name||'미수집')+'\nCOM 포트: '+(c.port||(c.type&&!['serial','enttec'].includes(c.type)?'해당 없음':'미수집'))+'\n연결 ID: '+c.id;
+ if(!c)return row.target?'\n🔌 대상 ID: '+row.target:'';
+ return '\n🔌 연결 이름: '+(c.name||'미수집')+'\nCOM 포트: '+(c.port||(c.type&&!['serial','enttec'].includes(c.type)?'해당 없음':'미수집'))+'\n연결 ID: '+c.id;
 }
