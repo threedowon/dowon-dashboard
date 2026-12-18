@@ -63,23 +63,23 @@ internal static class Setup {
             throw new Exception("이 PC의 연결 설정이 올바르지 않습니다. 대시보드에서 다시 발급하세요.");
     }
     static Form CreateForm() {
-        var form = new Form {Text="Dowon PC Monitor 설치", ClientSize=new Size(570,365), StartPosition=FormStartPosition.CenterScreen,
+        var form = new Form {Text="Dowon PC Monitor 설치", ClientSize=new Size(570,415), StartPosition=FormStartPosition.CenterScreen,
             FormBorderStyle=FormBorderStyle.FixedDialog, MaximizeBox=false, MinimizeBox=false, BackColor=Color.FromArgb(248,249,245), Font=new Font("Malgun Gothic",10)};
         var title=new Label {Text="PC 상태 수집기 설치",Font=new Font("Malgun Gothic",19,FontStyle.Bold),Location=new Point(28,25),AutoSize=true};
         string name=config.ContainsKey("name")?Convert.ToString(config["name"]):"PC";
         if(name.Length>80)name=name.Substring(0,80);
         var subtitle=new Label {Text=name,Location=new Point(30,74),Size=new Size(510,30),ForeColor=Color.FromArgb(61,111,85)};
         var description=new Label {Text="이 PC의 응답 상태 · CPU · 메모리 · 디스크 용량을\n프로젝트 현황 대시보드로 전송합니다.\n\n현재 Windows 사용자로 설치되며 로그인 시 자동 실행됩니다.\nPlayer나 Signal Tester를 꺼도 수집은 계속됩니다.\n파일 내용과 사용자 활동은 수집하지 않습니다.",Location=new Point(30,116),Size=new Size(510,145)};
-        var status=new Label {Text="이 설치 파일은 위에 표시된 PC 등록 전용입니다.",Location=new Point(30,270),Size=new Size(510,35),ForeColor=Color.DimGray};
-        var install=new Button {Text="이 PC에 설치",Location=new Point(355,312),Size=new Size(185,36),BackColor=Color.FromArgb(62,110,83),ForeColor=Color.White,FlatStyle=FlatStyle.Flat};
-        var cancel=new Button {Text="닫기",Location=new Point(240,312),Size=new Size(100,36)};cancel.Click+=(s,e)=>form.Close();
+        var status=new Label {Text="이 설치 파일은 위에 표시된 PC 등록 전용입니다.",Location=new Point(30,270),Size=new Size(510,80),ForeColor=Color.DimGray};
+        var install=new Button {Text="이 PC에 설치",Location=new Point(355,365),Size=new Size(185,36),BackColor=Color.FromArgb(62,110,83),ForeColor=Color.White,FlatStyle=FlatStyle.Flat};
+        var cancel=new Button {Text="닫기",Location=new Point(240,365),Size=new Size(100,36)};cancel.Click+=(s,e)=>form.Close();
         bool installing=false;
         form.FormClosing+=(s,e)=>{if(installing)e.Cancel=true;};
         install.Click+=async(s,e)=>{
-            installing=true;install.Enabled=false;cancel.Enabled=false;status.Text="설치하고 첫 실행을 준비하고 있습니다…";
+            installing=true;install.Enabled=false;cancel.Enabled=false;status.Text="설치 후 서버 수신을 확인하고 있습니다… (최대 약 35초)";
             try {
-                await Task.Run((Action)Install);
-                status.Text="설치 완료 · 약 30초 후 대시보드에서 수신을 확인하세요.";
+                string result=await Task.Run((Func<string>)Install);
+                status.Text=result;
                 install.Text="대시보드 열기";
                 install.Visible=false;
                 var open=new Button {Text="대시보드 열기",Location=install.Location,Size=install.Size};
@@ -91,7 +91,20 @@ internal static class Setup {
         form.Controls.AddRange(new Control[]{title,subtitle,description,status,install,cancel});
         return form;
     }
-    static void Install() {
+    static string WaitForConnection(string statusPath, int timeoutMs) {
+        var timer=Stopwatch.StartNew();
+        while(timer.ElapsedMilliseconds<timeoutMs) {
+            try {
+                var result=new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(File.ReadAllText(statusPath,Encoding.UTF8));
+                string state=Convert.ToString(result["state"]),message=Convert.ToString(result["message"]);
+                if(state=="connected")return "설치 완료 · "+message;
+                if(state=="error")return "설치는 완료됐지만 아직 연결되지 않았습니다.\n"+message;
+            } catch(IOException) {} catch(UnauthorizedAccessException) {} catch(ArgumentException) {} catch(KeyNotFoundException) {}
+            System.Threading.Thread.Sleep(500);
+        }
+        return "설치는 완료됐지만 아직 첫 수신이 확인되지 않았습니다.\n대시보드의 수신 상태 확인 버튼과 설치 폴더의 monitor.log를 확인하세요.";
+    }
+    static string Install() {
         string directory=Path.Combine(Path.GetTempPath(),"DowonPcSetup-"+Guid.NewGuid().ToString("N"));
         var acl=new DirectorySecurity();acl.SetAccessRuleProtection(true,false);
         foreach(var sid in new[]{WindowsIdentity.GetCurrent().User,new SecurityIdentifier("S-1-5-18")})
@@ -116,6 +129,8 @@ internal static class Setup {
                 Task.WaitAll(output,error);
                 if(process.ExitCode!=0)throw new Exception("Installation failed: "+error.Result);
             }
+            string target=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"DowonPcMonitor",Convert.ToString(config["pcId"]));
+            return WaitForConnection(Path.Combine(target,"connection-status.json"),35000);
         } finally {
             // Only this freshly created private temporary directory is removed.
             try {Directory.Delete(directory,true);} catch {}

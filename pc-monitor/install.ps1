@@ -21,6 +21,8 @@ $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powersh
 $arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "'+$installedScript+'"'
 $startup = [Environment]::GetFolderPath('Startup'); $shortcutPath = Join-Path $startup ('Dowon PC Monitor '+$config.pcId+'.lnk')
 $shell = New-Object -ComObject WScript.Shell; $shortcut = $shell.CreateShortcut($shortcutPath); $shortcut.TargetPath=$powershell; $shortcut.Arguments=$arguments; $shortcut.WorkingDirectory=$target; $shortcut.WindowStyle=7; $shortcut.Description='Dowon PC health collector (starts at Windows login)'; $shortcut.Save()
+$statusPath = Join-Path $target 'connection-status.json'
+if (Test-Path -LiteralPath $statusPath) { Remove-Item -LiteralPath $statusPath -Force }
 if (!$NoStart) { Start-Process -FilePath $powershell -ArgumentList $arguments -WindowStyle Hidden }
 Write-Output ('Installed: '+$target)
 Write-Output 'Starts automatically at Windows login for this user. Player and Signal Tester can be closed.'

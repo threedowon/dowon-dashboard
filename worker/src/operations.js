@@ -1,5 +1,7 @@
+import {prepareProgram} from './operation-enrollment.js';
+import {operationError} from './operation-errors.js';
 import {runPcWatch} from './operation-pc-watch.js';
-import {pcAdmin,pcHeartbeat,pcSummary,validatePcAssignment} from './operation-pcs.js';
+import {pcAdmin,pcHeartbeat,pcSummary} from './operation-pcs.js';
 import {bulkResolution} from './operation-bulk-resolution.js';
 import {resolveIncident} from './operation-resolution.js';
 import {connectionSnapshot,withConnection} from './operation-connection.js';
@@ -65,8 +67,14 @@ export async function operationsNative(req,env,ctx){
   if(new Set(events.map(e=>e.id)).size!==events.length)fail('Duplicate IDs in batch');
   for(const event of events){
    if(event.kind==='live.step'){
-     statements.push(db.prepare('INSERT INTO operation_live_steps VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING')
-       .bind(device.project_id,device.content_id,device.id,event.id,event.traceId,event.code,event.at,event.target,event.message));
+     const values=[device.project_id,device.content_id,device.id,event.id,event.traceId,event.code,event.at,event.target,event.message];
+     // Sample repetitive OSC success reports per device/target/message per minute.
+     // Keep errors, recoveries, experiences and cross-program video traces complete.
+     if(event.code==='osc.sent'){
+       const start=new Date(Math.floor(Date.parse(event.at)/60000)*60000).toISOString(),end=new Date(Date.parse(start)+60000).toISOString();
+       statements.push(db.prepare("INSERT INTO operation_live_steps SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM operation_live_steps WHERE project_id=? AND at>=? AND at<? AND device_id=? AND stage='osc.sent' AND target=? AND message=?) ON CONFLICT DO NOTHING")
+        .bind(...values,device.project_id,start,end,device.id,event.target,event.message));
+     }else statements.push(db.prepare('INSERT INTO operation_live_steps VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING').bind(...values));
      continue;
    }
    statements.push(db.prepare('INSERT INTO operation_events(device_id,id,at,received_at,kind,session_id,code,target,message,body) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING')
@@ -84,7 +92,7 @@ export async function operationsNative(req,env,ctx){
   await db.batch(statements);
   if(ctx&&env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID)ctx.waitUntil(deliverOperationAlerts(env));
   return response({accepted:events.map(e=>e.id),receivedAt:received});
- }catch(e){return response({error:e.status?e.message:'운영 기록 저장에 실패했습니다. 다시 전송하세요.'},e.status||500);}
+ }catch(e){const failure=operationError(e,'운영 기록 저장에 실패했습니다. 다시 전송하세요.');return response(failure.body,failure.status,failure.headers);}
 }
 
 export function japanDay(value){
@@ -134,23 +142,9 @@ export async function operationsAdmin(req,env,headers={}){
    return response(content,201,headers);
   }
   if(route==='/devices'&&req.method==='POST'){
-   const input=await body(req,4096),projectId=input.projectId??legacyProject,contentId=input.contentId??null;
-   if(!['player','signal-tester','custom'].includes(input.source)||!identifier(projectId)||(contentId!==null&&!identifier(contentId))||!text(input.label,80)||!input.label.trim())fail('프로젝트·프로그램·장치 이름을 확인하세요.');
-   const project=await db.prepare('SELECT * FROM operation_projects WHERE id=?').bind(projectId).first();
-   if(!project)fail('프로젝트를 찾을 수 없습니다.');
-   if(project.archived_at)fail('운영 종료된 프로젝트입니다. 설정에서 다시 열어주세요.');
-   const content=contentId?await db.prepare('SELECT name FROM operation_contents WHERE project_id=? AND id=?').bind(projectId,contentId).first():null;
-   if(contentId&&!content)fail('선택한 프로젝트의 콘텐츠를 찾을 수 없습니다.');
-   await validatePcAssignment(db,input.pcId??null,projectId);
-   const defaults={player:['Player','체험 재생'],'signal-tester':['Signal Tester','신호·센서'],custom:['','']};
-   const programName=input.programName??defaults[input.source][0],programRole=input.programRole??defaults[input.source][1];
-   if(!text(programName,80)||!programName.trim()||!text(programRole,80))fail('프로그램 이름과 역할을 확인하세요.');
-   const counts=input.countsExperiences??(input.source==='player'&&!!project.track_experiences);
-   if(typeof counts!=='boolean'||(input.source==='signal-tester'&&counts))fail('Signal Tester는 체험 횟수를 집계하지 않습니다.');
-   if(!text(input.location||'',160))fail('설치 위치를 확인하세요.');
-   const id=crypto.randomUUID(),token=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
-   await db.prepare('INSERT INTO operation_devices(id,source,project_id,content_id,label,token_hash,created_at,program_name,program_role,counts_experiences,location,pc_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,input.source,projectId,contentId,input.label.trim(),await sha(token),new Date().toISOString(),programName.trim(),programRole.trim(),counts?1:0,(input.location||'').trim(),input.pcId??null).run();
-   return response({version:1,deviceId:id,source:input.source,projectId,projectName:project.name,contentId,contentName:content?.name||null,programName:programName.trim(),programRole:programRole.trim(),experienceEnabled:counts,label:input.label.trim(),endpoint:url.origin,token},201,headers);
+   const enrollment=await prepareProgram(db,await body(req,4096),url.origin);
+   await enrollment.statement.run();
+   return response(enrollment.connection,201,headers);
   }
   if(route==='/revoke'&&req.method==='POST'){
    const input=await body(req,2048);if(!uuid.test(input.deviceId))fail('Invalid device');
@@ -179,7 +173,7 @@ export async function operationsAdmin(req,env,headers={}){
    return response(summary,200,headers);
   }
   return response({error:'Not found'},404,headers);
- }catch(e){return response({error:e.status?e.message:'운영 현황 요청에 실패했습니다.'},e.status||500,headers);}
+ }catch(e){const failure=operationError(e,'운영 현황 요청에 실패했습니다.');return response(failure.body,failure.status,{...headers,...failure.headers});}
 }
 
 export async function operationSummary(db,url){

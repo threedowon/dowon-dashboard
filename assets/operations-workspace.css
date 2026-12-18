@@ -146,3 +146,14 @@ html[data-active-page=operations] .main{max-width:none;padding:0!important;margi
 #operationsPage .ops-live-row li{padding:8px 0}#operationsPage .ops-live-row li span{display:block}
 #operationsPage .ops-live-row p{margin:8px 16px 16px;color:#526052;font-size:13px}
 @media(max-width:760px){#operationsPage #opsPageNav{overflow-x:auto}#operationsPage .ops-live-toolbar{flex-wrap:wrap}}
+
+#operationsPage .ops-pc-enrollment{margin:12px 0;padding-top:12px;border-top:1px solid #d8dcd5}
+#operationsPage .ops-pc-add-programs{display:flex;gap:8px;flex-wrap:wrap}
+#operationsPage .ops-pc-program-form{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0;padding:16px;border:1px solid #d8dcd5;border-radius:12px;min-width:0}
+#operationsPage .ops-pc-program-form label{display:flex;flex-direction:column;gap:7px;min-width:0}
+#operationsPage .ops-pc-program-form input:not([type=checkbox]),#operationsPage .ops-pc-program-form select{width:100%;min-width:0;box-sizing:border-box}
+#operationsPage .ops-pc-program-form .ops-pc-counts{flex-direction:row;align-items:center;gap:8px}
+#operationsPage .ops-pc-program-form .ops-pc-counts input{width:18px;height:18px}
+#operationsPage .ops-pc-feedback:empty{display:none}
+#operationsPage .ops-pc-feedback:not(:empty){padding:12px;border-radius:10px;background:#edf2e8;overflow-wrap:anywhere}
+@media(max-width:500px){#operationsPage .ops-pc-program-form{grid-template-columns:1fr}#operationsPage .ops-pc-program-configs .ops-pc-member{align-items:stretch;flex-direction:column}}
