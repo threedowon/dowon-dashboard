@@ -17,7 +17,7 @@ export async function pcSummary(db,projectId='',now=Date.now()){
  });
 }
 export async function pcAdmin(route,req,db,readBody){
- if(!['/pcs','/pc-settings','/pc-token','/pc-archive','/pc-assign'].includes(route))return null;
+ if(!['/pcs','/pc-settings','/pc-token','/pc-archive','/pc-delete','/pc-assign'].includes(route))return null;
  if(req.method!=='POST')bad('Method not allowed',405);
  const input=await readBody(req,16384),url=new URL(req.url);
  if(route==='/pc-assign'){
@@ -37,8 +37,8 @@ export async function pcAdmin(route,req,db,readBody){
  }else{
   if(!uuid(input.pcId))bad('PC를 선택하세요.');
   pc=await db.prepare('SELECT id,project_id,name,revoked FROM operation_pcs WHERE id=?').bind(input.pcId).first();
-  if(!pc)bad('사용 중인 PC를 찾을 수 없습니다.',404);
-  if(pc.revoked){if(route==='/pc-archive')return {ok:true};bad('운영 종료된 PC입니다.',409);}
+  if(!pc){if(route==='/pc-delete')return {ok:true};bad('사용 중인 PC를 찾을 수 없습니다.',404);}
+  if(pc.revoked&&route!=='/pc-delete'){if(route==='/pc-archive')return {ok:true};bad('운영 종료된 PC입니다.',409);}
  }
  if(route==='/pcs'||route==='/pc-settings'){
   if(typeof input.name!=='string'||!input.name.trim()||input.name.length>80)bad('PC 이름을 80자 이내로 입력하세요.');
@@ -58,6 +58,11 @@ export async function pcAdmin(route,req,db,readBody){
   return {version:1,kind:'pc-monitor',pcId:pc.id,projectId:pc.project_id,name:pc.name,endpoint:url.origin,token,intervalSeconds:15,...(route==='/pcs'?{programs:programs.map(p=>p.connection)}:{})};
  }
  if(route==='/pc-settings')await db.prepare('UPDATE operation_pcs SET name=? WHERE id=?').bind(pc.name,pc.id).run();
+ if(route==='/pc-delete')await db.batch([
+  db.prepare('UPDATE operation_devices SET pc_id=NULL WHERE pc_id=?').bind(pc.id),
+  db.prepare('DELETE FROM operation_pc_notices WHERE pc_id=?').bind(pc.id),
+  db.prepare('DELETE FROM operation_pcs WHERE id=?').bind(pc.id)
+ ]);
  if(route==='/pc-archive')await db.batch([
   db.prepare('UPDATE operation_devices SET pc_id=NULL WHERE pc_id=?').bind(pc.id),
   db.prepare('UPDATE operation_pcs SET revoked=1 WHERE id=?').bind(pc.id)
