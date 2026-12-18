@@ -12,7 +12,7 @@ test('An offline PC hides stale metrics without overriding independently receive
 test('PC assignments stay in the project and archive preserves program registration',async t=>{const f=await setup(t);const d=await (await f.admin('devices',{source:'signal-tester',label:'Tester',pcId:f.pc.pcId})).json();const p=await (await f.admin('projects',{name:'Other',trackExperiences:false})).json();const other=await (await f.admin('pcs',{projectId:p.id,name:'Other PC'})).json();assert.equal((await f.admin('pc-assign',{deviceId:d.deviceId,pcId:other.pcId})).status,400);assert.equal((await f.admin('devices',{projectId:p.id,source:'player',label:'Wrong',pcId:f.pc.pcId})).status,400);assert.equal((await f.admin('pc-archive',{pcId:f.pc.pcId})).status,200);assert.equal((await f.send()).status,401);const row=f.db.sql.prepare('SELECT pc_id,revoked,counts_experiences FROM operation_devices WHERE id=?').get(d.deviceId);assert.equal(row.pc_id,null);assert.equal(row.revoked,0);assert.equal(row.counts_experiences,0);assert.equal((await f.admin('pc-assign',{deviceId:d.deviceId,pcId:f.pc.pcId})).status,400);});
 test('PC key rotation rejects the old token and accepts the new token',async t=>{const f=await setup(t);const config=await (await f.admin('pc-token',{pcId:f.pc.pcId})).json();assert.equal((await f.send()).status,401);assert.equal((await f.send(f.sample,config.token)).status,200);});
 
-test('Permanent PC deletion removes metrics and reply-linked notices, detaches programs, and rejects old keys',async t=>{
+test('Permanent PC deletion removes metrics and reply-linked notices, deletes linked programs, and rejects old keys',async t=>{
  const f=await setup(t);f.db.sql.exec('PRAGMA foreign_keys=ON');await f.send();
  const d=await (await f.admin('devices',{source:'player',label:'Player',pcId:f.pc.pcId})).json();
  const event={id:crypto.randomUUID(),bootId:crypto.randomUUID(),deviceId:d.deviceId,source:'player',contentId:null,at:new Date().toISOString(),kind:'error',code:'playback',target:'intro',message:'Keep program history'};
@@ -20,25 +20,61 @@ test('Permanent PC deletion removes metrics and reply-linked notices, detaches p
  const other=await (await f.admin('pcs',{projectId:'dfesta-japan',name:'Other PC'})).json();
  const notice=(id,pc,parent=null)=>f.db.sql.prepare('INSERT INTO operation_pc_notices(id,pc_id,kind,at,parent_id,message,created) VALUES(?,?,?,?,?,?,?)').run(id,pc,'online',new Date().toISOString(),parent,'{}',Date.now());
  notice('original',f.pc.pcId);notice('reply',f.pc.pcId,'original');notice('unrelated',other.pcId);
- assert.equal((await f.admin('pc-delete',{pcId:f.pc.pcId})).status,200);
+ assert.equal((await f.admin('pc-delete',{pcId:f.pc.pcId,deletePrograms:true})).status,200);
  assert.equal(f.db.sql.prepare('SELECT count(*) n FROM operation_pcs WHERE id=?').get(f.pc.pcId).n,0);
  assert.equal(f.db.sql.prepare('SELECT count(*) n FROM operation_pc_notices WHERE pc_id=?').get(f.pc.pcId).n,0);
  assert.equal(f.db.sql.prepare('SELECT count(*) n FROM operation_pc_notices WHERE pc_id=?').get(other.pcId).n,1);
- assert.equal(f.db.sql.prepare('SELECT pc_id FROM operation_devices WHERE id=?').get(d.deviceId).pc_id,null);
- assert.equal(f.db.sql.prepare('SELECT count(*) n FROM operation_events WHERE device_id=?').get(d.deviceId).n,1);
- assert.equal((await f.send()).status,401);assert.equal((await f.admin('pc-delete',{pcId:f.pc.pcId})).status,200);
- assert.equal((await operationsNative(post('/native/operations/events',{events:[],heartbeat:{bootId:event.bootId,mode:'running'}},{authorization:'Bearer '+d.token}),f.env)).status,200);
+ assert.equal(f.db.sql.prepare('SELECT pc_id FROM operation_devices WHERE id=?').get(d.deviceId),undefined);
+ assert.equal(f.db.sql.prepare('SELECT count(*) n FROM operation_events WHERE device_id=?').get(d.deviceId).n,0);
+ assert.equal((await f.send()).status,401);assert.equal((await f.admin('pc-delete',{pcId:f.pc.pcId,deletePrograms:true})).status,200);
+ assert.equal((await operationsNative(post('/native/operations/events',{events:[],heartbeat:{bootId:event.bootId,mode:'running'}},{authorization:'Bearer '+d.token}),f.env)).status,401);
 });
 test('Permanent PC deletion is atomic on failure and can remove an archived PC',async t=>{
  const f=await setup(t);f.db.sql.exec('PRAGMA foreign_keys=ON');
  const d=await (await f.admin('devices',{source:'player',label:'Player',pcId:f.pc.pcId})).json();
  f.db.sql.prepare('INSERT INTO operation_pc_notices(id,pc_id,kind,at,message,created) VALUES(?,?,?,?,?,?)').run('notice',f.pc.pcId,'online',new Date().toISOString(),'{}',Date.now());
  f.db.sql.exec("CREATE TRIGGER prevent_pc_delete BEFORE DELETE ON operation_pcs BEGIN SELECT RAISE(ABORT,'test failure'); END");
- assert.equal((await f.admin('pc-delete',{pcId:f.pc.pcId})).status,500);
+ assert.equal((await f.admin('pc-delete',{pcId:f.pc.pcId,deletePrograms:true})).status,500);
  assert.equal(f.db.sql.prepare('SELECT pc_id FROM operation_devices WHERE id=?').get(d.deviceId).pc_id,f.pc.pcId);
  assert.equal(f.db.sql.prepare('SELECT count(*) n FROM operation_pc_notices').get().n,1);
  f.db.sql.exec('DROP TRIGGER prevent_pc_delete');
  assert.equal((await f.admin('pc-archive',{pcId:f.pc.pcId})).status,200);
- assert.equal((await f.admin('pc-delete',{pcId:f.pc.pcId})).status,200);
+ assert.equal((await f.admin('pc-delete',{pcId:f.pc.pcId,deletePrograms:true})).status,200);
  assert.equal(f.db.sql.prepare('SELECT count(*) n FROM operation_pcs').get().n,0);
+});
+
+test('PC cascade clears every linked program history, including archived programs, but preserves unrelated data',async t=>{
+ const f=await setup(t);f.db.sql.exec('PRAGMA foreign_keys=ON');
+ const other=await (await f.admin('pcs',{projectId:'dfesta-japan',name:'Other'})).json();
+ const programs=[];
+ for(const [name,pcId] of [['linked',f.pc.pcId],['archived',f.pc.pcId],['other',other.pcId],['unassigned',null]]){
+  const d=await (await f.admin('devices',{source:'player',label:name,pcId})).json();programs.push(d);
+  const at=new Date().toISOString(),event={id:crypto.randomUUID(),bootId:crypto.randomUUID(),deviceId:d.deviceId,source:'player',contentId:null,at,kind:'error',code:'playback',target:'intro',message:name};
+  const events=[event,{...event,id:crypto.randomUUID(),kind:'experience.start',sessionId:crypto.randomUUID()},{...event,id:crypto.randomUUID(),kind:'live.step',code:'video.playing',traceId:crypto.randomUUID()}];
+  assert.equal((await operationsNative(post('/native/operations/events',{events,heartbeat:{bootId:event.bootId,mode:'running'}},{authorization:'Bearer '+d.token}),f.env)).status,200);
+  f.db.sql.prepare('INSERT INTO operation_alert_gates(id) VALUES(?)').run(d.deviceId+':error:playback:intro:'+event.id);
+  f.db.sql.prepare('INSERT INTO operation_incident_reviews(device_id,episode_id,note) VALUES(?,?,?)').run(d.deviceId,event.id,'memo');
+  f.db.sql.prepare('INSERT INTO operation_watch_notices(id,project_id,device_id,kind,message,created) VALUES(?,?,?,?,?,?)').run(crypto.randomUUID(),'dfesta-japan',d.deviceId,'missing','notice',Date.now());
+  f.db.sql.prepare('INSERT INTO operation_rule_totals(device_id,day,runs) VALUES(?,?,?)').run(d.deviceId,'2026-12-18',3);
+ }
+ f.db.sql.prepare('UPDATE operation_devices SET revoked=1 WHERE id=?').run(programs[1].deviceId);
+ const tables=['operation_events','operation_sessions','operation_alerts','operation_incident_reviews','operation_watch_notices','operation_rule_totals','operation_seen_boots','operation_live_steps'];
+ const untouched=()=>tables.map(table=>f.db.sql.prepare(`SELECT * FROM ${table} WHERE device_id IN (?,?) ORDER BY device_id`).all(programs[2].deviceId,programs[3].deviceId));const before=untouched();
+ assert.equal((await f.admin('pc-delete',{pcId:f.pc.pcId})).status,409,'old cached confirmation must not silently expand its deletion scope');
+ assert.equal((await f.admin('pc-delete',{pcId:f.pc.pcId,deletePrograms:true})).status,200);
+ for(const table of tables)assert.equal(f.db.sql.prepare(`SELECT count(*) n FROM ${table} WHERE device_id IN (?,?)`).get(programs[0].deviceId,programs[1].deviceId).n,0,table);
+ assert.deepEqual(untouched(),before);assert.equal(f.db.sql.prepare('SELECT count(*) n FROM operation_devices').get().n,2);assert.equal(f.db.sql.prepare('SELECT count(*) n FROM operation_alert_gates').get().n,2);
+ const summary=await (await operationsAdmin(new Request('https://api.3dowon.com/api/operations/summary'),f.env)).json();assert.equal(summary.counts.started,2);
+});
+test('A telemetry request authenticated before PC deletion cannot recreate deleted histories',async t=>{
+ for(const source of ['player','signal-tester']){
+  const f=await setup(t),d=await (await f.admin('devices',{source,label:source,pcId:f.pc.pcId})).json();
+  const batch=f.db.batch;let pending=true;
+  f.db.batch=async statements=>{if(pending){pending=false;assert.equal((await f.admin('pc-delete',{pcId:f.pc.pcId,deletePrograms:true})).status,200);}return batch(statements);};
+  const event={id:crypto.randomUUID(),bootId:crypto.randomUUID(),deviceId:d.deviceId,source,contentId:null,at:new Date().toISOString(),kind:'error',code:'connection',target:'port',message:'late'};
+  const events=[event,{...event,id:crypto.randomUUID(),kind:'live.step',code:source==='player'?'video.playing':'osc.sent',traceId:crypto.randomUUID()}];
+  if(source==='player')events.push({...event,id:crypto.randomUUID(),kind:'experience.start',sessionId:crypto.randomUUID()});
+  await operationsNative(post('/native/operations/events',{events,heartbeat:{bootId:event.bootId,mode:'running'}},{authorization:'Bearer '+d.token}),f.env);
+  for(const table of ['operation_devices','operation_events','operation_sessions','operation_alerts','operation_live_steps','operation_seen_boots'])assert.equal(f.db.sql.prepare(`SELECT count(*) n FROM ${table}`).get().n,0,source+' '+table);
+ }
 });

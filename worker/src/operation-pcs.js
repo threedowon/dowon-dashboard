@@ -20,6 +20,7 @@ export async function pcAdmin(route,req,db,readBody){
  if(!['/pcs','/pc-settings','/pc-token','/pc-archive','/pc-delete','/pc-assign'].includes(route))return null;
  if(req.method!=='POST')bad('Method not allowed',405);
  const input=await readBody(req,16384),url=new URL(req.url);
+ if(route==='/pc-delete'&&input.deletePrograms!==true)bad('삭제 범위가 변경됐습니다. 새로고침 후 PC와 프로그램 전체 삭제를 다시 확인하세요.',409);
  if(route==='/pc-assign'){
   if(!uuid(input.deviceId))bad('프로그램을 선택하세요.');
   const d=await db.prepare('SELECT project_id,revoked FROM operation_devices WHERE id=?').bind(input.deviceId).first();
@@ -58,8 +59,12 @@ export async function pcAdmin(route,req,db,readBody){
   return {version:1,kind:'pc-monitor',pcId:pc.id,projectId:pc.project_id,name:pc.name,endpoint:url.origin,token,intervalSeconds:15,...(route==='/pcs'?{programs:programs.map(p=>p.connection)}:{})};
  }
  if(route==='/pc-settings')await db.prepare('UPDATE operation_pcs SET name=? WHERE id=?').bind(pc.name,pc.id).run();
+ // Keep the PC membership query inside the transaction so reassignment and
+ // deletion cannot leave a partially deleted program or affect another PC.
  if(route==='/pc-delete')await db.batch([
-  db.prepare('UPDATE operation_devices SET pc_id=NULL WHERE pc_id=?').bind(pc.id),
+  db.prepare("DELETE FROM operation_alert_gates WHERE substr(id,1,37) IN (SELECT id||':' FROM operation_devices WHERE pc_id=?)").bind(pc.id),
+  ...['operation_alerts','operation_sessions','operation_incident_reviews','operation_watch_notices','operation_rule_totals','operation_seen_boots','operation_live_steps','operation_events'].map(table=>db.prepare(`DELETE FROM ${table} WHERE device_id IN (SELECT id FROM operation_devices WHERE pc_id=?)`).bind(pc.id)),
+  db.prepare('DELETE FROM operation_devices WHERE pc_id=?').bind(pc.id),
   db.prepare('DELETE FROM operation_pc_notices WHERE pc_id=?').bind(pc.id),
   db.prepare('DELETE FROM operation_pcs WHERE id=?').bind(pc.id)
  ]);

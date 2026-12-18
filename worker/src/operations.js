@@ -72,13 +72,13 @@ export async function operationsNative(req,env,ctx){
      // Keep errors, recoveries, experiences and cross-program video traces complete.
      if(event.code==='osc.sent'){
        const start=new Date(Math.floor(Date.parse(event.at)/60000)*60000).toISOString(),end=new Date(Date.parse(start)+60000).toISOString();
-       statements.push(db.prepare("INSERT INTO operation_live_steps SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM operation_live_steps WHERE project_id=? AND at>=? AND at<? AND device_id=? AND stage='osc.sent' AND target=? AND message=?) ON CONFLICT DO NOTHING")
-        .bind(...values,device.project_id,start,end,device.id,event.target,event.message));
-     }else statements.push(db.prepare('INSERT INTO operation_live_steps VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING').bind(...values));
+       statements.push(db.prepare("INSERT INTO operation_live_steps SELECT ?,?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM operation_devices WHERE id=? AND revoked=0) AND NOT EXISTS (SELECT 1 FROM operation_live_steps WHERE project_id=? AND at>=? AND at<? AND device_id=? AND stage='osc.sent' AND target=? AND message=?) ON CONFLICT DO NOTHING")
+        .bind(...values,device.id,device.project_id,start,end,device.id,event.target,event.message));
+     }else statements.push(db.prepare('INSERT INTO operation_live_steps SELECT ?,?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM operation_devices WHERE id=? AND revoked=0) ON CONFLICT DO NOTHING').bind(...values,device.id));
      continue;
    }
-   statements.push(db.prepare('INSERT INTO operation_events(device_id,id,at,received_at,kind,session_id,code,target,message,body) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING')
-     .bind(device.id,event.id,event.at,received,event.kind,event.sessionId,event.code,event.target,event.message,JSON.stringify(event)));
+   statements.push(db.prepare('INSERT INTO operation_events(device_id,id,at,received_at,kind,session_id,code,target,message,body) SELECT ?,?,?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM operation_devices WHERE id=? AND revoked=0) ON CONFLICT DO NOTHING')
+     .bind(device.id,event.id,event.at,received,event.kind,event.sessionId,event.code,event.target,event.message,JSON.stringify(event),device.id));
    // Select persisted payloads, so a retried ID with changed data cannot alter counts.
    if(event.kind.startsWith('experience.'))statements.push(db.prepare(`INSERT INTO operation_sessions(device_id,id,started_at,ended_at,outcome)
      SELECT device_id,session_id,CASE WHEN kind='experience.start' THEN at END,CASE WHEN kind!='experience.start' THEN at END,CASE WHEN kind!='experience.start' THEN substr(kind,12) END
@@ -249,7 +249,7 @@ export async function deliverOperationAlerts(env,{clock=()=>Date.now(),transport
   if(row.kind==='error'&&episode)row.gate+=':'+episode.episode_id;
   else if(row.kind==='recovered'||row.kind==='program.autostart')row.gate+=':'+row.event_id;
   const claimed=await db.prepare("UPDATE operation_alerts SET lease_until=? WHERE device_id=? AND event_id=? AND state='pending' AND lease_until<? RETURNING event_id").bind(now+60000,row.device_id,row.event_id,now).first();if(!claimed)continue;
-  const gate=await db.prepare(`INSERT INTO operation_alert_gates(id,last_sent,lease_until) VALUES(?,0,?) ON CONFLICT(id) DO UPDATE SET lease_until=excluded.lease_until WHERE operation_alert_gates.lease_until<? RETURNING last_sent`).bind(row.gate,now+60000,now).first();
+  const gate=await db.prepare(`INSERT INTO operation_alert_gates(id,last_sent,lease_until) SELECT ?,0,? WHERE EXISTS(SELECT 1 FROM operation_devices WHERE id=? AND revoked=0) ON CONFLICT(id) DO UPDATE SET lease_until=excluded.lease_until WHERE operation_alert_gates.lease_until<? RETURNING last_sent`).bind(row.gate,now+60000,row.device_id,now).first();
   if(!gate){await db.prepare('UPDATE operation_alerts SET lease_until=0,retry_at=? WHERE device_id=? AND event_id=?').bind(now+60000,row.device_id,row.event_id).run();continue;}
   if(gate.last_sent&&(row.kind==='error'||now-gate.last_sent<300000)){
    await db.batch([db.prepare("UPDATE operation_alerts SET state='suppressed',lease_until=0 WHERE device_id=? AND event_id=?").bind(row.device_id,row.event_id),db.prepare('UPDATE operation_alert_gates SET lease_until=0 WHERE id=?').bind(row.gate)]);continue;
