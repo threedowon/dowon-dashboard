@@ -157,3 +157,39 @@ html[data-active-page=operations] .main{max-width:none;padding:0!important;margi
 #operationsPage .ops-pc-feedback:empty{display:none}
 #operationsPage .ops-pc-feedback:not(:empty){padding:12px;border-radius:10px;background:#edf2e8;overflow-wrap:anywhere}
 @media(max-width:500px){#operationsPage .ops-pc-program-form{grid-template-columns:1fr}#operationsPage .ops-pc-program-configs .ops-pc-member{align-items:stretch;flex-direction:column}}
+
+#operationsPage .ops-pc-dialog>form.ops-form{padding:0;margin-top:20px}
+#operationsPage .ops-pc-program-choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#operationsPage .ops-pc-program-choice{display:grid;gap:7px;text-align:left;padding:17px 18px;border:1px solid #cfd6cd;border-radius:12px;background:#fff;min-width:0}
+#operationsPage .ops-pc-program-choice strong::before{content:'＋';margin-right:8px}
+#operationsPage .ops-pc-program-choice small{color:#6a7569;white-space:normal}
+#operationsPage .ops-pc-program-choice[aria-pressed=true]{border:2px solid #437257;background:#eaf2e9;padding:16px 17px}
+#operationsPage .ops-pc-program-choice[aria-pressed=true] strong::before{content:'✓'}
+#operationsPage .ops-pc-advanced{margin-top:16px}
+#operationsPage .ops-pc-advanced summary{cursor:pointer;color:#64745f;font-size:13px}
+#operationsPage .ops-pc-enrollment>label{display:grid;gap:8px;margin-bottom:22px}
+#operationsPage .ops-pc-dialog .ops-pc-enrollment-help{margin:10px 0 14px;font-size:13px}
+#operationsPage .ops-pc-dialog>form>button[type=submit]{width:100%;margin-top:18px}
+#operationsPage .ops-pc-onboarding-step{padding:20px;margin:16px 0;background:#fff;border:1px solid #d8ded4;border-radius:14px}
+#operationsPage .ops-pc-step-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+#operationsPage .ops-pc-step-number{display:grid;place-items:center;flex:0 0 28px;height:28px;border-radius:50%;background:#e8efe5;color:#3e7153}
+#operationsPage .ops-pc-step-heading h3{font-size:17px;margin:0;flex:1}
+#operationsPage .ops-pc-step-heading .ops-badge{white-space:nowrap}
+#operationsPage .ops-pc-onboarding-step ol{padding-left:22px;margin:16px 0 0;font-size:14px;line-height:1.8;color:#53614f}
+#operationsPage .ops-pc-onboarding-step small{display:block;margin-top:12px;color:#66725d}
+#operationsPage .ops-pc-onboarding-actions{display:flex;gap:10px;flex-wrap:wrap;padding-top:12px;border-top:1px solid #d8ded4}
+@media(max-width:500px){#operationsPage .ops-pc-program-choices{gap:8px}#operationsPage .ops-pc-program-choice{padding:13px 10px;font-size:13px}#operationsPage .ops-pc-program-choice[aria-pressed=true]{padding:12px 9px}#operationsPage .ops-pc-program-choice small{font-size:11px}#operationsPage .ops-pc-onboarding-step{padding:15px}#operationsPage .ops-pc-step-heading .ops-badge{margin-left:38px}#operationsPage .ops-pc-onboarding-step>button{width:100%}#operationsPage .ops-pc-onboarding-actions>button{flex:1 1 auto}}
+
+#operationsPage .ops-pc-dialog>header h2{background:transparent;color:inherit;padding:0;margin:0;line-height:1.4}
+#operationsPage .ops-pc-dialog .ops-pc-program-choice{white-space:normal;text-align:left;justify-items:start}
+#operationsPage .ops-pc-dialog .ops-pc-program-choice[aria-pressed=true]{background:#eaf2e9;color:#294f38}
+#operationsPage .ops-pc-dialog .ops-pc-program-choice strong{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:500px){
+ #operationsPage .ops-pc-dialog .ops-pc-step-heading{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px 10px}
+ #operationsPage .ops-pc-dialog .ops-pc-step-heading .ops-badge{grid-column:2;margin:0;justify-self:start}
+ #operationsPage .ops-pc-dialog .ops-pc-step-heading h3{font-size:16px;word-break:keep-all}
+ #operationsPage .ops-pc-dialog .ops-pc-program-choice{font-size:12px;padding:12px 8px}
+ #operationsPage .ops-pc-dialog .ops-pc-program-choice strong::before{margin-right:4px}
+ #operationsPage .ops-pc-dialog>header{align-items:start;gap:10px}
+ #operationsPage .ops-pc-dialog>header button{flex-shrink:0}
+}
