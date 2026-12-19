@@ -6,9 +6,7 @@
     milestones: ['Milestones','milestones',['newProject','cloudSave','backup'],'Select projects to explore their roadmap. Open a project for its calendar and connection map.'],
     pdf: ['PDF Library','library',['pdfAdd','pdfRefresh','pdfConnect'],'Upload PDFs, search by title or tag, and select documents to manage their tags.'],
     ideas: ['Reference','ideas',['ideasImage','ideasLink','ideasNote','ideasRefresh'],'Paste images or links into the board. Drag cards to arrange them. Ctrl+wheel zooms; Ctrl+Z undoes.'],
-    wirenest: ['WireNest','wirenest',['wnUpload','wnRefresh','wnConnect'],'Open the editor in a separate tab. Upload saved .wnest files here to keep backups.'],
     transfers: ['File Transfer','transfers',['transferUpload','transferRefresh','transferConnect'],'Choose files and a retention period. Downloads expire automatically after that period.'],
-    signaltester: ['Signal Tester','signaltester',['signalBackupConnect','signalBackupRefresh'],'Download and run SignalTester.exe. The local testing interface opens automatically.'],
     hardware: ['Hardware Sheet','hardware',[],'Choose a project to edit its shared sheet. Product photos and purchase links appear in each item column. Open in new tab keeps the original green workbook design.']
   };
   const labels = {
@@ -50,7 +48,7 @@
     const menu=make('nav','retro-page-menu');menu.setAttribute('aria-label',config[0]+' menu');
     function addMenu(name,actions){const d=make('details'),s=make('summary',null,name),p=make('div','retro-menu-popup');for(const [label,fn,target] of actions){const b=make('button',null,label);b.type='button';b.onclick=()=>{closeMenus();fn();};if(target)b.dataset.target=target;p.append(b);}d.append(s,p);d.addEventListener('toggle',()=>{if(d.open){menu.querySelectorAll('details').forEach(other=>{if(other!==d)other.open=false;});d.querySelectorAll('[data-target]').forEach(b=>{b.disabled=!$(b.dataset.target)||$(b.dataset.target).disabled;});}});menu.append(d);return p;}
     addMenu('File',[...config[2].map(id=>[labels[id]||'Open',()=>$(id)?.click(),id]),['Back to Home',home]]);
-    const editMenu=key==='arduino'?addMenu('Edit',[['Copy code',()=>$('sketchCopy')?.click(),'sketchCopy'],['Edit sketch',()=>$('sketchEdit')?.click(),'sketchEdit']]):key==='wirenest'?addMenu('Edit',[['Delete selected backup',()=>$('wnDeleteBackup').click(),'wnDeleteBackup']]):key==='ideas'?addMenu('Edit',[['Undo',()=>$('ideasUndo').click(),'ideasUndo'],['Redo',()=>$('ideasRedo').click(),'ideasRedo']]):key==='transfers'?addMenu('Edit',[['Retry upload',()=>$('transferRetry').click(),'transferRetry']]):key==='pdf'?addMenu('Edit',[['Select all',()=>{if(!$('pdfSelectAll').checked)$('pdfSelectAll').click();},'pdfSelectAll'],['Clear selection',()=>$('pdfClearSelection').click(),'pdfClearSelection'],['Add tags',()=>$('pdfBulkTags').click(),'pdfBulkTags'],['Delete',()=>$('pdfBulkDelete').click(),'pdfBulkDelete']]):null;
+    const editMenu=key==='arduino'?addMenu('Edit',[['Copy code',()=>$('sketchCopy')?.click(),'sketchCopy'],['Edit sketch',()=>$('sketchEdit')?.click(),'sketchEdit']]):key==='ideas'?addMenu('Edit',[['Undo',()=>$('ideasUndo').click(),'ideasUndo'],['Redo',()=>$('ideasRedo').click(),'ideasRedo']]):key==='transfers'?addMenu('Edit',[['Retry upload',()=>$('transferRetry').click(),'transferRetry']]):key==='pdf'?addMenu('Edit',[['Select all',()=>{if(!$('pdfSelectAll').checked)$('pdfSelectAll').click();},'pdfSelectAll'],['Clear selection',()=>$('pdfClearSelection').click(),'pdfClearSelection'],['Add tags',()=>$('pdfBulkTags').click(),'pdfBulkTags'],['Delete',()=>$('pdfBulkDelete').click(),'pdfBulkDelete']]):null;
     const viewMenu=addMenu('View',[...(key==='pdf'?[['Grid view',()=>$('pdfGridView').click()],['List view',()=>$('pdfListView').click()]]:[]),['Maximize / Restore',()=>controls.querySelector('[data-maximize]').click()],['Back to Home',home]]);
     addMenu('Help',[[config[0]+' Help',()=>showHelp(config)]]);
     const status=make('footer','retro-page-status');status.append(make('span',null,config[0]),make('span',null,'Workspace'));
@@ -97,23 +95,14 @@
     $('pdfPage').querySelector('.retro-titlebar>img').src='assets/pdf-file.svg';
   }
   // Decorative icons reuse the existing desktop artwork; all actions keep their original handlers.
-  for(const [page,icon] of [['transfersPage','transfers'],['wirenestPage','wirenest']]){
+  for(const [page,icon] of [['transfersPage','transfers']]){
     const heading=$(page)?.querySelector('.placeholder-heading>div:first-child');if(heading){heading.classList.add('retro-icon-heading');const img=make('img','retro-heading-icon');img.src='assets/dashboard-objects/retro-v1/'+icon+'.png';img.alt='';heading.prepend(img);}
   }
   $('transferUpload')?.classList.remove('primary');
   document.querySelectorAll('#transfersPage .retro-heading-icon,#transfersPage>.retro-titlebar>img').forEach(img=>img.src='assets/transfer-floppies.svg');
-  const download=document.querySelector('#signaltesterPage .signal-download');
-  const testerWeb='signal-tester/signal_tester_ui/index.html';
-  document.querySelectorAll('a[href="http://127.0.0.1:6699/"]').forEach(link=>{link.href=testerWeb;link.title='최신 Signal Tester 웹 화면 열기';});
-  const testerNote=download?.querySelector('.signal-note');
-  if(testerNote)testerNote.textContent='처음에는 통신 프로그램 v1.3.0 이상을 설치하세요. 웹 화면에서 PC 연결 → 연결 허용을 누르면 됩니다. 이후 디자인 변경은 새로고침으로 적용되며 기존 CMD도 사용할 수 있습니다.';
-  const testerFooter=document.querySelector('#signaltesterPage .signal-footer-note');
-  if(testerFooter)testerFooter.textContent='센서 값은 PC에서 처리합니다. Serial·UDP·OSC 주소별 값 확인을 지원합니다. 브라우저를 닫아도 통신은 계속되며, 완전히 중지하려면 설정의 프로그램 종료를 누르세요.';
-  if(download){const img=make('img','retro-signal-icon');img.src='assets/dashboard-objects/retro-v1/signaltester.png';img.alt='';download.querySelector('strong').after(img);}
-  document.querySelectorAll('#signaltesterPage .signal-setup ol li').forEach((li,i)=>{const img=make('img','retro-step-icon');img.src='assets/dashboard-objects/retro-v1/'+['library','computer','wirenest'][i]+'.png';img.alt='';li.prepend(img);});
   localize();window.addEventListener('hashchange',localize);
   // Only labels of known controls are localized; user content and canvas nodes are never visited.
-  for(const id of ['projectOverview','projectDetail','pdfPage','wirenestPage','transfersPage']){
+  for(const id of ['projectOverview','projectDetail','pdfPage','transfersPage']){
     const el=$(id);if(el){let queued=false;new MutationObserver(()=>{if(!queued){queued=true;queueMicrotask(()=>{queued=false;localize();});}}).observe(el,{childList:true,subtree:true});}
   }
 })();

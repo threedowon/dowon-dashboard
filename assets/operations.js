@@ -199,10 +199,10 @@
    row.read=()=>({source,programName:name.value,programRole:'',contentId:content.value||null,countsExperiences:count.checked});rows.append(row);update();
    if(source==='custom'){advanced.open=true;name.focus();}
   };
-  for(const source of ['player','signal-tester']){const button=node('button',undefined,'ops-pc-program-choice');button.type='button';button.dataset.pcProgram=source;button.setAttribute('aria-pressed','false');button.append(node('strong',titles[source]),node('small',source==='player'?'영상 재생 · 체험 기록':'센서 · 연결 상태'));button.onclick=()=>{const existing=Array.from(rows.children).filter(row=>row.dataset.source===source);if(existing.length){existing.forEach(row=>row.remove());update();}else add(source);};selected.set(source,button);choices.append(button);}
+  for(const source of ['player']){const button=node('button',undefined,'ops-pc-program-choice');button.type='button';button.dataset.pcProgram=source;button.setAttribute('aria-pressed','false');button.append(node('strong',titles[source]),node('small',source==='player'?'영상 재생 · 체험 기록':'센서 · 연결 상태'));button.onclick=()=>{const existing=Array.from(rows.children).filter(row=>row.dataset.source===source);if(existing.length){existing.forEach(row=>row.remove());update();}else add(source);};selected.set(source,button);choices.append(button);}
   const other=node('button','+ 기타 프로그램');other.type='button';other.onclick=()=>add('custom');section.append(other);
   advanced.append(node('summary','프로그램 이름·체험 집계 변경 (선택)'),rows,actions);advanced.hidden=true;
-  for(const [source,title] of [['player','+ Player 한 개 더'],['signal-tester','+ Signal Tester 한 개 더'],['custom','+ 기타 프로그램']]){const button=node('button',title);button.type='button';button.onclick=()=>add(source);actions.append(button);}
+  for(const [source,title] of [['player','+ Player 한 개 더'],['custom','+ 기타 프로그램']]){const button=node('button',title);button.type='button';button.onclick=()=>add(source);actions.append(button);}
   section.append(advanced);form.append(section);return ()=>Array.from(rows.children,row=>row.read());
  }
  function refreshPcOnboarding(){
@@ -261,7 +261,7 @@
    await load();openPcOnboarding(config.pcId);
    feedback('PC'+(programs.length?'와 프로그램 '+programs.length+'개':'')+'를 등록했습니다. '+(error||'PC용 EXE 다운로드를 요청했습니다. 아래 순서대로 연결해주세요.'));
   });};
-  pcDialog.append(node('p','PC용 EXE는 CPU·메모리·디스크 수집기를 설치합니다. Player·Signal Tester는 각 프로그램에서 별도로 연결 설정을 가져와야 합니다.'));
+  pcDialog.append(node('p','PC용 EXE는 CPU·메모리·디스크 수집기를 설치합니다. Player는 별도로 연결 설정을 가져와야 합니다.'));
   if(p){
    const state=node('p',undefined,'ops-pc-connection-state');state.dataset.pcConnectionState='';const check=node('button','수신 상태 확인 ↻');check.type='button';check.onclick=()=>run(check,async()=>{await load();refreshPcDetails();feedback('수신 상태를 갱신했습니다.');});pcDialog.append(state,check);
    const info=node('dl',undefined,'ops-metadata');info.dataset.pcMetrics='';pcDialog.append(info);
@@ -569,7 +569,7 @@
   for(const [status,at,manual] of [['🚨 오류',now-134000,false],['✅ 자동 복구',now,false],['🛠️ 수동 복구',now,true]]){
    const card=node('div',undefined,'ops-telegram-message'),header=node('p');
    header.append(node('strong',status),document.createTextNode('\n'),node('strong',scope),document.createTextNode('\n'+stamp(at)));card.append(header);
-   const identity=node('p');for(const [label,value] of [['🖥️ 장치','signal tester'],['📦 프로그램','Signal Tester'],['🔌 연결 이름','FSR'],['🔗 포트','COM6']]){if(identity.childNodes.length)identity.append(document.createTextNode('\n'));identity.append(document.createTextNode(label+': '),node('strong',value));}card.append(identity);
+   const identity=node('p');for(const [label,value] of [['🖥️ 장치','PC 01'],['📦 프로그램','센서 모니터'],['🔌 연결 이름','FSR'],['🔗 포트','COM6']]){if(identity.childNodes.length)identity.append(document.createTextNode('\n'));identity.append(document.createTextNode(label+': '),node('strong',value));}card.append(identity);
    const detail=node('p');if(status==='🚨 오류')detail.append(node('strong','Device not found'),document.createTextNode('\nThe selected port is no longer available.\nCheck the USB cable and refresh the COM port list.'));else detail.textContent=manual?'관리자가 수동으로 복구 처리했습니다.':'장치가 정상적으로 재연결되었습니다.';card.append(detail);
    if(status!=='🚨 오류'){const duration=node('p');duration.append(document.createTextNode('⏱️ 장애 시간: '),node('strong','2분 14초'));card.append(duration);}
    card.append(link('Dashboard에서 상세 보기',{page:'logs'},'ops-text-link'));preview.append(card);
