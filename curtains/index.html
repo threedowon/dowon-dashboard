@@ -31,22 +31,29 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#211e1c
 <script>
 const form=document.querySelector('form'),input=form.querySelector('input'),message=document.querySelector('#message')
 let payload
-async function openShow(password){
+async function decrypt(password,bytes){
+  const api=crypto.subtle
+  const material=await api.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey'])
+  const key=await api.deriveKey({name:'PBKDF2',salt:bytes.slice(0,16),iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['decrypt'])
+  return api.decrypt({name:'AES-GCM',iv:bytes.slice(16,28)},key,bytes.subarray(28))
+}
+async function openShow(password,fromLink=false){
  if(form.hidden)return
  form.hidden=true
  input.value=''
  message.textContent='전시 영상을 준비하고 있습니다…'
  try{
   if(!window.crypto?.subtle)throw Error('Safari 또는 Chrome에서 열어주세요.')
+  if(!fromLink){
+   const wrapped=Uint8Array.from(atob('SPwn39Jpf+3Wr2rIRX3TT6XaIPf3PN/Nz2kxixva/g7WtnqFesyDZ5WNdJ8EktMej107NDxBdmt65Wog/DQ/GprPnCY='),ch=>ch.charCodeAt(0))
+   password=new TextDecoder().decode(await decrypt(password,wrapped))
+  }
   if(!payload){
    const response=await fetch('./show.bin',{cache:'no-store'})
    if(!response.ok)throw Error('영상을 불러오지 못했습니다. 다시 시도해 주세요.')
    payload=new Uint8Array(await response.arrayBuffer())
   }
-  const api=crypto.subtle
-  const material=await api.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey'])
-  const key=await api.deriveKey({name:'PBKDF2',salt:payload.slice(0,16),iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['decrypt'])
-  const data=await api.decrypt({name:'AES-GCM',iv:payload.slice(16,28)},key,payload.subarray(28))
+  const data=await decrypt(password,payload)
   payload=null
   const frame=document.createElement('iframe')
   frame.title='Curtains 전시'
@@ -64,7 +71,7 @@ function handleLink(){
  const pass=location.hash.slice(1)
  if(!pass)return
  history.replaceState(null,'',location.pathname)
- if(/^[\w-]{24}$/.test(pass))openShow(pass)
+ if(/^[\w-]{24}$/.test(pass))openShow(pass,true)
 }
 handleLink()
 </script>
