@@ -1,0 +1,166 @@
+/* Shared screen defaults. Keep print layouts and canvas coordinates independent. */
+@media screen {
+  :root {
+    --ui-space-1: 8px;
+    --ui-space-2: 16px;
+    --ui-space-3: 24px;
+    --ui-page: var(--ui-space-3);
+    --ui-control: 40px;
+    --ui-font: "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif;
+    --ui-caption: 12px;
+    --ui-body: 14px;
+    --ui-field: var(--ui-body);
+    --ui-section: 18px;
+    --ui-title: 24px;
+  }
+  @media (max-width: 760px) {
+    :root {
+      --ui-page: var(--ui-space-2);
+      --ui-control: 48px;
+      --ui-field: 16px;
+      --ui-title: 20px;
+    }
+  }
+
+  html[data-home-graphic] { --card-font: var(--ui-font); }
+  body, [data-screen], #root { font: var(--ui-body)/1.5 var(--ui-font); }
+  :where(button, input, select, textarea) { font: inherit; }
+  :is(.ui-stack,.ui-section,.ui-field,.ui-actions)[hidden] { display: none; }
+  .ui-stack, .ui-section, .ui-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ui-space-2);
+  }
+  .ui-section { gap: var(--ui-space-3); }
+  .ui-field { gap: var(--ui-space-1); }
+  .ui-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--ui-space-1);
+  }
+  :is(.ui-stack,.ui-section,.ui-field) > :is(h1,h2,h3,p) { margin: 0; }
+  .ui-title, .ui-heading { font: 700 var(--ui-title)/1.3 var(--ui-font); }
+  .ui-heading { font-size: var(--ui-section); }
+  .ui-caption { font: var(--ui-caption)/1.5 var(--ui-font); }
+
+  /* Share defaults with existing toolbars without resizing diagram handles or grid cells. */
+  html[data-home-graphic] [data-screen]:not(#homePage) {
+    font-family: var(--ui-font);
+    & :is(.tools,.library-toolbar,.pdf-bulkbar,.pdf-view-switch,.sketch-main-toolbar,
+      .sketch-code-toolbar,.ideas-toolbar,.ideas-project-row,.roadmap-toolbar,.roadmap-controls,
+      .milestone-toolbar,.reference-tool-group,.memo-actions,.memo-tools,.inbox-compose-tools,
+      .inbox-input-tools,.inbox-toolbar,.inbox-card-actions,.sw-tools,.sw-actions,.retro-page-menu,
+      .ops-form-actions,.ops-action-row,.ops-pc-actions,.ops-live-toolbar,.ops-chips,.ops-segments,
+      .ops-list-tools,.ops-log-toolbar,.ops-app-actions) { gap: var(--ui-space-1); }
+    & :is(.library-grid,.inbox-grid,.sketch-workspace,.ops-project-grid,.ops-detail-grid,
+      .ops-settings-grid,.ops-form,.ops-form-pair) { gap: var(--ui-space-2); }
+    & :is(.btn,.tab,.retro-menu-button,.inbox-toolbar button,.sw-tools button,.sw-actions button,
+      .sw-download,.ops-button,.ops-form button,.ops-panel button,.ops-pc-dialog button,
+      .ops-chip,.ops-segments button,.ops-tabs button,.ui-button,.ui-actions button) {
+      min-height: var(--ui-control);
+      font-family: var(--ui-font);
+      font-size: var(--ui-body);
+    }
+    & :is(.library-toolbar,.inbox-search,.inbox-input-tools,.inbox-list-heading,.sw-tools,
+      .ops-form,.ops-search,.ops-project-switch,.sketch-editor-fields,.ui-field)
+      :is(select,input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=hidden])) {
+      min-height: var(--ui-control);
+      font-family: var(--ui-font);
+      font-size: var(--ui-field);
+    }
+    & :is(.ops-page-heading h2,.inbox-heading h2,.ops-pc-dialog header h2) {
+      font: 700 var(--ui-title)/1.3 var(--ui-font);
+    }
+    & :is(.ops-panel h3,.pc-line h3,.inbox-list-heading h3,.memo-paper-heading label) {
+      font: 650 var(--ui-section)/1.35 var(--ui-font);
+    }
+  }
+
+  :is(.ui-button,.ui-actions button,.ui-field input,.ui-field select,.ui-field textarea) {
+    box-sizing: border-box;
+    min-height: var(--ui-control);
+    max-width: 100%;
+    padding: var(--ui-space-1) var(--ui-space-2);
+    font: 500 var(--ui-field)/1.4 var(--ui-font);
+  }
+  .ui-button, .ui-actions button { font-size: var(--ui-body); }
+  html[data-home-graphic] :is(.card-page-tabs,.index-tools button,.home-graphic-picker span) {
+    font-family: var(--ui-font);
+  }
+  #homePage .home-graphic-picker span { min-height: var(--ui-control); font-size: var(--ui-body); }
+  #homePage .index-tools { gap: var(--ui-space-1); }
+  #homePage .index-tools button { min-height: var(--ui-control); font-size: var(--ui-body); }
+  html[data-home-graphic=card] [data-screen]:not(#homePage) > .retro-page-body {
+    padding-block: var(--ui-space-2);
+  }
+  html[data-home-graphic=pixel] .retro-page:not(#ideasPage) > .retro-page-body { padding: var(--ui-page); }
+  html[data-home-graphic=card] #memoPage .memo-paper,
+  #inboxPage .inbox-composer, #swDialog { padding: var(--ui-page); }
+  #inboxPage .inbox-heading { padding: 0 0 var(--ui-space-3); }
+  #inboxPage .inbox-heading :is(h2,.inbox-eyebrow),
+  html[data-home-graphic=card] #memoPage .memo-paper-heading { margin-bottom: var(--ui-space-1); }
+  #inboxPage .inbox-toolbar { margin-block: var(--ui-space-3); padding-block: var(--ui-space-1); }
+  #softwarePage .sw-tools { padding: var(--ui-space-2) var(--ui-space-1); }
+  #swList article { padding: var(--ui-space-2); gap: var(--ui-space-2); }
+  #swForm { gap: var(--ui-space-2); }
+  #swForm label { gap: var(--ui-space-1); }
+  #swForm :is(input,button,select) { min-height: var(--ui-control); font-family: var(--ui-font); }
+  #root .tools { padding: var(--ui-space-2); }
+  #root :is(.tools,.tools>div,.actions,.photoactions,.productactions) { gap: var(--ui-space-1); }
+  #root :is(.tools,.actions,.export-dialog) button {
+    min-height: var(--ui-control);
+    font: 500 var(--ui-body)/1.4 var(--ui-font);
+  }
+
+  .retro-page .retro-page-menu summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--ui-control);
+    font: 500 var(--ui-body)/1.4 var(--ui-font);
+  }
+  .retro-page .retro-menu-popup :is(button,a) {
+    min-height: var(--ui-control);
+    font-family: var(--ui-font);
+  }
+  #transfersPage #transferMinutes, #operationsPage .ops-app-actions button {
+    min-height: var(--ui-control);
+    font-family: var(--ui-font);
+  }
+  #operationsPage {
+    & .ops-page-heading { gap: var(--ui-space-1); margin-bottom: var(--ui-space-2); }
+    & .ops-form label { gap: var(--ui-space-1); }
+    & .ops-pc-dialog[data-view] {
+      padding: var(--ui-page);
+      & form.ops-form { gap: var(--ui-space-1); margin-top: var(--ui-space-3); }
+      & form :is(input,select,button[type=submit]) { min-height: var(--ui-control); }
+      & .pc-panel, & footer.pc-line { margin-top: var(--ui-space-3); padding-top: var(--ui-space-2); }
+      & .pc-usage { margin-top: var(--ui-space-2); }
+      & .pc-line, & .ops-pc-member { gap: var(--ui-space-1); }
+    }
+    & .ops-pc-dialog[data-view=settings] .pc-line button.pc-check:last-child { min-height: var(--ui-control); }
+    & .ops-pc-dialog[data-view=register] form.ops-form { gap: var(--ui-space-2); }
+    & #opsLogsPage :is(.ops-list-tools,.ops-log-toolbar) { gap: var(--ui-space-1); }
+    & #opsLogsPage .ops-segments button { min-height: var(--ui-control); }
+  }
+  @media (max-width: 760px) {
+    #operationsPage :is(#opsMobileFilters,#opsLogin,#opsRefresh,#opsMobileAddToggle,.ops-home,#opsPageNav a) {
+      min-height: var(--ui-control);
+    }
+    #operationsPage #opsReviewFilters { gap: var(--ui-space-1); padding-bottom: 0; }
+    #operationsPage #opsReviewFilters button { padding-inline: var(--ui-space-1); font-size: var(--ui-caption); }
+    #operationsPage #opsLogsPage .ops-log-row { margin: var(--ui-space-1); padding: var(--ui-space-2); }
+  }
+  @media (max-width: 700px) {
+    html[data-home-graphic=card] #operationsPage .ops-workspace { padding-block: var(--ui-space-1); }
+    html[data-home-graphic=card] #operationsPage .ops-appbar { padding-bottom: var(--ui-space-1); }
+    /* Share the top file-tab row with the project list link. */
+    html[data-home-graphic=card] #operationsPage .ops-back {
+      position: absolute;
+      top: 0;
+      right: var(--ui-space-1);
+      min-height: var(--ui-control);
+      font-size: var(--ui-caption);
+    }
+  }
+}
