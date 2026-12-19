@@ -1092,24 +1092,32 @@
   if(!e.target.dataset.view)return;
   liveView=e.target.dataset.view;
   for(const b of $('opsLiveViews').children)b.setAttribute('aria-pressed',String(b===e.target));
-  paintLive();
+  showLatest();
  };
  const countLabel=n=>n.toLocaleString('ko-KR')+'회';
  function matchesStage(s){
   return !liveFilter||liveStageFilters[liveFilter].has(s.stage)||
     (liveFilter==='exception'&&(s.kind==='error'||s.blocked>0));
  }
+ function liveSource(s){
+  return s.source==='player'?'Player':s.source==='signal-tester'?'Signal Tester':s.label;
+ }
+ function liveAction(s){
+  return (s.stage==='osc.rx'?'OSC 수신':stepNames[s.stage]||kindNames[s.kind]||s.stage)+(s.count?' × '+s.count.toLocaleString('ko-KR'):'');
+ }
  function timeline(host){
   const rows=[];
   for(const s of liveSteps.filter(matchesStage).sort((a,b)=>b.at.localeCompare(a.at))){
    if(s.stage==='sensor.active')continue;
    const row=node('div',undefined,'visit-event'),body=node('div');
-   const source=s.source==='player'?'Player':s.source==='signal-tester'?'Signal Tester':s.label;
-   body.append(node('small',source,s.source==='player'?'via-player':'via-tester'));
-   const name=stepNames[s.stage]||kindNames[s.kind]||s.stage;
-   body.append(node('strong',name+(s.count?' × '+s.count.toLocaleString('ko-KR'):'')));
+   if(s.kind==='error'||/failed|unconfirmed/.test(s.stage))row.classList.add('live-fault');
+   const source=node('small',liveSource(s),s.source==='player'?'via-player':'via-tester');
+   const meta=node('div',undefined,'event-meta');
+   meta.append(source);
+   body.append(meta);
+   body.append(node('strong',liveAction(s)));
    const detail=s.count?s.target+' · '+s.port+(s.blocked?' · 쿨다운 '+countLabel(s.blocked):''):[s.target,s.message].filter(Boolean).join(' · ');
-   if(detail)body.append(node('small',detail));
+   if(detail)meta.append(node('small',detail));
    row.append(node('time',clock(s.at)),body);rows.push(row);
   }
   host.replaceChildren(...(rows.length?rows:[node('p','조건에 맞는 로그가 없습니다.','ops-panel-message')]));
@@ -1149,7 +1157,11 @@
   const summary=node('div'),title=node('strong',clock(start.at)+'　'+status);
   summary.append(title,node('small','감지 1건 · 재생 '+countLabel(plays.length)));
   if((active||playing)&&tx)summary.append(node('small','전송 '+countLabel(tx)+' · 수신 '+(rx?countLabel(rx):'미확인'),'visit-counts'));
-  head.replaceChildren(summary);
+  const compact=node('div',undefined,'visit-compact');
+  const counts=node('div',undefined,'visit-totals');
+  for(const [label,n] of [['전송',tx],['수신',rx],['재생',plays.length]])counts.append(node('span',label+' '+countLabel(n)));
+  compact.append(node('time',clock(start.at)),node('span',status,'visit-status'),counts);
+  head.replaceChildren(summary,compact);
   body.replaceChildren();
   function line(label,value,cls=''){
    const row=node('div',undefined,'visit-line '+cls);row.append(node('span',label),node('strong',value));body.append(row);
@@ -1168,10 +1180,27 @@
   line('영상 재생',countLabel(plays.length),'visit-total');
   plays.forEach(({s,result},i)=>line('▶ '+clock(s.at)+'　재생 '+(i+1),result,'visit-play'+(result==='재생 중'?' running':'')));
   if(end)line(end.message,clock(end.at),'ended');
+  // Keep the full sensor and route diagnostics available below the mobile timeline.
+  const flow=node('div',undefined,'visit-flow');
+  for(const step of steps){
+   if(step.stage==='sensor.active')continue;
+   const item=node('div',undefined,'visit-step');
+   item.append(node('time',clock(step.at)),node('strong',liveAction(step)),node('small',liveSource(step)));
+   flow.append(item);
+  }
+  const extra=node('button','상세 정보','visit-extra');
+  extra.type='button';
+  extra.setAttribute('aria-expanded',String(card.showInfo||false));
+  extra.onclick=()=>extra.setAttribute('aria-expanded',String(card.showInfo=!card.showInfo));
+  const info=node('div',undefined,'visit-detail');
+  info.append(...body.childNodes);
+  body.className='visit-body';
+  body.replaceChildren(flow,extra,info);
   return card;
  }
  function paintLive(){
   const host=$('opsLiveRows'),groups=new Map();
+  host.dataset.view=liveView;
   if(liveView==='time')return timeline(host);
   for(const step of liveSteps){
    if(!groups.has(step.trace_id))groups.set(step.trace_id,[]);
@@ -1219,20 +1248,78 @@
   for(const row of Array.from(host.children))if(!keep.has(row))row.remove();
   if(!keep.size)host.append(node('p','조건에 맞는 로그가 없습니다.','ops-panel-message'));
  }
+ // Keep the painted snapshot intact while reading. The API returns a rolling
+ // window, so compare adjacent polls rather than subtracting list lengths.
+ let latestSteps=[],unread=0,logRoot=null;
+ function scrollRoot(){
+  for(let el=$('opsPcStream').parentElement;el;el=el.parentElement){
+   if(/^(auto|scroll)$/.test(getComputedStyle(el).overflowY))return el;
+  }
+  return document.scrollingElement;
+ }
+ function showLatest(jump=false){
+  liveSteps=latestSteps;
+  unread=0;
+  $('opsNewLogs').hidden=true;
+  paintLive();
+  if(jump)logRoot?.scrollTo({top:0,behavior:'instant'});
+ }
+ function followTop(){
+  if(logRoot&&logRoot.scrollTop<=1&&latestSteps!==liveSteps&&!paused&&route.page==='live')showLatest();
+ }
+ function trackLogScroll(){
+  const root=scrollRoot();
+  if(root===logRoot)return;
+  const target=el=>el===document.scrollingElement?document:el;
+  target(logRoot)?.removeEventListener('scroll',followTop);
+  logRoot=root;
+  target(root).addEventListener('scroll',followTop,{passive:true});
+ }
+ function logKey(s){
+  return JSON.stringify([s.child||s.trace_id,s.device_id,s.stage,s.at,s.target,s.port,s.count,s.message]);
+ }
+ function receiveLogs(next){
+  trackLogScroll();
+  const previous=latestSteps;
+  latestSteps=next;
+  if(!liveSteps.length||logRoot.scrollTop<=1){showLatest();return;}
+  const known=new Map();
+  for(const step of previous){
+   const key=logKey(step);
+   known.set(key,(known.get(key)||0)+1);
+  }
+  for(const s of next){
+   if(s.stage==='sensor.active'||!matchesStage(s))continue;
+   const key=logKey(s),count=known.get(key)||0;
+   if(count)known.set(key,count-1);else unread++;
+  }
+  const button=$('opsNewLogs');
+  if(unread){
+   const label='↑ 새 로그 '+unread.toLocaleString('ko-KR')+'건';
+   if(button.textContent!==label)button.textContent=label;
+   if(button.hidden){
+    // Inserting the sticky strip must not move the log being read.
+    const list=$('opsLiveRows'),top=list.getBoundingClientRect().top;
+    button.hidden=false;
+    logRoot.scrollBy({top:list.getBoundingClientRect().top-top,behavior:'instant'});
+   }
+  }
+ }
+ $('opsNewLogs').onclick=()=>showLatest(true);
  async function readLive(){
   if(!active()||route.page!=='live'||paused||!route.pc||readonly)return;
   const key=liveKey();
-  if(liveScope!==key){liveScope=key;livePending='';liveRevision++;liveSteps=[];$('opsLiveRows').replaceChildren();$('opsLiveState').textContent='불러오는 중';}
+  if(liveScope!==key){liveScope=key;livePending='';liveRevision++;latestSteps=liveSteps=[];unread=0;$('opsNewLogs').hidden=true;$('opsLiveRows').replaceChildren();$('opsLiveState').textContent='불러오는 중';}
   if(livePending===key)return;
   const revision=liveRevision;livePending=key;
   const current=()=>active()&&route.page==='live'&&!paused&&liveKey()===key&&revision===liveRevision;
   try{
    const result=await request('live?'+new URLSearchParams({visits:'1',projectId:route.project,pcId:route.pc,deviceId:$('opsLiveDevice').value}));
-   if(current()){liveSteps=[...result.steps,...(result.records||[]).map(e=>({...e,stage:'record.'+e.kind,trace_id:'event-'+e.id,latest:e.at}))].sort((a,b)=>b.latest.localeCompare(a.latest));paintLive();$('opsLiveState').textContent='● 수신 중';$('opsLiveState').title=clock(Date.now())+' 갱신';}
+   if(current()){receiveLogs([...result.steps,...(result.records||[]).map(e=>({...e,stage:'record.'+e.kind,trace_id:'event-'+e.id,latest:e.at}))].sort((a,b)=>b.latest.localeCompare(a.latest)));$('opsLiveState').textContent='● 수신 중';$('opsLiveState').title=clock(Date.now())+' 갱신';}
   }catch(error){if(current())$('opsLiveState').textContent='갱신 실패 · '+error.message;}
   finally{if(revision===liveRevision)livePending='';}
  }
- $('opsLiveFilters').onclick=e=>{const button=e.target.closest('button');if(!button)return;liveFilter=button.dataset.type;for(const b of $('opsLiveFilters').children)b.setAttribute('aria-pressed',String(b===button));paintLive();};
+ $('opsLiveFilters').onclick=e=>{const button=e.target.closest('button');if(!button)return;liveFilter=button.dataset.type;for(const b of $('opsLiveFilters').children)b.setAttribute('aria-pressed',String(b===button));showLatest();};
  function render(){
   if(!data)return;
   if(route.page!=='live'){selectedPc='';$('opsLiveRows').replaceChildren();}

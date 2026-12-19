@@ -842,3 +842,74 @@ html[data-signed-in][data-home-graphic] #operationsPage[data-ops-view] #opsStatu
  border-inline-start:1px solid var(--ui-line);padding-inline-start:var(--ui-space-1);
  &:not([data-state=error])::before{display:none}
 }
+
+/* Pin the unread strip above the feed. JS compensates its height once on arrival. */
+#operationsPage #opsPcStream {
+ & .live-feed {min-width:0;overflow-anchor:none}
+ & .live-notice {position:sticky;top:0;z-index:5;display:flex;justify-content:center;background:var(--ui-paper)}
+ & .live-notice:has(#opsNewLogs:not([hidden])) {padding-block:var(--ui-space-1)}
+ & #opsNewLogs:not([hidden]) {pointer-events:auto;display:flex;align-items:center}
+ & .event-meta{display:contents}
+ & .event-meta small+small{order:1;font-weight:400}
+ & #opsLiveRows :is(.visit-compact,.visit-flow,.visit-extra){display:none}
+}
+@media (max-width:760px){
+ #operationsPage #opsPcStream {
+  & .live-notice{background:#f7f7f8}
+  & .live-controls .ops-live-toolbar summary::after{content:""!important;background:var(--ui-chevron) center no-repeat;width:var(--ui-label-icon);height:var(--ui-label-icon)}
+  & .ops-live-toolbar[open] summary::after{transform:rotate(180deg)}
+  & #opsLiveRows {
+   --log-pad:var(--ui-space-2);
+   border-radius:var(--ui-card-radius);line-height:1.5;color:var(--ui-ink);
+   &[data-view=visits]{background:none;border:0;overflow:visible}
+   &>.ops-live-row,&>.ops-panel-message{background:white;border:1px solid var(--ui-line);border-radius:var(--ui-card-radius);margin:0;padding:var(--ui-space-row) var(--log-pad)}
+   & :is(summary,div.ops-live-row):not(.visit-card summary){padding:0;grid-template-columns:auto auto minmax(0,1fr);gap:var(--ui-space-half) var(--ui-space-1)}
+   & div.ops-live-row{padding:var(--ui-space-row) var(--log-pad)!important}
+   & .ops-live-row :is(p,ol){margin:var(--ui-space-1) 0 0}
+   & .visit-card {
+    --state:var(--ui-neutral);overflow:hidden;padding:0;border:1px solid var(--ui-line);background:white;border-radius:var(--ui-card-radius);
+    &[data-tone=active]{--state:var(--ops-accent)}
+    &[data-tone=done]{--state:var(--ui-ok)}
+    &:is([data-tone=warn],[data-tone=error]){--state:var(--ui-error)}
+    & summary {display:grid;grid-template-columns:minmax(0,1fr) auto;padding:var(--ui-space-row) var(--log-pad);gap:var(--ui-space-1)}
+    & summary::before,& summary>div:first-child{display:none}
+    & summary::after{align-self:start;margin-top:var(--ui-space-half)}
+    & .visit-compact {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--ui-space-half) var(--ui-space-1)}
+    & .visit-compact time{font-weight:700}
+    & .visit-status{display:flex;justify-content:flex-end;align-items:center;gap:var(--ui-space-1);font-size:var(--ui-caption);font-weight:600}
+    & .visit-status::before{content:"";width:var(--ui-space-1);height:var(--ui-space-1);border-radius:50%;background:var(--state);flex:none}
+    & .visit-totals{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:var(--ui-space-1);font-size:var(--ui-caption);color:var(--ops-muted);font-weight:500}
+    & .visit-totals span+span{padding-left:var(--ui-space-1);border-left:1px solid var(--ui-line)}
+   }
+   & .visit-flow{display:grid;margin-inline:var(--log-pad);padding-block:var(--ui-space-1);border-top:1px solid var(--ui-line)}
+   & .visit-step{display:grid;grid-template-columns:8ch minmax(0,1fr) minmax(0,32%);align-items:baseline;gap:var(--ui-space-1);font-size:var(--ui-caption);color:var(--ops-muted)}
+   & .visit-step strong{position:relative;padding:var(--ui-space-1) 0 var(--ui-space-1) var(--ui-space-2);color:var(--ui-ink);font:650 var(--ui-body)/1.4 var(--ui-font);word-break:keep-all}
+   & .visit-step strong::before,& .visit-step strong::after{content:"";position:absolute;background:var(--ui-line);left:var(--ui-space-half);top:0;bottom:0;width:1px}
+   & .visit-step:first-child strong::before{top:50%}
+   & .visit-step:last-child strong::before{bottom:50%}
+   & .visit-step strong::after{left:0;top:50%;transform:translateY(-50%);background:var(--ui-purple);width:var(--ui-space-1);height:var(--ui-space-1);border-radius:50%}
+   & .visit-step small{text-align:right;color:inherit;font-weight:500}
+   & .visit-extra{display:block;width:100%;border:0!important;border-top:1px solid var(--ui-line)!important;background:white!important;color:var(--ops-accent)!important;font-size:var(--ui-caption)!important}
+   & .visit-extra[aria-expanded=false]+.visit-detail{display:none}
+   &[data-view=time]{gap:0;padding-inline:var(--log-pad)}
+   & .visit-event{grid-template-columns:8ch minmax(0,1fr);align-items:baseline;gap:var(--ui-space-row);padding-block:var(--ui-space-row);font-size:var(--ui-body)}
+   & .visit-event:last-child{border-bottom:0}
+   & .visit-event>div{display:flex;flex-direction:column;gap:0}
+   & .visit-event strong{display:block;font-weight:680}
+   & .visit-event.live-fault strong{color:var(--ui-error)}
+   & .visit-event :is(time,small){color:var(--ops-muted);font:500 var(--ui-caption)/1.5 var(--ui-font)}
+   & .visit-event .event-meta{display:block;order:1}
+   & .visit-event small+small::before{content:" · "}
+  }
+ }
+}
+
+/* The floating unread counter is a compact pill. Keep standard hit heights. */
+@layer ui-scale {
+ #opsNewLogs.btn {background:var(--ui-ink)!important;color:white!important;border:0!important;border-radius:100vmax!important;font-size:var(--ui-caption)!important;padding-inline:var(--ui-space-2)!important}
+ @media (max-width:760px){
+  #opsPcStream .ops-live-toolbar summary{background:var(--ui-lilac)!important}
+  #opsPcStream .visit-extra{border-radius:0!important;border:0!important;border-top:1px solid var(--ui-line)!important}
+  #opsPcStream #opsLiveRows .visit-card>summary{padding:var(--ui-space-row) var(--ui-space-2)!important}
+ }
+}
