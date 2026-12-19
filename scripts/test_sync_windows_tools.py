@@ -73,7 +73,7 @@ class MirrorTest(unittest.TestCase):
 
     def test_checksum_failure(self):
         import io
-        with patch.dict('os.environ',DFESTA_RELEASE_TOKEN='test'), patch('urllib.request.build_opener') as opener:
+        with patch.dict('os.environ',RELEASE_READ_TOKEN='test'), patch('urllib.request.build_opener') as opener:
             opener.return_value.open.return_value=io.BytesIO(b'bad')
             with self.assertRaisesRegex(RuntimeError,'integrity'):
                 module['fetch'](asset('a.exe',1),self.tmp/'test.exe')

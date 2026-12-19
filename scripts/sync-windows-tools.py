@@ -32,7 +32,7 @@ class AssetRedirect(urllib.request.HTTPRedirectHandler):
 
 def metadata(path):
     req = urllib.request.Request('https://api.github.com/repos/'+REPO+path,
-        headers={'Authorization':'Bearer '+os.environ['DFESTA_RELEASE_TOKEN'],
+        headers={'Authorization':'Bearer '+os.environ['RELEASE_READ_TOKEN'],
                  'Accept':'application/vnd.github+json'})
     with urllib.request.build_opener(AssetRedirect()).open(req,timeout=30) as response:
         return json.load(response)
@@ -66,7 +66,7 @@ def read_release():
 
 def fetch(asset, dest):
     url = 'https://api.github.com/repos/threedowon/dfesta-japan/releases/assets/' + str(asset['id'])
-    req = urllib.request.Request(url, headers={'Authorization': 'Bearer '+os.environ['DFESTA_RELEASE_TOKEN'], 'Accept':'application/octet-stream'})
+    req = urllib.request.Request(url, headers={'Authorization': 'Bearer '+os.environ['RELEASE_READ_TOKEN'], 'Accept':'application/octet-stream'})
     with urllib.request.build_opener(AssetRedirect()).open(req,timeout=150) as r, dest.open('wb') as out:
         shutil.copyfileobj(r, out)
     with dest.open('rb') as f:
@@ -90,7 +90,7 @@ def r2_credentials():
     return account,info['id'],hashlib.sha256(token.encode()).hexdigest()
 
 def storage(action,key,path):
-    env={k:v for k,v in os.environ.items() if k not in ('DFESTA_RELEASE_TOKEN','CLOUDFLARE_API_TOKEN')}
+    env={k:v for k,v in os.environ.items() if k not in ('RELEASE_READ_TOKEN','CLOUDFLARE_API_TOKEN')}
     if os.environ.get('CLOUDFLARE_API_TOKEN'):
         account,access,secret=r2_credentials()
         env.update(AWS_ACCESS_KEY_ID=access,AWS_SECRET_ACCESS_KEY=secret,AWS_DEFAULT_REGION='auto',

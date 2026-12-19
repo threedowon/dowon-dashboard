@@ -1,0 +1,30 @@
+name: Software Center Telegram alert
+
+on:
+  workflow_run:
+    workflows: ['Sync Software Center']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  notify:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'failure' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send fixed alert via dashboard
+        env:
+          KEY: ${{ secrets.SOFTWARE_ALERT_KEY }}
+          RUN_ID: ${{ github.event.workflow_run.id || github.run_id }}
+          KIND: ${{ github.event_name == 'workflow_dispatch' && 'test' || 'failure' }}
+        run: |
+          : "${KEY:?Missing alert key}"
+          curl --fail --silent --show-error --max-time 20 --request POST \
+            --header "Authorization: Bearer $KEY" \
+            "https://api.3dowon.com/native/software/alert?kind=$KIND&run=$RUN_ID"

@@ -27,3 +27,20 @@ test('private mirror serves only listed EXEs when release access is unavailable'
  for(const id of [123,222])assert.equal(await (await get('/signal-tester/'+id+'/file')).text(),'MZ');
  for(const id of [333,444])assert.equal((await get('/signal-tester/'+id+'/file')).status,404);
 });
+test('software alerts require the relay key and limit the message to a dashboard run',async t=>{
+ const sent=[];
+ t.mock.method(globalThis,'fetch',async(url,init)=>{
+   sent.push(JSON.parse(init.body));
+   return Response.json({ok:true,result:{message_id:1}});
+ });
+ const env={SOFTWARE_ALERT_KEY:'test-key',TELEGRAM_BOT_TOKEN:'test',TELEGRAM_CHAT_ID:'chat'};
+ const post=(query,key='test-key')=>worker.fetch(new Request('https://api.3dowon.com/native/software/alert?'+query,{method:'POST',headers:{authorization:'Bearer '+key}}),env);
+ assert.equal((await post('kind=failure&run=123','wrong')).status,401);
+ assert.equal((await post('kind=failure&run=123bad')).status,400);
+ assert.equal((await post('kind=custom&run=123')).status,400);
+ assert.equal(sent.length,0);
+ for(const kind of ['test','failure'])assert.equal((await post('kind='+kind+'&run=123')).status,200);
+ assert.match(sent[0].text,/테스트/);
+ assert.match(sent[1].text,/동기화 실패/);
+ assert.ok(sent.every(m=>m.chat_id==='chat'&&m.text.endsWith('https://github.com/threedowon/dowon-dashboard/actions/runs/123')));
+});

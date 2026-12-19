@@ -31,6 +31,17 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(Promise.all([new Da
  const cors=origin===site?{"access-control-allow-origin":site,"access-control-allow-credentials":"true","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"content-type","vary":"Origin"}:{};
  const cb=u.origin+"/auth/callback";
  try{
+ if(u.pathname==='/native/software/alert'){
+   if(req.method!=='POST'||!env.SOFTWARE_ALERT_KEY||req.headers.get('authorization')!=='Bearer '+env.SOFTWARE_ALERT_KEY)
+     return j({error:'Unauthorized'},401);
+   const run=u.searchParams.get('run'),kind=u.searchParams.get('kind');
+   if(!/^\d{1,20}$/.test(run)||!['test','failure'].includes(kind))return j({error:'Invalid alert'},400);
+   const title=kind==='test'?'[테스트] Software Center 알림 연결 확인':'⚠️ Software Center 동기화 실패';
+   try{
+     await sendTelegram(env,title+'\nhttps://github.com/threedowon/dowon-dashboard/actions/runs/'+run);
+     return j({ok:true});
+   }catch{return j({error:'Telegram unavailable'},502)}
+ }
  const cookies=ck(req);
  const telegramLogin=env.DASHBOARD_LOGIN_MODE==='telegram';
  if(telegramLogin && u.pathname==='/auth/telegram/webhook')return await telegramWebhook(req,env);
