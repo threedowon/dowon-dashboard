@@ -23,7 +23,18 @@ export async function prepareProgram(db,input,origin,newPc=null){
  const counts=input.countsExperiences??(input.source==='player'&&!!project.track_experiences);
  if(typeof counts!=='boolean'||(input.source==='signal-tester'&&counts))bad('Signal Tester는 체험 횟수를 집계하지 않습니다.');
  if(!text(input.location||'',160))bad('설치 위치를 확인하세요.');
- const id=crypto.randomUUID(),token=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
+ const id=crypto.randomUUID(),token=newToken();
  const statement=db.prepare('INSERT INTO operation_devices(id,source,project_id,content_id,label,token_hash,created_at,program_name,program_role,counts_experiences,location,pc_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,input.source,projectId,contentId,input.label.trim(),await sha(token),new Date().toISOString(),programName.trim(),programRole.trim(),counts?1:0,(input.location||'').trim(),pcId);
  return {statement,connection:{version:1,deviceId:id,source:input.source,projectId,projectName:project.name,contentId,contentName:content?.name||null,programName:programName.trim(),programRole:programRole.trim(),experienceEnabled:counts,label:input.label.trim(),pcId,endpoint:origin,token}};
+}
+
+function newToken(){return Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');}
+
+export async function reissueConnection(db,d,origin){
+ const token=newToken();
+ const updated=await db.prepare('UPDATE operation_devices SET token_hash=? WHERE id=? AND revoked=0 RETURNING id').bind(await sha(token),d.id).first();
+ if(!updated)bad('운영 중인 프로그램을 선택하세요.');
+ return {version:1,deviceId:d.id,source:d.source,projectId:d.project_id,projectName:d.project_name,
+  contentId:d.content_id,contentName:d.content_name,programName:d.program_name,programRole:d.program_role,
+  experienceEnabled:!!d.counts_experiences,label:d.label,pcId:d.pc_id,endpoint:origin,token};
 }

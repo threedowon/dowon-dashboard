@@ -155,7 +155,7 @@ html[data-active-page="home"] .side{display:none}
 <link rel="stylesheet" href="assets/arduino-sketchbook.css?v=20261125-sketch-explorer-v1">
 <link rel="stylesheet" href="assets/operations-workspace.css?v=live-9">
 <link rel="stylesheet" href="assets/operations-mobile.css?v=20261217-compact-v1">
-<link rel="stylesheet" href="assets/operations-design.css?v=15">
+<link rel="stylesheet" href="assets/operations-design.css?v=19">
 <link rel="stylesheet" href="assets/archive.css?v=20261126-large">
 <link rel="stylesheet" href="assets/folio-home.css?v=classic-desktop">
 <link rel="stylesheet" href="assets/home-graphic.css?v=2">
@@ -277,7 +277,7 @@ html[data-active-page="home"] .side{display:none}
   <div class="inbox-toolbar"><nav id="inboxTabs" aria-label="보관 위치"><button type="button" data-inbox-state="inbox" aria-pressed="true">담긴 것 <span>0</span></button><button type="button" data-inbox-state="saved" aria-pressed="false">보관함 <span>0</span></button><button type="button" data-inbox-state="trash" aria-pressed="false">휴지통 <span>0</span></button></nav><div class="inbox-search"><label class="sr-only" for="inboxSearch">불러온 자료 검색</label><input id="inboxSearch" type="search" placeholder="불러온 자료 검색"><button class="btn" id="inboxRefresh">새로고침</button></div></div>
   <div class="inbox-list-heading"><span id="inboxListLabel">아직 고르지 않은 것들</span><label>종류 <select id="inboxFilter"><option value="all">전체</option><option value="link">링크</option><option value="image">이미지</option><option value="note">텍스트</option><option value="task">할 일</option><option value="idea">아이디어</option></select></label></div>
   <div id="inboxList" class="inbox-grid"></div><button class="btn inbox-more" id="inboxMore" hidden>이전 자료 더 불러오기</button>
-  <dialog id="inboxImageDialog"><form method="dialog"><button class="btn" autofocus>닫기 ×</button></form><img alt="선택한 이미지 원본"></dialog>
+  <dialog id="inboxImageDialog"><form method="dialog"><button class="ui-close" aria-label="닫기" autofocus>×</button></form><img alt="선택한 이미지 원본"></dialog>
 </section>
 
 <section id="memoPage" data-screen="memo" aria-labelledby="memoTitle" hidden>
@@ -354,6 +354,24 @@ html[data-active-page="home"] .side{display:none}
 <div id="opsProgramDetail" class="ui-section">
 <div class="ui-stack">
 <div class="ui-actions"><h2 class="ui-heading" id="opsDetailIdentity"></h2><span id="opsDetailState"></span></div>
+<section id="opsRelease" class="ui-card ui-actions" hidden>
+<div class="ui-field"><strong class="ui-heading">새 버전이 있습니다</strong><strong id="opsVersions"></strong>
+<small class="ui-caption">설치 후 프로그램을 실행하면 버전이 자동으로 갱신됩니다.</small></div>
+<a class="ui-button primary ops-admin" id="opsLatest">최신 버전 다운로드</a>
+</section>
+<section id="opsRegistrationInfo" class="ui-card ui-stack">
+<div class="ui-actions"><h3 class="ui-heading">등록 정보</h3><button class="btn ops-admin" id="opsEditProgram" type="button">수정</button></div>
+<dl id="opsProgramFields"></dl>
+<form id="opsEditForm" class="ui-stack ops-admin" hidden>
+<label class="ui-field">표시 이름<input id="opsEditName" required maxlength="80"></label>
+<label class="ui-field">실행 PC<select id="opsEditPc"></select></label>
+<label class="ui-field">담당 콘텐츠<select id="opsEditContent"></select></label>
+<label class="ui-actions"><input type="checkbox" id="opsEditCounts">체험 횟수 집계</label>
+<div class="ui-actions"><button class="btn" type="button" id="opsCancelEdit">취소</button><button class="btn primary" type="submit">저장</button></div>
+</form>
+<div class="ui-actions ops-admin" id="opsConnectionActions"><button type="button" class="ops-text-link" id="opsReissue">연결 설정 다시 받기</button></div>
+<p role="status" id="opsEditStatus" class="ui-caption"></p>
+</section>
 <section class="ops-panel"><header><h3>최근 기록</h3><span>최근 50건</span></header>
 <table class="ops-history"><thead><tr><th>시간</th><th>내용</th></tr></thead><tbody id="opsDetailRecent"></tbody></table></section>
 </div>
@@ -367,7 +385,7 @@ html[data-active-page="home"] .side{display:none}
 <section class="ops-panel ops-log-list"><div class="ops-scroll"><table class="ops-log-table"><colgroup><col class="ops-col-check"><col class="ops-col-time"><col class="ops-col-state"><col><col><col class="ops-col-message"><col class="ops-col-action"><col class="ops-col-expand"></colgroup><thead><tr><th><input id="opsLogSelectAll" type="checkbox" aria-label="현재 목록의 미복구 오류 선택 (최대 50건)"></th><th>시간</th><th>콘텐츠</th><th>PC</th><th>프로그램</th><th>내용</th><th>처리</th><th><span class="sr-only">상세</span></th></tr></thead><tbody id="opsRecent"></tbody></table></div>
 <div id="opsBulkReviewBar" class="ops-bulk-bar" hidden><strong id="opsSelectedCount"></strong><button id="opsClearLogSelection" type="button">선택 해제</button><small>한 번에 최대 50건</small><button id="opsBulkReview" type="button" class="ops-primary">선택한 오류 수동 복구</button></div></section>
 <details id="opsHistoryHelp"><summary>기록 안내</summary><div class="ops-log-footer"><p>수동 복구는 오류 기록을 종료하는 처리입니다. 실제 기기 연결 상태는 바뀌지 않습니다.</p><span id="opsRecordCount"></span></div><p class="ops-footnote">최근 프로그램 기록 200건과 상태 변화 500건을 표시합니다. 반복 오류는 현재 오류 한 건으로 모읍니다. 현재 미복구 오류는 기간과 관계없이 표시되며, 시각은 UTC+09 기준입니다.</p></details>
-<div id="opsUndoToast" class="ops-undo-toast" role="status" aria-live="polite" hidden><span id="opsUndoText"></span><button id="opsUndoReview" type="button">실행 취소</button><button id="opsDismissUndo" type="button" aria-label="실행 취소 알림 닫기">×</button></div>
+<div id="opsUndoToast" class="ops-undo-toast" role="status" aria-live="polite" hidden><span id="opsUndoText"></span><button id="opsUndoReview" type="button">실행 취소</button><button id="opsDismissUndo" class="ui-close" type="button" aria-label="실행 취소 알림 닫기">×</button></div>
 </section>
 <section data-ops-screen="settings" id="opsSettingsPage" hidden><h2 class="ui-heading">프로젝트 설정</h2><nav class="ops-tabs" id="opsSettingsTabs" aria-label="프로젝트 설정 항목"><button type="button" data-setting="basic">기본 정보</button><button type="button" data-setting="contents">콘텐츠 관리</button><button type="button" data-setting="alerts">알림 설정</button><button type="button" data-setting="schedule">운영 일정</button></nav>
 <div data-settings-panel="basic"><div class="ops-settings-grid"><section class="ops-panel"><header><h3>프로젝트 정보</h3></header><form id="opsProjectSettings" class="ops-form"><label>프로젝트 이름<input id="opsSettingsName" maxlength="80" required></label><label>프로젝트 설명<textarea id="opsSettingsDescription" maxlength="1000" rows="2"></textarea></label><label class="ops-toggle"><span>체험 통계 사용</span><input id="opsDisplayExperiences" role="switch" type="checkbox"></label><details><summary>기간 및 시간대</summary><div class="ui-stack"><div class="ops-form-pair"><label>시작일<input id="opsSettingsStart" type="date"></label><label>종료일<input id="opsSettingsEnd" type="date"></label></div><label>통계 시간대<select id="opsSettingsZone"><option>Asia/Tokyo</option><option>Asia/Seoul</option></select><small>현재 일본·한국(UTC+09) 기준 통계를 지원합니다.</small></label></div></details><div class="ui-actions settings-actions"><p id="opsSettingsStatus" role="status"></p><button type="submit" class="ops-primary">변경사항 저장</button></div></form></section></div><div class="ui-actions ops-archive-actions"><p id="opsArchiveProjectStatus" class="ui-caption" role="status"></p><button id="opsArchiveProject" class="btn ops-danger" type="button">운영 종료</button></div></div>
@@ -519,9 +537,10 @@ html[data-active-page="home"] .side{display:none}
 <dialog id="pdfDeleteModal" aria-labelledby="pdfDeleteTitle"><h2 id="pdfDeleteTitle">PDF를 삭제할까요?</h2><p id="pdfDeleteName" style="overflow-wrap:anywhere"></p><p class="small">자료실 목록과 PDF 파일이 함께 삭제됩니다.<br>이전 파일은 비공개 GitHub 변경 기록에 남습니다.</p><p id="pdfDeleteStatus" role="status" aria-live="polite"></p><div class="tools"><button class="btn" id="pdfDeleteCancel">취소</button><button class="btn danger" id="pdfDeleteConfirm">PDF 삭제</button></div></dialog>
 <dialog id="pdfViewer" aria-labelledby="pdfViewerTitle"><div class="sectionhead"><h2 id="pdfViewerTitle">PDF 보기</h2><button class="btn" id="pdfViewerClose">닫기</button></div><p class="small">미리보기가 표시되지 않으면 파일을 내려받아 열어주세요. <a id="pdfDownload">PDF 다운로드</a></p><iframe id="pdfFrame" title="PDF 미리보기"></iframe></dialog>
 <link rel="stylesheet" href="assets/software.css?v=1">
-<link rel="stylesheet" href="assets/ui-system.css?v=paper-session-1">
-<script src="assets/software.js?v=1" defer></script>
-<script src="assets/operations.js?v=layout-6" defer></script>
+<link rel="stylesheet" href="assets/ui-system.css?v=paper-session-2">
+<script src="assets/software.js?v=2" defer></script>
+<script src="assets/content-files.js?v=1" defer></script>
+<script src="assets/operations.js?v=layout-10" defer></script>
 <script src="assets/archive.js?v=20261126-large" defer></script>
 <script src="assets/transfers.js?v=compact-files" defer></script>
 <script src="library.js?v=20261122-pdf-previews-v1" defer></script>

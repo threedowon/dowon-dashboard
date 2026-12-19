@@ -150,7 +150,11 @@ await page('programs');await run("document.getElementById('opsContentScope').val
  await run("document.getElementById('opsProjectSettings').requestSubmit()");await wait("document.querySelector('#opsStatsPage').hidden===false");
  await run("document.getElementById('opsDisplayExperiences').checked=false;document.getElementById('opsProjectSettings').requestSubmit()");await wait("document.querySelector('#opsStatsPage').hidden===true");
  await click('[data-setting=contents]');await run("document.getElementById('opsContentName').value='Entrance';document.getElementById('opsContentForm').requestSubmit()");await wait("document.getElementById('opsSettingsContents').textContent.includes('Entrance')");
- await run("Array.from(document.querySelectorAll('#opsSettingsContents>div')).find(row=>row.textContent.includes('Entrance')).querySelector('a').click()");await page('programs');
+ await run("Array.from(document.querySelectorAll('#opsSettingsContents .content-group')).find(row=>row.textContent.includes('Entrance')).querySelector('.content-head .btn').click()");
+ await wait("document.querySelector('.content-dialog[open] input[type=file]')!==null");
+ await click('.content-dialog .ui-close');await click('#opsBackToList');await page('programs');
+ await run("const scope=document.getElementById('opsContentScope');scope.value=Array.from(scope.options).find(o=>o.textContent==='Entrance').value;scope.dispatchEvent(new Event('change'))");
+ await wait("!document.getElementById('opsRefresh').disabled");
  await click('#opsPrimaryAction');await page('register');
  assert.equal(await run("document.getElementById('opsDeviceContent').selectedOptions[0].textContent"),'Entrance');
  await run("document.getElementById('opsSource').value='signal-tester';document.getElementById('opsSource').dispatchEvent(new Event('change'))");

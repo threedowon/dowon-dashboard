@@ -27,18 +27,29 @@
    for(let i=0;i<4;i++){const n=(x[i]||0)-(y[i]||0);if(n)return n}
    return 0;
  }
- window.SoftwareCenter={attach(host,d){
-   const id=d.app_id||({player:'scenecast-player','signal-tester':'signal-tester'})[d.source];
+ const catalogId=d=>d.app_id||({player:'scenecast-player','signal-tester':'signal-tester'})[d.source];
+ async function release(d){
+   const id=catalogId(d);
+   if(!d.app_version)return {label:'버전 미보고'};
+   if(!id)return {label:'비교 불가'};
+   const file=current((await load()).find(p=>p.id===id));
+   if(!file?.version)return {label:'최신 버전 미확인'};
+   const diff=compare(d.app_version,file.version);
+   const label=diff<0?'업데이트 가능':diff?'설치 버전이 더 높음':'최신 버전';
+   return {label,version:file.version,url:diff<0?api+'/'+id+'/'+file.id+'/file':null};
+ }
+ window.SoftwareCenter={
+ release,
+ invalidate(){until=0;},
+ attach(host,d){
+   const id=catalogId(d);
    if(!id&&!d.app_version){if(host.tagName==='DD')host.textContent='미보고';return;}
    const a=link(d.app_version?'설치 '+d.app_version:'설치 버전 미보고','#software');
    a.className='sw-version';host.append(a);
    if(!id||!d.app_version)return;
-   load().then(list=>{
-     const latest=current(list.find(p=>p.id===id))?.version;
-     if(!latest){a.append(' · 최신 버전 미확인');return}
-     const diff=compare(d.app_version,latest);
-     a.append(diff===0?' · 최신':' · 배포 '+latest+(diff<0?' · 업데이트 가능':' · 설치 버전이 더 높음'));
-     if(diff<0)a.classList.add('sw-update');
+   release(d).then(r=>{
+     a.append(' · '+(r.version&&r.label!=='최신 버전'?'배포 '+r.version+' · ':'')+r.label);
+     if(r.url)a.classList.add('sw-update');
    }).catch(()=>a.append(' · 비교 불가'));
  }};
  function openForm(p){

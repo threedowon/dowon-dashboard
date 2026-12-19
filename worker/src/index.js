@@ -5,6 +5,7 @@ import {authenticatedBrowser,browserLogin,cleanupDashboardLogins,endBrowserSessi
 import {repositoryToken} from './repository-auth.js';
 import {archive,cleanupArchiveUploads} from './archive.js';
 import {runOperationWatch} from './operation-watch.js';
+import {contentFiles} from './content-files.js';
 import {operationsNative,operationsAdmin,deliverOperationAlerts,sendTelegram} from './operations.js';
 import {sketchbook} from './sketchbook.js';
 import {memo} from './memo.js';
@@ -96,7 +97,7 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(Promise.all([
  return response;
  }
  if(u.pathname.startsWith("/api/")){
- const nativeDownload=req.method==='GET'&&/^\/api\/(?:(?:transfers|archive)\/[a-f0-9-]{36}|software\/[a-z0-9-]+\/\d+)\/file$/.test(u.pathname)&&!origin&&req.headers.get('sec-fetch-site')==='same-site'&&req.headers.get('referer')?.startsWith(site+'/');
+ const nativeDownload=req.method==='GET'&&/^\/api\/(?:(?:transfers|archive|content-files)\/[a-f0-9-]{36}|software\/[a-z0-9-]+\/\d+)\/file$/.test(u.pathname)&&!origin&&req.headers.get('sec-fetch-site')==='same-site'&&req.headers.get('referer')?.startsWith(site+'/');
  if(origin!==site&&!nativeDownload)return j({error:"Origin denied"},403,cors);
  let session;
  if(telegramLogin && await authenticatedBrowser(env,cookies)){
@@ -106,6 +107,7 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(Promise.all([
   if(session.expires<Date.now()||session.login.toLowerCase()!==(env.ALLOWED_GITHUB_LOGIN||"threedowon").toLowerCase())return j({error:"로그인 만료"},401,cors);
  }
  if(u.pathname==="/api/me")return j({login:session.login},200,cors);
+  if(u.pathname==='/api/content-files'||u.pathname.startsWith('/api/content-files/'))return contentFiles(req,env,cors);
   if(u.pathname.startsWith('/api/operations/'))return operationsAdmin(req,env,cors);
  if(u.pathname==='/api/hardware-projects')return hardwareProjects(req,env,cors);
  if(u.pathname==='/api/hardware-purchases')return hardwarePurchases(req,env,cors);

@@ -37,12 +37,12 @@ html[data-active-page=operations] {
   & #opsPcGroups .ops-pc-card>*{max-width:100%;min-width:0}
   & #opsPcGroups .pc-summary>.pc-name{padding:var(--ui-space-1) var(--ui-space-2);display:flex;gap:var(--ui-space-1);align-items:center}
   & .pc-name :is(svg,button){flex:none}
-  & #opsPcGroups .pc-response{flex:none;inline-size:var(--ui-space-1);aspect-ratio:1;border-radius:50%;background:var(--ops-ok)}
-  & #opsPcGroups .pc-response.offline{background:var(--ops-error)}
-  & #opsPcGroups .pc-response.idle{background:var(--ops-neutral)}
+  & :is(#opsPcGroups,.pc-program-list) .pc-response{flex:none;inline-size:var(--ui-space-1);aspect-ratio:1;border-radius:50%;background:var(--ops-ok)}
+  & :is(#opsPcGroups,.pc-program-list) .pc-response.offline{background:var(--ops-error)}
+  & :is(#opsPcGroups,.pc-program-list) .pc-response.idle{background:var(--ops-neutral)}
   @media(forced-colors:active){
-   & #opsPcGroups .pc-response{background:CanvasText;forced-color-adjust:none}
-   & #opsPcGroups .pc-response.offline{background:Canvas;border:2px solid CanvasText}
+   & :is(#opsPcGroups,.pc-program-list) .pc-response{background:CanvasText;forced-color-adjust:none}
+   & :is(#opsPcGroups,.pc-program-list) .pc-response.offline{background:Canvas;border:2px solid CanvasText}
   }
   & .pc-settings{width:var(--ui-control)}
   & .pc-settings svg{width:1.3em;height:1.3em}
@@ -94,7 +94,6 @@ html[data-active-page=operations] {
   & .ops-maint input:not([role]){flex:1;min-width:0}
   & .ops-pc-member small{color:var(--ops-muted)}
   & .ops-pc-member .ops-badge{margin-left:auto}
-  & :is(#opsRegister select,#opsPcTools #opsContentScope){appearance:none;padding-right:var(--ui-control);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23232823' stroke-width='1.6'/%3E%3C/svg%3E");background-position:right var(--ui-space-2) center;background-repeat:no-repeat;background-size:var(--ui-space-2)}
  }
 }
 #operationsPage .monitor-title{display:none}
@@ -343,8 +342,8 @@ html[data-active-page=operations][data-home-graphic] {
   & #opsProgramDetail{gap:var(--ui-page)}
   & #opsProgramDetail .ops-panel{margin:0;padding:0;overflow:hidden}
   & #opsProgramDetail .ops-panel header{padding:var(--ui-space-2);margin:0}
-  & #opsProgramDetail .ops-admin{justify-content:flex-end}
-  & #opsProgramDetail .ops-admin :empty{display:none}
+  & #opsProgramDetail .ui-actions.ops-admin{justify-content:flex-end}
+  & #opsProgramDetail .ops-admin p:empty{display:none}
   & #opsDetailIdentity small{font-size:var(--ui-caption);font-weight:550}
   @media(min-width:761px){
    & #opsProgramsPage #opsStatsPage{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
@@ -551,12 +550,12 @@ html[data-home-graphic][data-active-page=operations] #operationsPage[data-ops-vi
  & .ops-panel :is(input:not([type=checkbox]),textarea,select){color:var(--ops-ink);border:1px solid var(--settings-rule)!important;min-height:var(--ui-control);border-radius:var(--ui-space-1);min-width:0;max-width:100%}
  & .ops-panel :is(input,select,textarea,button,summary):focus-visible{outline:2px solid var(--ops-lavender);outline-offset:2px}
  & .ops-panel :is(input:not([type=checkbox]),textarea,select):focus{border-color:var(--ops-lavender)!important}
- & .ops-panel button,& #opsArchiveProject{
+ & .ops-panel button:not(.file-icon),& #opsArchiveProject{
   min-height:var(--ui-control);border:1px solid var(--settings-rule)!important;
   color:var(--ops-ink);background:white;border-radius:var(--ui-space-1);padding:0 var(--ui-space-2);
   white-space:nowrap;font-size:var(--ui-body);box-shadow:none;
  }
- & .ops-panel button:hover,& #opsArchiveProject:hover{background:var(--ops-lilac)}
+ & .ops-panel button:not(.file-icon):hover,& #opsArchiveProject:hover{background:var(--ops-lilac)}
  & .ops-panel button.ops-primary{background:var(--ops-ink);color:white;border-color:var(--ops-ink)!important}
  & .ops-panel button.ops-primary:hover:not(:disabled){color:var(--ops-lime)}
  & .ops-panel button:disabled{opacity:.55}
@@ -582,18 +581,11 @@ html[data-home-graphic][data-active-page=operations] #operationsPage[data-ops-vi
  & #opsProjectSettings details .ui-stack{padding-top:var(--ui-space-2)}
  & #opsProjectSettings .ops-form-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  & #opsSettingsContents{padding:0;display:grid;gap:0}
- & #opsSettingsContents>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:var(--ui-space-2);align-items:center;padding:var(--ops-row) 0;margin:0;border:0;border-bottom:1px solid var(--settings-rule)}
- & #opsSettingsContents>div:first-child{border-top:1px solid var(--settings-rule)}
- & #opsSettingsContents>div>strong{overflow-wrap:anywhere;font-size:var(--ui-space-2)}
- & #opsSettingsContents>div>span{color:var(--settings-muted);font-size:var(--ui-caption)}
  & #opsSettingsContents a,& #opsTelegramPreview a{color:var(--ops-ink);text-decoration:none;font-weight:650}
  & #opsSettingsContents a:hover,& #opsTelegramPreview a:hover{text-decoration:underline}
- & #opsContentForm,& #opsSettingsContents form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:var(--ui-space-1);padding:0;grid-column:1/-1}
- & #opsSettingsContents form{grid-template-columns:minmax(0,1fr) auto auto}
- & #opsSettingsContents form input{background:white!important;color:var(--ops-ink);padding-inline:var(--ops-row)}
- & #opsSettingsContents form button[type=submit]{background:var(--ops-ink);color:white}
+ & #opsContentForm{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:var(--ui-space-1);padding:0;grid-column:1/-1}
  & :is(input,textarea)::placeholder{color:var(--settings-muted)}
- & :is(#opsSettingsContents form,#opsContentForm) p{grid-column:1/-1}
+ & #opsContentForm p{grid-column:1/-1}
  & #opsContentForm label{width:100%;max-width:none}
  & #opsContentForm button{margin:0}
  & .settings-rules{background:var(--settings-paper);border-radius:var(--ui-space-1);padding:var(--ui-space-2)}
@@ -628,10 +620,6 @@ html[data-home-graphic][data-active-page=operations] #operationsPage[data-ops-vi
   & #opsSettingsTabs button,& #opsAlertSamples button{font-size:var(--ui-caption);padding:0}
   & #opsSettingsTabs{gap:0}
   & #opsProjectSettings .ops-form-pair,& #opsScheduleForm .ops-schedule-lead{grid-template-columns:minmax(0,1fr)}
-  & #opsSettingsContents>div{grid-template-columns:minmax(0,1fr) auto;gap:var(--ui-space-1)}
-  & #opsSettingsContents>div>span{justify-self:end}
-  & #opsSettingsContents form{grid-template-columns:repeat(2,minmax(0,1fr))}
-  & #opsSettingsContents form input{grid-column:1/-1;width:100%}
   & #opsContentForm{grid-template-columns:minmax(0,1fr)}
   & #opsScheduleForm #opsWeek .ops-hours-row{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding-bottom:var(--ui-space-1)}
   & #opsWeek .ops-hours-row label{grid-area:1/3;justify-self:end}
@@ -679,5 +667,150 @@ html[data-home-graphic][data-active-page=operations] #operationsPage dialog.ops-
   & .connect-code{padding:var(--ui-space-1);justify-content:center}
   & .connect-code strong{font-size:var(--ui-body);letter-spacing:normal}
   & .connect-code button{flex:1 0 auto}
+ }
+}
+
+
+/* Program release and registration share the card and pixel theme controls. */
+html[data-home-graphic] #operationsPage {
+ & .ops-pc-dialog[data-view=settings] .pc-panel .pc-line .pc-check{margin-left:auto}
+ & .ops-pc-dialog[data-view=settings] .pc-line .pc-check+.btn{margin-left:0}
+ & .pc-program-link {
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;
+  gap:var(--ui-space-1);padding-block:var(--ui-space-row);color:var(--ui-ink);
+  text-decoration:none;border-bottom:1px solid var(--ui-line);
+ }
+ & .pc-program-link:is(:hover,:focus-visible){background:var(--ui-lilac)}
+ & .pc-program-link strong{font-weight:700;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ & .pc-program-link small,& #opsProgramFields dt,& #opsRelease small{color:var(--ops-muted)}
+ & .pc-program-link>span.ui-caption{
+  background:var(--ui-line);padding:var(--ui-space-half) var(--ui-space-1);
+  font-weight:600;white-space:nowrap;border-radius:var(--ui-control);
+ }
+ & .pc-program-link>span.available{background:var(--ui-lime)}
+ & :is(.pc-program-link,#opsRelease,#opsEditProgram) svg{width:1.2em;height:1.2em;flex:none}
+ & #opsProgramDetail :is(#opsRelease,#opsRegistrationInfo,#opsEditForm,#opsConnectionActions,#opsProgramFields)[hidden]{display:none!important}
+ & #opsProgramDetail :is(#opsRegistrationInfo,#opsRelease){min-width:0;overflow-wrap:anywhere}
+ & #opsProgramDetail #opsRelease{justify-content:space-between;background:var(--ui-lilac);border:none;gap:var(--ui-space-2)!important}
+ & #opsRelease .ui-field{min-width:0}
+ & #opsVersions{font-weight:600}
+ & #opsRelease small{max-width:60ch;word-break:keep-all}
+ & :is(#opsRelease .ui-heading,#opsLatest,#opsEditProgram){display:inline-flex;align-items:center;gap:var(--ui-space-1);text-decoration:none}
+ & #opsRegistrationInfo :is(h3,dl,dd){margin:0}
+ & #opsRegistrationInfo>.ui-actions:first-child{justify-content:space-between}
+ & #opsProgramFields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+ & #opsProgramFields>*{padding-block:var(--ui-space-1);border-top:1px solid var(--ui-line)}
+ & #opsProgramFields dd{font-weight:600}
+ & #opsProgramDetail #opsReissue{background:none;border:0;color:var(--ops-muted);text-decoration:underline;padding:0;font-weight:600}
+ & #opsEditForm>div{justify-content:flex-end}
+ & #opsEditStatus:empty{display:none}
+ & #opsProgramDetail #opsEditForm input[type=checkbox]{width:auto}
+ & #opsProgramDetail .ops-history td:last-child{overflow-wrap:anywhere}
+}
+
+
+/* A single modal keeps the current PC and the selected program side by side.
+   Both panes scroll independently so long histories never displace PC controls. */
+html[data-home-graphic] #operationsPage dialog.program-dialog {
+ box-sizing:border-box;max-width:none;max-height:none;width:min(94vw,60rem);
+ background:transparent;border:0;padding:0;box-shadow:none;color:var(--ui-ink);
+ overflow:visible;gap:var(--ui-space-1);
+ &[open]{display:grid;grid-template-columns:minmax(0,1fr)}
+ &::backdrop{background:rgb(30 30 40 / 40%)}
+ & > :is(.ops-pc-dialog,#opsProgramPage){
+  box-sizing:border-box;width:100%;min-width:0;max-height:calc(100dvh - 2 * var(--ui-page));
+  overflow:auto;overscroll-behavior:contain;background:var(--ui-paper);color:var(--ui-ink);
+  border:1px solid var(--ui-line);border-radius:var(--ui-card-radius);padding:var(--ui-page);margin:0;
+ }
+ & .pc-program-link[aria-current=true] strong{text-decoration:underline;text-decoration-color:var(--ui-purple);text-underline-offset:var(--ui-space-half)}
+ & #opsProgramPage .ops-appbar{position:static;margin:0 0 var(--ui-space-2);padding:0 0 var(--ui-space-1);border-bottom:1px solid var(--ui-line)}
+ & #opsProgramPage #opsBackToList{position:static;white-space:nowrap}
+ & #opsProgramPage .ops-display-toggle{position:static}
+ & :is(.program-pc-tab,.program-detail-tab){display:none}
+ & #opsProgramPage #opsDetailIdentity{min-width:0;background:none;color:var(--ui-ink);padding:0;margin:0}
+ & #opsProgramPage #opsDetailState.is-live{background:color-mix(in srgb,var(--ui-lime) 34%,white);padding:var(--ui-space-half) var(--ui-space-1);border-radius:var(--ui-control)}
+ & #opsProgramPage[aria-busy=true] #opsProgramDetail{opacity:.5}
+ & #opsProgramPage #opsProjectSwitch{min-height:var(--ui-control);height:var(--ui-control);line-height:1.3}
+ & #opsProgramPage .ops-project-switch{min-width:0}
+ & #opsProgramPage #opsDetailRecent td:last-child{white-space:normal}
+ & #opsProgramPage .ops-appbar #opsBackToList{translate:none}
+ & #opsProgramPage #opsDetailIdentity:focus{outline:none}
+ & #opsProgramPage .ops-appbar{background:transparent}
+ & .ops-pc-dialog header button.program-detail-tab{width:auto;white-space:nowrap;padding-inline:var(--ui-space-1)}
+ @media(max-width:760px){
+  & #opsProgramPage .ops-appbar .ops-project-switch{grid-row:1/3;align-self:center}
+  & #opsProgramPage .ops-appbar:has(#opsProjectGear) #opsProjectSwitch{
+   min-height:var(--ui-control);height:var(--ui-control);line-height:1.3;
+  }
+ }
+ & #opsProgramPage #opsDetailIdentity span{overflow-wrap:anywhere}
+ & #opsProgramPage .ops-history{width:100%}
+ & #opsProgramPage #opsDetailRecent td:first-child{white-space:nowrap}
+ & #opsProgramPage #opsRelease .ui-field{flex:1 1 50%}
+ & .ops-pc-dialog header h2{margin:0}
+ & .ops-pc-dialog header{flex-wrap:wrap}
+ & .ops-pc-dialog form.ops-form{padding:0}
+ & .ops-pc-dialog .pc-line{flex-wrap:wrap}
+ &.with-pc:not(.show-pc)>.ops-pc-dialog{display:none}
+ &.with-pc.show-pc>#opsProgramPage{display:none}
+ &.with-pc .program-pc-tab,&.with-pc .program-detail-tab{display:inline-flex;align-items:center;margin-left:auto}
+ @media(min-width: 60rem){
+  &.with-pc[open]{width:min(96vw,94rem);grid-template-columns:minmax(0,42fr) minmax(0,58fr)}
+  &.with-pc:not(.show-pc)>.ops-pc-dialog,&.with-pc.show-pc>#opsProgramPage{display:block}
+  &.with-pc :is(.program-pc-tab,.program-detail-tab){display:none}
+ }
+}
+html[data-home-graphic] #operationsPage.monitor-only dialog.program-dialog {
+ & .ops-pc-dialog,& .program-pc-tab{display:none!important}
+ & #opsProgramPage{display:block}
+}
+
+
+html[data-home-graphic] #operationsPage {
+ & #opsSettingsContents{grid-template-columns:minmax(0,1fr)}
+ & #opsSettingsContents .content-group{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:var(--ui-space-half);
+  padding-block:var(--ui-space-row);border-top:1px solid var(--ui-line)
+ }
+ & .content-group:last-child{border-bottom:1px solid var(--ui-line)}
+ & .content-group.dragging{outline:2px dashed var(--ui-purple);background:var(--ui-lilac)}
+ & #opsSettingsContents .content-head{
+  display:flex;align-items:center;gap:var(--ui-space-half);padding-bottom:var(--ui-space-half)
+ }
+ & #opsSettingsContents .content-head strong{
+  font:600 var(--ui-body)/1.5 var(--ui-font);overflow-wrap:anywhere;min-width:0
+ }
+ & .content-head .btn{margin-left:auto;flex:none}
+ & .content-file{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;
+  align-items:center;background:color-mix(in srgb,var(--ui-lilac) 70%,white);
+  padding:var(--ui-space-half) var(--ui-space-1) var(--ui-space-half) var(--ui-inset);
+  border-radius:var(--ui-radius);gap:var(--ui-space-half)
+ }
+ & .content-file>div{min-width:0;padding-inline:var(--ui-space-1)}
+ & .content-file>div span{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:600}
+ & .content-file small{display:block;color:var(--ops-muted);overflow-wrap:anywhere}
+ & .content-file>small{white-space:nowrap}
+ & .content-file>svg{color:#675699}
+ & :is(.content-file,.file-icon) svg{width:calc(var(--ui-space-2) + var(--ui-space-half));height:auto}
+ & :is(#opsSettingsContents,.content-dialog) .file-icon{
+  display:inline-grid;place-items:center;flex:none;width:var(--ui-control);height:var(--ui-control);
+  border:0;box-shadow:none;border-radius:var(--ui-radius);padding:0;background:none;color:var(--ui-ink);cursor:pointer
+ }
+ & :is(#opsSettingsContents,.content-dialog) .file-icon:hover{background:var(--ui-lilac)}
+ & .content-file .file-icon:hover{background:var(--ui-paper)}
+ & .content-dialog{width:min(94vw,32rem);color:var(--ui-ink);max-height:90dvh;overflow:auto;overflow-wrap:anywhere}
+ & .content-dialog::backdrop{background:rgb(30 30 40 / 40%)}
+ & .content-dialog .ui-actions{justify-content:space-between;flex-wrap:nowrap}
+ & .content-dialog .file-version{border-top:1px solid var(--ui-line);padding-top:var(--ui-space-2)}
+ & .file-drop{border:1px dashed var(--ui-purple);border-radius:var(--ui-radius);padding:var(--ui-space-2);background:var(--ui-lilac)}
+ & .file-drop input[type=file]{width:100%;padding:0;line-height:var(--ui-control)}
+ & :is(.file-status,.content-dialog p):empty{display:none}
+ @media(max-width:760px){
+  & .content-file{grid-template-columns:minmax(0,1fr) auto auto;gap:0;padding-inline:var(--ui-space-1)}
+  & .content-file>svg{display:none}
+  & .content-file>div{grid-area:1/1;padding:0}
+  & .content-file>small{grid-area:2/1}
+  & .content-file>.file-icon{grid-row:1/3}
  }
 }

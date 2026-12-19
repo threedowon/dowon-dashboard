@@ -608,7 +608,10 @@ test('Software Center reports installed versions and ignores stale or spoofed Pl
  await report(2,'1.1.35');await report(1,'1.1.34');
  const row=(await f.summary()).devices.find(x=>x.id===d.deviceId);
  assert.equal(row.app_id,'scenecast-player');assert.equal(row.app_version,'1.1.35');
- await report(3,undefined);
+ await report(3,'1.1.40');await report(4,'1.1.40');await report(2,'1.1.35');
+ const changes=f.db.sql.prepare("SELECT message FROM operation_history WHERE device_id=? AND code='program.version'").all(d.deviceId);
+ assert.deepEqual(changes.map(e=>e.message),['버전 변경  v1.1.35 → v1.1.40']);
+ await report(5,undefined);
  assert.equal((await f.summary()).devices.find(x=>x.id===d.deviceId).app_version,null);
 });
 
@@ -715,4 +718,27 @@ test('PC switch mutes queued, future and newly assigned program alerts without l
  db.prepare('UPDATE operation_pcs SET last_seen=? WHERE id=?').run(new Date().toISOString(),pcId);
  await watch();assert.equal(calls,1);await f.send(a,[f.event(a)]);assert.equal(pending(),1);
  await deliver();assert.equal(calls,2);
+});
+
+
+test('Program editing and explicit key renewal preserve identity, statistics and history',async t=>{
+ const f=await fixture(t),d=await f.register(),sessionId=crypto.randomUUID();
+ await f.send(d,[f.event(d,{kind:'experience.start',sessionId})]);
+ const scope={deviceId:d.deviceId,projectId:d.projectId};
+ const edit={...scope,programName:'Main',label:'Main',programRole:'',location:'',countsExperiences:true};
+ assert.equal((await programPost(f,'program-settings',{...edit,contentId:'missing'})).status,400);
+ assert.equal((await programPost(f,'program-settings',edit)).status,200);
+ assert.equal((await f.send(d,[])).status,200);
+ assert.equal((await programPost(f,'program-connection',{...scope,projectId:'other'})).status,404);
+ const config=await (await programPost(f,'program-connection',scope)).json();
+ assert.equal(config.deviceId,d.deviceId);assert.equal(config.programName,'Main');
+ assert.equal(config.contentId,'SKZ');assert.equal(config.experienceEnabled,true);
+ assert.notEqual(config.token,d.token);
+ assert.equal((await f.send(d,[])).status,401);
+ assert.equal((await f.send(config,[])).status,200);
+ assert.equal((await f.summary()).counts.started,1);
+ const signal=await f.register('signal-tester');
+ assert.equal((await programPost(f,'program-settings',{...edit,deviceId:signal.deviceId})).status,400);
+ await programPost(f,'program-archive',scope);
+ assert.equal((await programPost(f,'program-connection',scope)).status,400);
 });
