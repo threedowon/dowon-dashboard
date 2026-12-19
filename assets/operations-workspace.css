@@ -268,7 +268,8 @@ html[data-active-page=operations] .main{max-width:none;padding:0!important;margi
 /* Project directory: reuse the workspace palette and the active theme's controls. */
 #operationsPage[data-ops-view=projects] {
  & .ops-list-tools #opsPrimaryAction { font-size:var(--ui-body); padding-inline:var(--ui-space-2); min-height:var(--ui-control); }
- & #opsProjects { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr)); }
+ & #opsProjects { display:grid; grid-template-columns:repeat(auto-fill,minmax(clamp(40%,30rem,100%),1fr)); }
+ & #opsProjects > .ops-empty { grid-column:1/-1; }
  & #opsProjects .project-notice { align-self:end; }
  & #opsProjectsPage:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--ui-page); }
  & #opsProjectsPage svg { width:1.3em; height:1.3em; flex:none; }

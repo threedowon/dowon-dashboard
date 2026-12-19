@@ -115,7 +115,7 @@
   if($('opsBackToList').parentElement!==brand)brand.prepend($('opsBackToList'));
   $('operationsTitle').hidden=directory||!global;
   $('opsPcHeading').hidden=!detail;
-  $('opsSyncStatus').hidden=detail;$('opsRefresh').hidden=detail||directory;
+  $('opsSyncStatus').hidden=detail;$('opsRefresh').hidden=directory;
   const appbar=brand.closest('header'),actions=$('opsAppActions');
   appbar.hidden=directory;
   const toolbar=directory?$('opsProjectsPage'):appbar;
@@ -176,14 +176,21 @@
   refresh:'M20 10a8 8 0 1 0-1 6 M20 4v6h-6',
   trash:'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',
   signal:'M2 12h5l3-9 4 18 3-9h5',play:'M6 3v18l15-9z',
-  download:'M12 3v12m-5-5 5 5 5-5 M4 15v5h16v-5',home:'M3 10 12 3l9 7v11h-6v-7H9v7H3z',monitor:'M3 4h18v13H3z M8 21h8 M12 17v4',chart:'M4 20V10h3v10 M11 20V4h3v16 M18 20v-7h3v7',alert:'m12 3 10 18H2z M12 9v5 M12 17v1',settings:'M9 3h6l1 4 4 1v8l-4 1-1 4H9l-1-4-4-1V8l4-1z M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'};
+  download:'M12 3v12m-5-5 5 5 5-5 M4 15v5h16v-5',home:'M3 10 12 3l9 7v11h-6v-7H9v7H3z',monitor:'M3 4h18v13H3z M8 21h8 M12 17v4',chart:'M4 20V10h3v10 M11 20V4h3v16 M18 20v-7h3v7',alert:'m12 3 10 18H2z M12 9v5 M12 17v1',settings:'M10 2h4l.6 2.5 2 1.2 2.5-.7 2 3.6-1.9 1.9v3l1.9 2-2 3.5-2.5-.7-2 1.2L14 22h-4l-.6-2.5-2-1.2-2.5.7-2-3.5 1.9-2v-3l-1.9-2 2-3.5 2.5.7 2-1.2z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0'};
  function icon(name){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS(svg.namespaceURI,'path');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');path.setAttribute('d',iconPaths[name]||iconPaths.monitor);svg.append(path);return svg;}
  function relative(value){if(!value)return '수신 전';const seconds=Math.max(0,Math.floor((Date.parse(data?.asOf)||Date.now())-Date.parse(value))/1000);return seconds<60?Math.floor(seconds)+'초 전':seconds<3600?Math.floor(seconds/60)+'분 전':seconds<86400?Math.floor(seconds/3600)+'시간 전':Math.floor(seconds/86400)+'일 전';}
  function badge(d){return node('span',stateNames[d.status],'ops-badge'+(d.status==='disconnected'?' is-error':d.status==='running'?' is-live':d.status==='maintenance'?' is-maintenance':''));}
  function issueText(d){if(d.status==='maintenance')return time(d.maintenance_until)+'까지 점검';if(d.revoked)return '운영 종료 · 기록 보관';if(d.status==='disconnected')return '90초 이상 신호 없음';if(d.status==='unconnected')return '첫 신호를 기다리고 있습니다';const issue=d.current_issues?.[0];if(issue)return issue.message||issue.code;if(d.status==='stopped')return '정상 종료 신호 수신';return '확인할 문제 없음';}
  function emptyTable(host,columns,message){const tr=node('tr'),td=node('td',message,'ops-table-empty');td.colSpan=columns;tr.append(td);host.append(tr);}
  function programTitle(d){return d.label===d.program_name?d.program_name:d.label+' · '+d.program_name;}
- function renderRegistrationPreview(){const host=$('opsRegisterPreview');host.replaceChildren(node('strong',$('opsProgramName').value.trim()||'프로그램 표시 이름'),node('span',[$('opsDevicePc').selectedOptions[0]?.textContent,$('opsSource').selectedOptions[0]?.textContent,$('opsDeviceContent').selectedOptions[0]?.textContent].filter(Boolean).join(' · ')),node('span','연결 전','ops-badge'),node('small','체험 집계 · '+($('opsCountsExperiences').checked?'사용':'사용 안 함')));}
+ function renderRegistrationPreview(){
+  const host=$('opsRegisterPreview'),selected=id=>$(id).selectedOptions[0]?.textContent;
+  host.replaceChildren(node('span','연결 전','ops-badge'));
+  for(const [label,value] of [['프로그램',$('opsProgramName').value.trim()||selected('opsSource')],['실행 PC',selected('opsDevicePc')],['콘텐츠',selected('opsDeviceContent')],['체험 집계',$('opsCountsExperiences').checked?'사용':'사용 안 함']]){
+   const line=node('div',undefined,'ui-actions');
+   line.append(node('span',label),node('strong',value));host.append(line);
+  }
+ }
 
  function renderProjects(){
   const rows=data.projects.filter(p=>(route.projectState==='all'||(route.projectState==='archived'?!!p.archived_at:!p.archived_at)));
@@ -223,13 +230,14 @@
     if(problems){
      notice.classList.add('has-issues');
      const problem=link('',{page:'programs',project:p.id,content:'',kind:'all'});
-     problem.append(icon('alert'),node('span','확인 필요 '+problems+'건'),icon('right'));
+     problem.append(node('span','확인 필요 '+problems+'건'));
      notice.append(problem);
-    }else notice.append(icon(programs.length?'check':'monitor'),node('span',programs.length?'확인할 문제 없음':'등록 프로그램 없음'));
+    }else notice.append(node('span',programs.length?'확인할 문제 없음':'등록 프로그램 없음'));
     card.append(notice);
    }
    const foot=node('div',undefined,'project-foot ui-actions');
-   foot.append(card.querySelector('.project-notice')||node('span','운영 종료'),link('프로젝트 열기 →',{page:'programs',project:p.id,content:'',kind:'all'},'ops-button'));
+   foot.append(card.querySelector('.project-notice')||node('span','운영 종료'),link('프로젝트 열기',{page:'programs',project:p.id,content:'',kind:'all'},'ops-button'));
+   foot.lastChild.append(icon('right'));
    card.append(foot);host.append(card);
    if(focusCard===p.id){
     const target=[...card.querySelectorAll('a')].find(a=>a.href===focused.href);
@@ -275,7 +283,6 @@
   }
   if(!host.children.length)emptyTable(host,4,'집계할 콘텐츠가 없습니다.');
  }
- for(const [i,b] of Array.from($('opsStatStrip').children).entries())b.prepend(icon(['play','check','alert','chart'][i]));
  function renderPrograms(){
   const devices=activeDevices().sort((a,b)=>Number(b.needs_attention)-Number(a.needs_attention)||a.label.localeCompare(b.label));
   $('opsProgramSummary').textContent=devices.length+'개 · 확인할 문제 우선';$('opsDeviceCountHeading').textContent=route.date===today()?'오늘 체험':'선택 날짜 체험';const host=$('opsDevices');host.replaceChildren();
@@ -331,18 +338,30 @@
   const state=node('span',pc.maintenance?'점검 중':pcStates[pc.status],'pc-state '+(pc.maintenance?'maintenance':pc.status));
   return [node('strong',pc.name),tag,state];
  }
+ function responseDot(status,label){
+  const dot=node('span',undefined,'pc-response '+status);
+  dot.title=label;
+  dot.append(node('span',label,'sr-only'));
+  return dot;
+ }
  function pcCard(pc,members){
   const card=node('article',undefined,'ops-pc-card');
   const last=node('span',undefined,'pc-seen');
-  last.append(icon('clock'),pc.last_seen?'마지막 수신 '+relative(pc.last_seen):'첫 수신 대기');
+  last.append(pc.last_seen?'마지막 수신 '+relative(pc.last_seen):'첫 수신 대기');
   last.title=time(pc.last_seen);
   const more=link('실시간 로그 보기',{page:'live',pc:pc.id,content:''},'pc-more');
   more.append(icon('right'));more.setAttribute('aria-label',pc.name+' 실시간 로그 보기');
   const [name,tag,state]=pcIdentity(pc),identity=node('div',undefined,'pc-name');
   const gear=node('button',undefined,'btn pc-settings ops-admin');gear.type='button';gear.append(icon('settings'));
   gear.setAttribute('aria-label',pc.name+' PC 설정');gear.onclick=()=>openPc(pc.id);
-  identity.append(icon('monitor'),name,gear);
-  card.append(identity,tag,state,last,more);
+  const head=node('div',undefined,'pc-summary');
+  const showResponse=pc.status==='online'||pc.status==='offline';
+  identity.append(showResponse?responseDot(pc.status,pcStates[pc.status]):icon('monitor'));
+  identity.append(name,gear);
+  head.append(identity,tag);
+  if(pc.maintenance||!showResponse)head.append(state);
+  head.append(last,more);
+  card.append(head);
   if(members.length)card.append(pcProgramTable(pc,members));
   else card.append(node('span','등록된 프로그램이 없습니다.','pc-program-empty'));
   return card;
@@ -351,25 +370,25 @@
   const table=node('table',undefined,'pc-members');
   table.setAttribute('aria-label',pc.name+' 등록된 프로그램 '+members.length+'개');
   const heading=table.createTHead().insertRow();
-  for(const title of ['프로그램','수신 상태','마지막 수신',''])heading.append(node('th',title));
+  for(const title of ['프로그램','마지막 수신',''])heading.append(node('th',title));
   const body=table.createTBody();
   for(const d of members){
    const row=body.insertRow(),name=row.insertCell(),destination={page:'program',device:d.id};
    const a=link(programName(d),destination);
-   a.prepend(icon(d.source==='player'?'play':'signal'));name.append(a);
+   const signal=d.receiving?'online':d.status==='disconnected'?'offline':'idle';
+   a.prepend(responseDot(signal,d.receiving?'수신 중':stateNames[d.status]));
+   name.append(a);
    row.onclick=e=>{if(!e.target.closest('a'))a.click();};
-   const status=badge(d);if(d.receiving)status.textContent='수신 중';
-   row.insertCell().append(status);
    const seen=row.insertCell();seen.textContent=relative(d.last_seen);seen.title=time(d.last_seen);
-   const more=link('›',destination);more.setAttribute('aria-label',programTitle(d)+' 상세 보기');
+   const more=link('',destination);more.append(icon('right'));more.setAttribute('aria-label',programTitle(d)+' 상세 보기');
    row.insertCell().append(more);
   }
-  if(!members.length)emptyTable(body,4,'등록된 프로그램이 없습니다.');
+  if(!members.length)emptyTable(body,3,'등록된 프로그램이 없습니다.');
   return table;
  }
+ $('opsAllLogs').replaceChildren('상세 보기',icon('right'));
  $('opsRefresh').replaceChildren(icon('refresh'));
  $('opsProjectGear').append(icon('settings'));
- for(const [i,b] of Array.from($('opsSettingsTabs').children).entries())b.prepend(icon(['layers','folder','bell','calendar'][i]));
  let selectedPc='',paused=false;
  function renderPcDetail(){
   const pc=data.pcs.find(p=>p.id===route.pc);
@@ -608,6 +627,7 @@
  }
  function markRecord(row,e){
   row.dataset.record=['error','recovered'].includes(e.kind)?e.kind:'normal';
+  row.dataset.context=[e.content_name,e.pc_name,e.device_id&&programName(e)].filter(Boolean).join('  ·  ');
   row.title=kindNames[row.dataset.record];row.setAttribute('aria-label',row.title);
  }
  let expandedLog='',logScope='',reviewBusy=false,undoTimer;
@@ -765,7 +785,7 @@
  function scheduleRow(host,day,hours,isException){
   const row=node('div',undefined,'ops-hours-row');
   const label=node('label'),active=node('input');
-  active.type='checkbox';active.checked=!!hours;label.append(active,' 운영');
+  active.type='checkbox';active.checked=!!hours;active.setAttribute('aria-label',(isException?'예외 날짜':day)+' 운영');label.append(active,' 운영');
   const date=isException?node('input'):node('strong',day);
   if(isException){date.type='date';date.required=true;date.value=day;date.setAttribute('aria-label','예외 날짜');}
   const inputs=['개장','폐장'].map((title,i)=>{
@@ -773,7 +793,7 @@
   });
   active.onchange=()=>{for(const input of inputs)input.disabled=!active.checked;};
   row.append(date,label,inputs[0],node('span','–'),inputs[1]);
-  if(isException){const remove=node('button','삭제');remove.type='button';remove.onclick=()=>{row.remove();scheduleDirty=true;};row.append(remove);}
+  if(isException){const remove=node('button','삭제');remove.type='button';remove.onclick=()=>{row.remove();scheduleDirty=true;renderSchedulePreview();};row.append(remove);}
   row.readHours=()=>active.checked?{open:inputs[0].value,close:inputs[1].value}:null;
   row.readDate=()=>date.value;host.append(row);
  }
@@ -790,8 +810,9 @@
  $('opsAddException').onclick=()=>{scheduleDirty=true;scheduleRow($('opsExceptions'),'',null,true);};
  function renderSettings(){
   renderSchedule();for(const el of root.querySelectorAll('[data-settings-panel]'))el.hidden=el.dataset.settingsPanel!==route.setting;for(const b of $('opsSettingsTabs').querySelectorAll('button'))b.setAttribute('aria-current',b.dataset.setting===route.setting?'page':'false');
-  const host=$('opsSettingsContents');if(!host.contains(document.activeElement)){host.replaceChildren();for(const c of contents()){const row=node('div');row.append(node('strong',c.name),node('span','프로그램 '+c.deviceCount+'개'),link('현황 보기 →',{page:'overview',content:c.id}));const edit=node('button','이름 변경');edit.type='button';edit.disabled=readonly;edit.onclick=()=>{const form=node('form',undefined,'ops-inline-form'),input=node('input'),save=node('button','저장'),cancel=node('button','취소'),status=node('p');input.value=c.name;input.maxLength=80;input.required=true;input.setAttribute('aria-label','콘텐츠 이름');save.type='submit';cancel.type='button';cancel.onclick=()=>{document.activeElement?.blur();renderSettings();};form.append(input,save,cancel,status);row.replaceChildren(form);form.onsubmit=async e=>{e.preventDefault();save.disabled=true;try{await request('content-settings',{projectId:route.project,contentId:c.id,name:input.value});document.activeElement?.blur();await load();}catch(error){status.textContent=error.message;}finally{save.disabled=false;}};input.focus();};row.append(edit);host.append(row);}if(!contents().length)host.append(node('p','아직 콘텐츠가 없습니다.','ops-panel-message'));}
-  const alert=data.alerts.configured?'● 텔레그램 연결됨':'텔레그램 연결 설정 필요';$('opsAlertState').textContent=alert;$('opsTestAlert').disabled=!data.alerts.configured||readonly;
+  const host=$('opsSettingsContents');if(!host.contains(document.activeElement)){host.replaceChildren();for(const c of contents()){const row=node('div');row.append(node('strong',c.name),node('span','프로그램 '+c.deviceCount+'개'),link('현황 보기 →',{page:'overview',content:c.id}));const edit=node('button','이름 변경');edit.type='button';edit.className='btn';edit.disabled=readonly;edit.onclick=()=>{const form=node('form',undefined,'ops-inline-form'),input=node('input'),save=node('button','저장'),cancel=node('button','취소'),status=node('p');input.value=c.name;input.maxLength=80;input.required=true;input.setAttribute('aria-label','콘텐츠 이름');save.type='submit';cancel.type='button';cancel.onclick=()=>{document.activeElement?.blur();renderSettings();};form.append(input,save,cancel,status);row.replaceChildren(form);form.onsubmit=async e=>{e.preventDefault();save.disabled=true;try{await request('content-settings',{projectId:route.project,contentId:c.id,name:input.value});document.activeElement?.blur();await load();}catch(error){status.textContent=error.message;}finally{save.disabled=false;}};input.focus();};row.append(edit);host.append(row);}if(!contents().length)host.append(node('p','아직 콘텐츠가 없습니다.','ops-panel-message'));}
+  $('opsContentCount').textContent=contents().length+'개';
+  const alert=data.alerts.configured?'연결됨':'연결 설정 필요';$('opsAlertState').textContent=alert;$('opsTestAlert').disabled=!data.alerts.configured||readonly;
   renderSettingsExtras();
   $('opsArchiveProject').textContent=project()?.archived_at?'프로젝트 다시 열기':'운영 종료';$('opsArchiveProject').disabled=readonly;
  }
@@ -1024,21 +1045,53 @@
   }catch(e){$('opsConnectionStatus').textContent=e.message;}finally{b.disabled=false;}
  };
  $('opsArchiveProject').onclick=async()=>{const archived=!project()?.archived_at;if(!confirm(archived?'프로젝트 운영을 종료할까요? 프로그램을 모두 보관한 경우에만 가능하며 기록은 유지됩니다.':'이 프로젝트를 다시 열까요?'))return;const b=$('opsArchiveProject');b.disabled=true;try{await request('project-archive',{projectId:route.project,archived});$('opsArchiveProjectStatus').textContent=archived?'프로젝트를 보관했습니다.':'프로젝트를 다시 열었습니다.';await load();}catch(e){$('opsArchiveProjectStatus').textContent=e.message;}finally{b.disabled=readonly;}};
+ $('opsAlertSamples').onclick=event=>{
+  const selected=event.target.closest('button');
+  if(!selected)return;
+  for(const button of $('opsAlertSamples').children)button.setAttribute('aria-pressed',String(button===selected));
+  renderTelegramPreview(project());
+ };
  function renderTelegramPreview(p){
   const preview=$('opsTelegramPreview');preview.replaceChildren();
   const scope='[ '+[p.name,contents()[0]?.name].filter(Boolean).join(' / ')+' ]',now=Date.now();
   const stamp=ms=>new Date(ms+9*3600000).toISOString().slice(0,19).replace('T',' ').replace(/-/g,'.')+' (KST)';
-  for(const [status,at,manual] of [['🚨 오류',now-134000,false],['✅ 자동 복구',now,false],['🛠️ 수동 복구',now,true]]){
-   const card=node('div',undefined,'ops-telegram-message'),header=node('p');
-   header.append(node('strong',status),document.createTextNode('\n'),node('strong',scope),document.createTextNode('\n'+stamp(at)));card.append(header);
-   const identity=node('p');for(const [label,value] of [['🖥️ 장치','PC 01'],['📦 프로그램','센서 모니터'],['🔌 연결 이름','FSR'],['🔗 포트','COM6']]){if(identity.childNodes.length)identity.append(document.createTextNode('\n'));identity.append(document.createTextNode(label+': '),node('strong',value));}card.append(identity);
-   const detail=node('p');if(status==='🚨 오류')detail.append(node('strong','Device not found'),document.createTextNode('\nThe selected port is no longer available.\nCheck the USB cable and refresh the COM port list.'));else detail.textContent=manual?'관리자가 수동으로 복구 처리했습니다.':'장치가 정상적으로 재연결되었습니다.';card.append(detail);
-   if(status!=='🚨 오류'){const duration=node('p');duration.append(document.createTextNode('⏱️ 장애 시간: '),node('strong','2분 14초'));card.append(duration);}
-   card.append(link('Dashboard에서 상세 보기',{page:'logs'},'ops-text-link'));preview.append(card);
+  const selected=$('opsAlertSamples').querySelector('[aria-pressed=true]').dataset.sample;
+  const error=selected==='error';
+  const card=node('div',undefined,'ops-telegram-message');
+  card.append(node('strong',scope),node('small',stamp(error?now-134000:now)));
+  const fields=[['PC','PC 01'],['프로그램','센서 모니터'],['연결 이름','FSR'],['포트','COM6']];
+  if(!error)fields.push(['장애 시간','2분 14초']);
+  for(const [label,value] of fields){
+   const line=node('div',undefined,'ui-actions');
+   line.append(node('span',label),node('strong',value));card.append(line);
   }
+  const message=error?'Device not found\nThe selected port is no longer available. Check the USB cable and refresh the COM port list.':
+   selected==='manual'?'관리자가 수동으로 복구 처리했습니다.':'장치가 정상적으로 재연결되었습니다.';
+  card.append(node('p',message),link('운영 기록 보기 →',{page:'logs'},'ops-text-link'));
+  preview.append(card);
  }
  function renderSettingsExtras(){const p=project();if(!p)return;$('opsPendingAlerts').textContent='전송 대기 '+(data.alerts.pending||0)+'건';renderTelegramPreview(p);renderSchedulePreview();}
- function renderSchedulePreview(){const host=$('opsSchedulePreview');host.replaceChildren(node('span',$('opsScheduleEnabled').checked?'일정 알림 사용':'일정 알림 꺼짐','ops-badge'),node('strong',$('opsScheduleZone').value));for(const row of $('opsWeek').children){const h=row.readHours();host.append(node('p',row.querySelector('strong').textContent+' · '+(h?h.open+' – '+h.close+(h.close<h.open?' (다음 날)':''):'휴무')));}host.append(node('small','개장 '+$('opsSchedulePrep').value+'분 전부터 확인 · '+$('opsScheduleSummary').value+'분 전 요약'));}
+ function renderSchedulePreview(){
+  const host=$('opsSchedulePreview');
+  host.replaceChildren(node('span',$('opsScheduleEnabled').checked?'일정 알림 사용':'일정 알림 꺼짐','settings-pill'),node('strong',$('opsScheduleZone').value));
+  const hoursText=h=>!h?'휴무':!h.open||!h.close?'시간 입력 중':h.open+' – '+h.close+(h.close<h.open?' (다음 날)':'');
+  const groups=[];
+  for(const row of $('opsWeek').children){
+   const day=row.querySelector('strong').textContent,hours=hoursText(row.readHours());
+   const last=groups.at(-1);
+   if(last?.hours===hours)last.end=day;
+   else groups.push({start:day,hours});
+  }
+  for(const row of $('opsExceptions').children){
+   if(row.readDate())groups.push({start:row.readDate(),hours:hoursText(row.readHours())});
+  }
+  for(const {start,end,hours} of groups){
+   const line=node('div',undefined,'ui-actions');
+   line.append(node('span',end?start+' – '+end:start),node('strong',hours));
+   host.append(line);
+  }
+  host.append(node('small','개장 '+$('opsSchedulePrep').value+'분 전부터 확인 · '+$('opsScheduleSummary').value+'분 전 요약'));
+ }
  function renderProjectPreview(){const host=$('opsNewProjectPreview');host.replaceChildren(node('strong',$('opsProjectName').value||'프로젝트 이름'),node('p',$('opsNewDescription').value||'프로그램 상태와 운영 기록'),node('span',$('opsFirstContent').value||'콘텐츠 없이 시작','ops-tag'),node('p',$('opsTrackExperiences').checked?'체험 통계 사용':'상태 모니터링'),node('small',$('opsNewZone').value));}
  $('opsProjectForm').addEventListener('input',renderProjectPreview);renderProjectPreview();
  const active=()=>location.hash==='#operations'&&document.visibilityState!=='hidden';

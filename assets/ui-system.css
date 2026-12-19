@@ -25,6 +25,12 @@
     }
   }
 
+  /* Theme font shorthands reset numeric variants, including on form controls.
+     Keep code editing and illustration lettering independent. */
+  :where(body, body *):not(:where(#sketchSource, .sketch-code-view pre, .sketch-code-view pre *, .room-hint text)) {
+    font-family: var(--ui-font) !important;
+    font-variant-numeric: tabular-nums !important;
+  }
   html[data-home-graphic] { --card-font: var(--ui-font); }
   body, [data-screen], #root { font: var(--ui-body)/1.5 var(--ui-font); }
   :where(button, input, select, textarea) { font: inherit; }

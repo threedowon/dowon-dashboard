@@ -23,6 +23,19 @@ try {
     });
     await page.goto(origin + '/#home');
     await page.waitForSelector('html[data-home-graphic="' + mode + '"]');
+    await page.evaluate(() => document.fonts.load('400 16px "Pretendard Variable"', '한글 ABC 0123456789'));
+    const digitWidths = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.display = 'inline-block';
+      document.body.append(probe);
+      const widths = Array.from('0123456789', digit => {
+        probe.textContent = digit;
+        return probe.getBoundingClientRect().width;
+      });
+      probe.remove();
+      return widths;
+    });
+    assert.ok(digitWidths[0] > 0 && new Set(digitWidths).size === 1, mode + ' digit widths');
     const screens = await page.locator('[data-screen]').evaluateAll(nodes => nodes.map(n => n.dataset.screen));
     assert.ok(screens.length);
     for (const width of [360, 390, 760, 1366]) {
@@ -41,14 +54,20 @@ try {
           const gaps = [sample, ...sample.querySelectorAll('div')].map(n => getComputedStyle(n).gap);
           const controls = [...sample.querySelectorAll('button')];
           const heights = controls.map(n => n.offsetHeight);
-          const fonts = controls.map(n => getComputedStyle(n).fontFamily);
+          const inconsistentType = [...element.querySelectorAll('*')].filter(n => {
+            if (!n.getClientRects().length || n.closest('.room-hint text,#sketchSource,.sketch-code-view pre')) return false;
+            if (!n.matches('input, select, textarea, button') &&
+                ![...n.childNodes].some(child => child.nodeType === 3 && child.textContent.trim())) return false;
+            const style = getComputedStyle(n);
+            return !style.fontFamily.startsWith('"Pretendard Variable"') || style.fontVariantNumeric !== 'tabular-nums';
+          }).map(n => n.id || n.tagName).slice(0, 5);
           sample.remove();
-          return { gaps, heights, fonts, overflow: document.documentElement.scrollWidth - innerWidth };
+          return { gaps, heights, inconsistentType, overflow: document.documentElement.scrollWidth - innerWidth };
         });
         const label = [mode, width, screen, JSON.stringify(metrics)].join(' ');
         assert.deepEqual(metrics.gaps, ['24px', '16px', '8px'], label);
         assert.ok(metrics.heights.every(h => h >= (width <= 760 ? 48 : 40)), label);
-        assert.ok(metrics.fonts.every(f => f.includes('Pretendard')), label);
+        assert.deepEqual(metrics.inconsistentType, [], label);
         assert.ok(metrics.overflow <= 0, label);
       }
     }
