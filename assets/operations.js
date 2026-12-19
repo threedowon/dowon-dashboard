@@ -124,7 +124,7 @@
   $('opsSyncStatus').hidden=detail||route.page==='program';$('opsRefresh').hidden=directory;
   const appbar=brand.closest('header'),actions=$('opsAppActions');
   appbar.hidden=directory;
-  const toolbar=directory?$('opsProjectsPage'):appbar;
+  const toolbar=directory?(matches()?$('opsProjectsPage'):$('opsScreens').parentElement):appbar;
   if(actions.parentElement!==toolbar)toolbar.append(actions);
   if(!detail)$('opsPcHeading').replaceChildren();
   const returnToProject=detail||['program','register'].includes(route.page)||route.page==='settings'||route.page==='logs';
@@ -390,9 +390,16 @@
   const body=table.createTBody();
   for(const d of members){
    const row=body.insertRow(),name=row.insertCell(),destination={page:'program',device:d.id};
-   const a=link(programName(d),destination);
+   const a=link('',destination,'pc-program-name');
    const signal=d.receiving?'online':d.status==='disconnected'?'offline':'idle';
-   a.prepend(responseDot(signal,d.receiving?'수신 중':stateNames[d.status]));
+   const label=node('span',programName(d),'pc-program-label');
+   label.title=label.textContent;
+   a.append(responseDot(signal,d.receiving?'수신 중':stateNames[d.status]),label);
+   if(d.app_version){
+    const version=node('small','v'+d.app_version,'ui-caption');
+    version.title='마지막 보고 버전 '+d.app_version;
+    a.append(version);
+   }
    name.append(a);
    row.onclick=e=>{if(!e.target.closest('a'))a.click();};
    const seen=row.insertCell();seen.textContent=relative(d.last_seen);seen.title=time(d.last_seen);

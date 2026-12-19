@@ -51,6 +51,11 @@ html[data-active-page=operations] {
   & .pc-state.maintenance{color:#514079}
   & #opsPcGroups .pc-members{background:white;width:100%;justify-self:stretch}
   & #opsPcGroups .pc-program-empty{padding:var(--ui-space-2);width:100%;background:white}
+  & #opsPcGroups table.pc-members td a.pc-program-name{
+   display:flex;align-items:center;gap:var(--ui-icon-gap);min-width:0;max-width:100%;
+   & .pc-program-label,& small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+   & small{color:var(--ops-muted);font-weight:400;flex:none;max-width:50%}
+  }
   & .pc-members tbody tr{cursor:pointer}
   & .pc-members tbody tr:hover{background:#f6f5fc}
   & #opsHours .hour-col span{background:var(--ops-lavender)}
@@ -389,7 +394,9 @@ html[data-active-page=operations][data-home-graphic] #operationsPage[data-ops-vi
   & .ops-appbar .ops-project-switch{grid-area:1/2;min-width:0;display:flex;justify-content:flex-start}
   & .ops-appbar:has(#opsProjectGear) #opsProjectSwitch{font:740 var(--ops-name)/1.5 var(--ui-font);letter-spacing:-.02em;padding:0;min-height:0;height:auto;appearance:none;text-align:left;text-align-last:left;background:none;max-width:100%}
   & .ops-appbar:has(#opsSyncStatus) #opsAppActions{display:contents}
-  & .ops-appbar #opsAppActions #opsSyncStatus{grid-area:2/2;color:var(--ops-muted);font:500 var(--ui-caption)/1.5 var(--ui-font);justify-self:start}
+  & .ops-appbar #opsStatusLine{grid-area:2/2;justify-self:start}
+  & .ops-appbar #opsStatusLine:has(#opsSyncStatus[hidden]){display:none}
+  & .ops-appbar #opsAppActions #opsSyncStatus{color:var(--ops-muted);font:500 var(--ui-caption)/1.5 var(--ui-font)}
   & .ops-appbar #opsProjectGear{grid-area:1/3/3/4}
   & .ops-appbar #opsRefresh{grid-area:1/4/3/5;min-height:var(--ui-control)}
   & .ops-appbar #opsPcHeading{grid-area:1/2/3/-1}
@@ -813,4 +820,14 @@ html[data-home-graphic] #operationsPage {
   & .content-file>small{grid-area:2/1}
   & .content-file>.file-icon{grid-row:1/3}
  }
+}
+
+
+html[data-home-graphic] #operationsPage #opsStatusLine{
+ display:flex;align-items:center;flex-wrap:wrap;gap:var(--ui-space-1);
+ & .session-badge{padding:0;background:none;color:var(--ops-muted)}
+}
+html[data-signed-in][data-home-graphic] #operationsPage[data-ops-view] #opsStatusLine #opsSyncStatus{
+ border-inline-start:1px solid var(--ui-line);padding-inline-start:var(--ui-space-1);
+ &:not([data-state=error])::before{display:none}
 }

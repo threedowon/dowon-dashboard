@@ -56,7 +56,6 @@
       border-radius:50%;background:var(--ui-ok);
     }
     & :is(.retro-page-menu,.sw-tools,#dashboardSession) {flex-wrap:wrap}
-    & #operationsPage > .session-badge {justify-self:end;align-self:flex-end;grid-column:1/-1}
     & .retro-page-menu > .session-badge {margin-inline-start:auto}
     & #dashboardSession {display:inline-flex;align-items:center;gap:var(--ui-space-1)}
     & :is(#transferConnect,#archiveConnect,#pdfConnect,#ideasConnect,#sketchLogin,#sketchEditorLogin,

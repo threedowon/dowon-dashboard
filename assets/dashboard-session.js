@@ -50,7 +50,7 @@
   for(const host of document.querySelectorAll('[data-screen] > .retro-page-menu,.sw-tools,.inbox-heading > div:first-child,.memo-tools')){
    host.append(badge(host.parentElement.id==='transfersPage'));
   }
-  document.getElementById('operationsPage')?.prepend(badge());
+  document.getElementById('opsStatusLine')?.prepend(badge());
   refresh(true);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
   window.addEventListener('pageshow',event=>{if(event.persisted)refresh();});
