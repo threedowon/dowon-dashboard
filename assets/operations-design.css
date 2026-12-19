@@ -51,15 +51,13 @@ html[data-active-page=operations] {
   & .pc-state.maintenance{color:#514079}
   & #opsPcGroups .pc-members{background:white;width:100%;justify-self:stretch}
   & #opsPcGroups .pc-program-empty{padding:var(--ui-space-2);width:100%;background:white}
-  & #opsPcGroups table.pc-members td a.pc-program-name{
+  & #opsPcGroups table.pc-members td .pc-program-name{
    display:flex;align-items:center;gap:var(--ui-icon-gap);min-width:0;max-width:100%;
    & .pc-update{display:inline-flex;align-items:center;flex:none;color:#6655a4}
    & .pc-update svg{width:var(--ui-label-icon);height:var(--ui-label-icon);stroke-width:2;stroke-linecap:round}
    & .pc-program-label,& small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
    & small{color:var(--ops-muted);font-weight:400;flex:none;max-width:50%}
   }
-  & .pc-members tbody tr{cursor:pointer}
-  & .pc-members tbody tr:hover{background:#f6f5fc}
   & #opsHours .hour-col span{background:var(--ops-lavender)}
   & #opsHours .hour-col.peak span{background:var(--ops-lime)}
   & #opsStatStrip article{background:transparent}
@@ -131,10 +129,9 @@ html[data-active-page=operations] {
   & #opsPcGroups .pc-members{grid-column:1/-1;display:block;margin:0}
   & #opsPcGroups .pc-members thead,.ops-history thead{display:none}
   & #opsPcGroups .pc-members tbody{display:block}
-  & #opsPcGroups .pc-members tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:var(--ui-space-half);padding:var(--ui-space-row);border-top:1px solid var(--ops-line)}
+  & #opsPcGroups .pc-members tr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--ui-space-half);padding:var(--ui-space-row);border-top:1px solid var(--ops-line)}
   & #opsPcGroups .pc-members tr td{display:block;width:auto;padding:0;border:0;font-size:var(--ui-caption)}
-  & #opsPcGroups .pc-members td:first-child a{font-size:var(--ui-body);font-weight:700}
-  & #opsPcGroups .pc-members a{min-height:0}
+  & #opsPcGroups .pc-members td:first-child .pc-program-name{font-size:var(--ui-body);font-weight:700}
   & #opsHistoryTools h2{flex:1 0 auto}
   & #opsHistoryTools #opsKinds{order:3;flex-basis:100%}
   & #opsHistoryTools #opsLogToolbar{width:auto;flex:0 1 auto}
@@ -271,7 +268,7 @@ html[data-active-page=operations] #operationsPage[data-ops-view]{
   & .ops-appbar #opsProjectGear:not([hidden]){width:var(--ui-control)}
   & #opsHours:has(.hour-col:nth-child(13)) .hour-col:nth-child(odd) small{display:none}
   & #opsHours:has(.hour-col:nth-child(21)) .hour-col:nth-child(4n) small{display:none}
-  &.monitor-only #opsPcGroups .pc-members tr td:first-child a{overflow-wrap:anywhere}
+  &.monitor-only #opsPcGroups .pc-members tr td:first-child .pc-program-name{overflow-wrap:anywhere}
   &.monitor-only #opsPcGroups .pc-members td:nth-child(2){max-width:7em}
  }
 }
@@ -334,7 +331,7 @@ html[data-active-page=operations][data-home-graphic] {
   & #opsPcGroups .pc-summary .pc-more{margin:0;font:650 var(--ui-body)/1.4 var(--ui-font)}
   & #opsPcGroups .pc-state{font:690 var(--ui-caption)/1.4 var(--ui-font);gap:calc(var(--ui-space-half) * 1.5)}
   & #opsPcGroups :is(.pc-state.online,.ops-badge.is-live){color:#206239}
-  & #opsPcGroups .pc-members a{font-weight:560;vertical-align:middle}
+  & #opsPcGroups .pc-members .pc-program-name{font-weight:560;vertical-align:middle}
   & #opsProgramsPage :is(#opsPreview,#opsStatsPage){margin-top:calc(var(--ui-space-3) - 2px);padding-top:0;border:none;gap:var(--ops-row)}
   & #opsProgramsPage #opsPreview{gap:calc(var(--ui-space-1) + 2px)}
   & #opsPreviewTitle{display:flex;align-items:center;gap:var(--ui-space-1)}
@@ -361,7 +358,6 @@ html[data-active-page=operations][data-home-graphic] {
     & tbody tr:last-child td{border:0}
    }
    & #opsPcGroups table.pc-members th:first-child{width:65%}
-   & #opsPcGroups table.pc-members th:last-child{width:7%}
   }
  }
 }
@@ -416,7 +412,7 @@ html[data-active-page=operations][data-home-graphic] #operationsPage[data-ops-vi
   & #opsPcGroups .pc-summary .pc-more{grid-area:2/3;justify-self:end;color:#463c73;font:700 var(--ui-caption)/1.5 var(--ui-font);gap:var(--ui-space-half);min-height:var(--ui-control)}
   & #opsPcGroups table.pc-members tbody tr{gap:var(--ui-space-1);line-height:1.5}
   & #opsPcGroups table.pc-members tr td:last-child{display:block}
-  & #opsPcGroups table.pc-members tr td a{display:flex;gap:var(--ui-space-1);line-height:1.5}
+  & #opsPcGroups table.pc-members tr td .pc-program-name{display:flex;gap:var(--ui-space-1);line-height:1.5}
   & #opsPcGroups table.pc-members tr td:nth-child(2){font-weight:500;color:var(--ops-muted)}
   & #opsProgramsPage :is(#opsPreview,#opsStatsPage){margin-top:var(--ui-space-3);gap:var(--ui-space-1)}
   & #opsPreview .ops-section-head{min-height:var(--ui-control)}

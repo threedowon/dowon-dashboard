@@ -357,8 +357,6 @@ html[data-active-page=operations] .main{max-width:none;padding:0!important;margi
  & :is(.pc-members,#opsStatsPage table,.ops-log-table) :is(th,td) {padding:var(--ui-space-row) var(--ui-space-2);font-size:var(--ui-body);overflow-wrap:anywhere;white-space:normal;text-align:left}
  & :is(.pc-members,#opsStatsPage table,.ops-log-table) th {background:rgba(82,74,57,.07);color:var(--ops-ink);font-weight:600}
  & .pc-members th:first-child {width:42%}
- & .pc-members th:last-child {width:var(--ui-control)}
- & .pc-members a {display:inline-flex;gap:var(--ui-space-1);align-items:center;color:inherit;max-width:100%;overflow-wrap:anywhere}
  & .pc-members .ops-badge {display:inline-flex;align-items:center;gap:var(--ui-space-1);background:none;font-size:var(--ui-body);padding:0}
  & #opsLiveState {margin-left:auto;color:#397636;font-size:var(--ui-body)}
  & #opsPcStream .ui-actions {align-items:center}
@@ -473,7 +471,6 @@ html[data-active-page=operations] .main{max-width:none;padding:0!important;margi
   & #opsSettingsTabs button {flex:none;padding-inline:var(--ui-space-1)}
   & #opsProjectSettings>label:not(.ops-toggle) {grid-template-columns:minmax(0,1fr);max-width:100%}
   & :is(.pc-members,#opsStatsPage table) :is(td,th) {padding:var(--ui-space-row) var(--ui-space-half);font-size:var(--ui-caption)}
-  & .pc-members th:last-child {width:var(--ui-space-3)}
   & #opsLiveRows :is(summary,div.ops-live-row) {grid-template-columns:auto 1fr 2fr;padding-inline:var(--ui-space-half);gap:var(--ui-space-1)}
   & #opsLiveRows :is(summary,div.ops-live-row)>span {grid-column:2/-1}
   & #opsHistoryTools {gap:var(--ui-space-1)}

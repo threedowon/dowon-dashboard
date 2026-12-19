@@ -387,34 +387,31 @@
   const table=node('table',undefined,'pc-members');
   table.setAttribute('aria-label',pc.name+' 등록된 프로그램 '+members.length+'개');
   const heading=table.createTHead().insertRow();
-  for(const title of ['프로그램','마지막 수신',''])heading.append(node('th',title));
+  for(const title of ['프로그램','마지막 수신'])heading.append(node('th',title));
   const body=table.createTBody();
   for(const d of members){
-   const row=body.insertRow(),name=row.insertCell(),destination={page:'program',device:d.id};
-   const a=link('',destination,'pc-program-name');
+   const row=body.insertRow(),name=row.insertCell();
+   const info=node('span',undefined,'pc-program-name');
    const signal=d.receiving?'online':d.status==='disconnected'?'offline':'idle';
    const label=node('span',programName(d),'pc-program-label');
    label.title=label.textContent;
-   a.append(responseDot(signal,d.receiving?'수신 중':stateNames[d.status]),label);
+   info.append(responseDot(signal,d.receiving?'수신 중':stateNames[d.status]),label);
    if(d.app_version){
     const version=node('small','v'+d.app_version,'ui-caption');
     version.title='마지막 보고 버전 '+d.app_version;
-    a.append(version);
+    info.append(version);
     checkRelease(d).then(release=>{
-     if(!release.url||!a.isConnected)return;
+     if(!release.url||!info.isConnected)return;
      const mark=node('span',undefined,'pc-update');
      mark.title='업데이트 가능 · v'+release.version;
      mark.append(icon('update'),node('span',mark.title,'sr-only'));
-     a.append(mark);
+     info.append(mark);
     });
    }
-   name.append(a);
-   row.onclick=e=>{if(!e.target.closest('a'))a.click();};
+   name.append(info);
    const seen=row.insertCell();seen.textContent=relative(d.last_seen);seen.title=time(d.last_seen);
-   const more=link('',destination);more.append(icon('right'));more.setAttribute('aria-label',programTitle(d)+' 상세 보기');
-   row.insertCell().append(more);
   }
-  if(!members.length)emptyTable(body,3,'등록된 프로그램이 없습니다.');
+  if(!members.length)emptyTable(body,2,'등록된 프로그램이 없습니다.');
   return table;
  }
  $('opsAllLogs').replaceChildren('상세 보기',icon('right'));
