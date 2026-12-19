@@ -1,7 +1,7 @@
 import {prepareProgram} from './operation-enrollment.js';
 import {operationError} from './operation-errors.js';
 import {runPcWatch} from './operation-pc-watch.js';
-import {pcAdmin,pcHeartbeat,pcSummary} from './operation-pcs.js';
+import {pcAdmin,pcHeartbeat,pcSummary,pairPc} from './operation-pcs.js';
 import {bulkResolution} from './operation-bulk-resolution.js';
 import {resolveIncident} from './operation-resolution.js';
 import {connectionSnapshot,withConnection} from './operation-connection.js';
@@ -50,6 +50,7 @@ export function validateEvent(event,device,now=Date.now()){
 export async function operationsNative(req,env,ctx){
  try{
   if(req.headers.has('origin')||req.headers.has('cookie'))return response({error:'Native client required'},403);
+  if(new URL(req.url).pathname==='/native/operations/pc-pair')return response(await pairPc(req,requireDB(env),body));
   if(new URL(req.url).pathname==='/native/operations/pc-heartbeat'){const {notify,pcId,...result}=await pcHeartbeat(req,requireDB(env),body);if(notify&&ctx)ctx.waitUntil(runPcWatch(env,sendTelegram,{pcId}));return response(result);}
   if(new URL(req.url).pathname!=='/native/operations/events'||req.method!=='POST')return response({error:'Not found'},404);
   const db=requireDB(env),credential=(req.headers.get('authorization')||'').match(/^Bearer ([A-Za-z0-9_-]{40,100})$/)?.[1];

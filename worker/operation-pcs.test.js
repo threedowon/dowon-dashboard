@@ -91,3 +91,30 @@ test('PC-only enrollment stores content in the selected project without creating
  assert.equal((await f.admin('pcs',{...body,contentId:'missing'})).status,400);
  assert.equal(f.db.sql.prepare('SELECT count(*) n FROM operation_pcs').get().n,2);
 });
+
+test('registration without installer, preview, single-use pairing, refresh and reconnect',async t=>{
+ const {admin,env,send,pc,db,sample}=await setup(t);
+ const projectId='dfesta-japan',pcId=pc.pcId;
+ const registration=await (await admin('pcs',{projectId,name:'Desk',registrationOnly:true})).json();
+ assert.deepEqual(Object.keys(registration),['pcId']);
+ const issue=async()=> (await admin('pc-code',{pcId,projectId})).json();
+ const pair=(code,action='connect')=>operationsNative(post('/native/operations/pc-pair',{code,action}),env);
+ const old=await issue(),fresh=await issue();
+ assert.equal((await pair(old.code)).status,410);
+ const preview=await (await pair(fresh.code,'preview')).json();
+ assert.equal(preview.name,pc.name);assert.ok(!preview.token);
+ assert.equal((await send()).status,200);
+ const results=await Promise.all([pair(fresh.code),pair(fresh.code)]);
+ assert.deepEqual(results.map(r=>r.status).sort(),[200,410]);
+ const connected=await results.find(r=>r.ok).json();
+ assert.equal((await send()).status,401);
+ assert.equal((await admin('pc-settings',{pcId,projectId,name:'Updated',contentId:'SKZ'})).status,200);
+ const beat=await (await send({...sample,includeIdentity:true},connected.token)).json();
+ assert.equal(beat.info.contentName,'SKZ');assert.equal(beat.accepted,true);
+ const expired=await issue();
+ db.sql.exec('UPDATE operation_pcs SET pairing_expires=0');
+ assert.equal((await pair(expired.code)).status,410);
+ const next=await issue();
+ assert.equal((await pair(next.code)).status,200);
+ assert.equal((await send(sample,connected.token)).status,401);
+});

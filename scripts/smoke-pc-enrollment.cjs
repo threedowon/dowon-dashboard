@@ -15,6 +15,7 @@ sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0010_pc_connection_al
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0011_live_logs.sql'),'utf8'));
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0012_software.sql'),'utf8'));
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0013_pc_content.sql'),'utf8'));
+sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0014_pc_pairing.sql'),'utf8'));
 const wrap=(q,p=[])=>({bind:(...v)=>wrap(q,v),first:async()=>sql.prepare(q).get(...p)||null,all:async()=>({results:sql.prepare(q).all(...p)}),run:async()=>({meta:sql.prepare(q).run(...p)})});
 const db={prepare:wrap,batch:async statements=>{sql.exec('BEGIN');try{const r=[];for(const s of statements)r.push(await s.all());sql.exec('COMMIT');return r;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -45,7 +46,7 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const port=server.address().port;
  await app.whenReady();session.defaultSession.webRequest.onBeforeRequest((details,callback)=>callback({cancel:!details.url.startsWith('http://127.0.0.1:'+port)&&!details.url.startsWith('data:')&&!details.url.startsWith('blob:')}));
- const programDownloads=[],pcDownloads=[];session.defaultSession.on('will-download',(_event,item)=>{if(item.getFilename().startsWith('operations-')){const target=path.join(require('node:os').tmpdir(),'pc-program-smoke-'+crypto.randomUUID()+'.json');item.setSavePath(target);item.once('done',(_e,state)=>{if(state==='completed')programDownloads.push(target);});return;}if(!item.getFilename().startsWith('Dowon-PC-Monitor-'))return;const target=path.join(require('node:os').tmpdir(),'pc-installer-smoke-'+crypto.randomUUID()+'.exe');item.setSavePath(target);item.once('done',(_e,state)=>{if(state==='completed')pcDownloads.push(target);});});
+ const programDownloads=[],pcDownloads=[];session.defaultSession.on('will-download',(_event,item)=>{if(item.getFilename().startsWith('operations-')){const target=path.join(require('node:os').tmpdir(),'pc-program-smoke-'+crypto.randomUUID()+'.json');item.setSavePath(target);item.once('done',(_e,state)=>{if(state==='completed')programDownloads.push(target);});return;}if(!item.getFilename().startsWith('Dowon-PC-Monitor'))return;const target=path.join(require('node:os').tmpdir(),'pc-installer-smoke-'+crypto.randomUUID()+'.exe');item.setSavePath(target);item.once('done',(_e,state)=>{if(state==='completed')pcDownloads.push(target);});});
  const win=new BrowserWindow({show:false,width:1440,height:1000,webPreferences:{backgroundThrottling:false}}),errors=[];
  win.webContents.on('console-message',(_e,level,message)=>{if(level===3&&/Uncaught/.test(message)){errors.push(message);console.error(message);}});
  const address='http://127.0.0.1:'+port;
@@ -62,35 +63,41 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
 
  assert.equal(await run("document.querySelector('[data-pc-content]').value"),'SKZ');assert.equal(await run("!!document.querySelector('.ops-pc-advanced,[data-pc-program]')"),false);await shot('-pc-register');
  await run("document.querySelector('.ops-pc-dialog form>label input').value='등록 PC';document.getElementById('opsRefresh').click();document.querySelector('.ops-pc-dialog form').requestSubmit();document.querySelector('.ops-pc-dialog form').requestSubmit()");
- await wait("document.querySelector('.ops-pc-dialog h2').textContent.includes('등록 PC')&&document.querySelectorAll('.ops-pc-onboarding-step').length===1");
+ await wait("document.querySelector('.pc-connect')?.textContent.includes('등록 PC')");
  assert.equal(sql.prepare('SELECT count(*) n FROM operation_pcs').get().n,1);assert.equal(sql.prepare('SELECT count(*) n FROM operation_devices').get().n,2);
  const pc=sql.prepare('SELECT id FROM operation_pcs').get();const members=sql.prepare('SELECT id,source,pc_id FROM operation_devices WHERE pc_id=?').all(pc.id);assert.equal(members.length,0);assert.equal(sql.prepare('SELECT content_id FROM operation_pcs').get().content_id,'SKZ');
+ assert.equal(pcDownloads.length,0);
+ await click('.pc-connect a[download]');
  for(let i=0;i<100&&!pcDownloads.length;i++)await delay(30);assert.equal(pcDownloads.length,1);
- const exe=fs.readFileSync(pcDownloads[0]),size=exe.readUInt32LE(exe.length-16),cfg=JSON.parse(exe.subarray(exe.length-16-size,exe.length-16));assert.equal(cfg.pcId,pc.id);assert.ok(!cfg.programs,'program keys must not be embedded in the PC installer');assert.equal(require('node:child_process').spawnSync(pcDownloads[0],['--verify'],{windowsHide:true}).status,0);
+ assert.deepEqual(fs.readFileSync(pcDownloads[0]),fs.readFileSync(path.join(root,'downloads/pc-monitor-setup.exe')));
  sql.prepare('UPDATE operation_pcs SET last_seen=?,cpu_percent=31,memory_total=?,memory_available=? WHERE id=?').run(new Date().toISOString(),16*2**30,8*2**30,pc.id);
- await run("Array.from(document.querySelectorAll('.ops-pc-dialog button')).find(b=>b.textContent==='연결 상태 확인 ↻').click()");await wait("document.querySelector('[data-setup-state=pc]').textContent.includes('수신 확인됨')");assert.ok(!(await run("document.querySelector('[data-setup-result]').textContent")).includes('모두 확인'));
+ await run("document.getElementById('opsRefresh').click()");await wait("!document.getElementById('opsRefresh').disabled");
  await shot('-pc-setup');win.setSize(360,800);await delay(150);assert.equal(await run("document.querySelector('.ops-pc-dialog').scrollWidth<=document.querySelector('.ops-pc-dialog').clientWidth+1"),true);await shot('-pc-setup-mobile');win.setSize(1440,1000);
  await run("Array.from(document.querySelectorAll('.ops-pc-dialog button')).find(b=>b.textContent==='PC 설정').click()");await wait("document.querySelector('[data-pc-metrics]').textContent.includes('31%')");assert.match(await run("document.querySelector('[data-pc-connection-state]').textContent"),/응답 정상/);
  const drives=['C:','D:','E:','F:'].map((name,i)=>({name,total:4000*2**30,free:[2000,1000,800,840][i]*2**30}));
  sql.prepare('UPDATE operation_pcs SET disks=? WHERE id=?').run(JSON.stringify(drives),pc.id);
  await click('.pc-check');await wait("document.querySelectorAll('.pc-drive').length===4");
  assert.equal(await run("document.querySelector('.pc-space small').textContent"),'50%');
- await click('.pc-others summary');await click('.pc-others button');
- await wait("document.querySelector('.pc-count').textContent==='1'");
- await click('.pc-others summary');await click('.pc-others button');
- await wait("document.querySelector('.pc-count').textContent==='2'");
+ assert.match(await run("document.querySelector('.ops-pc-dialog').textContent"),/연결된 프로그램이 없습니다/);
+ const setMembers=async id=>{
+  await click('.ops-pc-dialog header button');
+  sql.prepare('UPDATE operation_devices SET pc_id=? WHERE revoked=0').run(id);
+  await click('#opsRefresh');await wait("!document.getElementById('opsRefresh').disabled");
+  await click('.ops-pc-header button');
+ };
+ await setMembers(pc.id);
+ assert.equal(await run("document.querySelector('.pc-count').textContent"),'2');
  await delay(350);await shot('-pc-connected');
  win.setSize(360,800);await delay(350);
  assert.equal(await run("document.querySelector('.ops-pc-dialog').scrollWidth<=document.querySelector('.ops-pc-dialog').clientWidth+1"),true);
  await shot('-pc-connected-mobile');win.setSize(1440,1000);await delay(200);
- for(const count of [1,0]){
-  await click('.ops-pc-member button');await wait("document.querySelector('.pc-count').textContent==='"+count+"'");
- }
+ await setMembers(null);
+ assert.equal(await run("document.querySelector('.pc-count').textContent"),'0');
  await run("Array.from(document.querySelectorAll('.ops-pc-dialog button')).find(b=>b.textContent==='+ 프로그램 등록').click()");await page('register');await wait("!document.getElementById('opsRefresh').disabled");assert.equal(await run("document.getElementById('opsDevicePc').value"),pc.id);
  await run("document.getElementById('opsSource').value='custom';document.getElementById('opsSource').dispatchEvent(new Event('change'));document.getElementById('opsProgramName').value='Lighting';document.getElementById('opsRegister').requestSubmit()");await wait("document.getElementById('opsRegistrationResult').checkVisibility()");assert.equal(sql.prepare('SELECT count(*) n FROM operation_devices WHERE pc_id=?').get(pc.id).n,1);
  await click('#opsRegistrationDone');await page('programs');await click('#opsAddPc');
  failWrites=true;await run("document.querySelector('.ops-pc-dialog form>label input').value='Retry PC';document.querySelector('.ops-pc-dialog form').requestSubmit()");await wait("document.querySelector('.ops-pc-feedback').textContent.includes('하루 사용 한도')");assert.equal(sql.prepare('SELECT count(*) n FROM operation_pcs').get().n,1);assert.equal(await run("document.querySelector('.ops-pc-dialog form>label input').value"),'Retry PC');
- failWrites=false;await run("document.querySelector('.ops-pc-dialog form').requestSubmit()");await wait("document.querySelector('.ops-pc-dialog h2').textContent.includes('Retry PC')");assert.equal(sql.prepare('SELECT count(*) n FROM operation_pcs').get().n,2);
+ failWrites=false;await run("document.querySelector('.ops-pc-dialog form').requestSubmit()");await wait("document.querySelector('.pc-connect')?.textContent.includes('Retry PC')");assert.equal(sql.prepare('SELECT count(*) n FROM operation_pcs').get().n,2);
  await run("Array.from(document.querySelectorAll('.ops-pc-dialog button')).find(b=>b.textContent==='PC 설정').click()");failWrites=true;await click('.ops-pc-archive');await wait("document.querySelector('.ops-pc-feedback').textContent.includes('하루 사용 한도')");assert.equal(await run("document.querySelector('.ops-pc-dialog').open"),true);assert.equal(sql.prepare('SELECT sum(revoked) n FROM operation_pcs').get().n,0);
  failWrites=false;await click('.ops-pc-archive');await wait("!document.querySelector('.ops-pc-dialog').open");assert.equal(sql.prepare('SELECT count(*) n FROM operation_pcs').get().n,1);
  await click('.ops-pc-header button');await click('.ops-pc-archive');await wait("!document.querySelector('.ops-pc-dialog').open");assert.equal(sql.prepare('SELECT count(*) n FROM operation_pcs').get().n,0);assert.equal(sql.prepare('SELECT count(*) n FROM operation_devices WHERE pc_id IS NOT NULL').get().n,0);assert.equal(sql.prepare('SELECT count(*) n FROM operation_devices WHERE revoked=0').get().n,2);

@@ -18,6 +18,7 @@ export function database(){
  sql.exec(readFileSync(new URL('./migrations/0011_live_logs.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('./migrations/0012_software.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('./migrations/0013_pc_content.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('./migrations/0014_pc_pairing.sql',import.meta.url),'utf8'));
  const wrap=(query,params=[])=>({bind:(...values)=>wrap(query,values),first:async()=>sql.prepare(query).get(...params)||null,all:async()=>({results:sql.prepare(query).all(...params)}),run:async()=>({meta:sql.prepare(query).run(...params)})});
  return {sql,prepare:wrap,batch:async statements=>{sql.exec('BEGIN');try{const result=[];for(const s of statements)result.push(await s.all());sql.exec('COMMIT');return result;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 }

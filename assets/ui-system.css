@@ -128,6 +128,7 @@
     font-family: var(--ui-font);
   }
   #operationsPage {
+    & #opsRegisterPreview { overflow-wrap: anywhere; }
     & .ops-page-heading { gap: var(--ui-space-1); margin-bottom: var(--ui-space-2); }
     & .ops-form label { gap: var(--ui-space-1); }
     & .ops-pc-dialog[data-view] {
@@ -140,6 +141,16 @@
     }
     & .ops-pc-dialog[data-view=settings] .pc-line button.pc-check:last-child { min-height: var(--ui-control); }
     & .ops-pc-dialog[data-view=register] form.ops-form { gap: var(--ui-space-2); }
+    & .ops-pc-dialog .ops-pc-feedback { overflow-wrap: anywhere; }
+    & .ops-pc-dialog .pc-connect {
+      overflow-wrap: anywhere;
+      & .ui-stack { gap: var(--ui-space-1); }
+      & .ui-button { display: grid; place-items: center; text-decoration: none; }
+      & .ui-actions { justify-content: space-between; }
+    }
+    & .ops-pc-dialog[data-view=settings] form.ops-form { grid-template-columns: minmax(0,1fr); }
+    & .ops-pc-dialog[data-view=settings] .ops-form select { min-width: 0; width: 100%; }
+    & .ops-pc-dialog[data-view=settings] footer.ui-actions { flex-wrap: wrap; }
     & #opsLogsPage :is(.ops-list-tools,.ops-log-toolbar) { gap: var(--ui-space-1); }
     & #opsLogsPage .ops-segments button { min-height: var(--ui-control); }
   }
