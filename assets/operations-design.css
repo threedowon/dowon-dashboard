@@ -211,7 +211,7 @@ html[data-active-page=operations] #operationsPage[data-ops-view]{
  & #opsPcPage{margin-top:var(--ui-space-2)}
  & #opsProgramPage{margin-top:var(--ui-space-row)}
  & #opsLiveRows{background:white;border:1px solid var(--ops-line);border-radius:var(--ui-space-1);overflow:hidden}
- & #opsPcStream #opsLiveRows>.ops-live-row{padding:var(--ui-space-row)}
+ @media(max-width:760px){ & #opsPcStream #opsLiveRows>.ops-live-row{padding:var(--ui-space-row)} }
  & #opsSettingsPage .ops-form{grid-template-columns:minmax(0,1fr)}
  & #opsSettingsPage .ops-form label:not(.ops-toggle):not(:has(input[type=checkbox])){display:grid;grid-template-columns:minmax(0,1fr)}
  & #opsSettingsPage .ops-form label:not(.ops-toggle)>:is(input,textarea,select){max-width:100%;width:100%}
@@ -966,8 +966,34 @@ html[data-signed-in][data-home-graphic] #operationsPage[data-ops-view] #opsStatu
    & .visit-step{align-items:center}
    & .visit-step strong{overflow-wrap:anywhere}
    & .visit-line{grid-template-columns:minmax(0,auto) minmax(0,1fr)}
-   & .ops-live-row summary,& div.ops-live-row{grid-template-columns:auto 8ch minmax(0,22%) minmax(0,1fr);padding:0;gap:var(--ui-space-2)}
-   & .ops-live-row summary{cursor:pointer}
+   /* Desktop visit summaries are disclosure controls. Give the full row the
+      standard control height and keep spacing on the summary only. */
+   &[data-view=visits]:has(>.ops-live-row,>.visit-card){
+    gap:0;border:1px solid var(--ui-line);overflow:hidden;background:var(--ui-paper);
+    &>:is(.ops-live-row,.visit-card){margin:0;padding:0;border:0;border-radius:0}
+    &>:is(.ops-live-row,.visit-card)+*{border-top:1px solid var(--ui-line)}
+    & .visit-card>summary,& .ops-live-row>summary,& div.ops-live-row{
+     min-height:var(--ui-control);padding:var(--ui-space-1) var(--log-pad);align-items:center;
+    }
+    & summary{cursor:pointer;list-style:none}
+    & summary::-webkit-details-marker{display:none}
+    & summary:hover{background:#f7f7fa}
+    & details[open]>summary{background:var(--ui-lilac)}
+    & .visit-card .visit-compact{grid-template-columns:calc(8ch + var(--ui-space-3)) minmax(9em,1fr) auto}
+    & .visit-card .visit-compact time{padding-left:var(--ui-space-3)}
+   }
+   & .ops-live-row summary,& div.ops-live-row{grid-template-columns:auto 8ch minmax(0,18%) minmax(0,1fr);gap:var(--ui-space-2)}
+   & .ops-live-row :is(summary,li)>strong,& div.ops-live-row>strong{font-weight:650}
+   & .ops-live-row ol{list-style:none;padding:0;margin:0 var(--log-pad);border:0}
+   & .ops-live-row li{
+    display:grid;grid-template-columns:minmax(0,25%) minmax(0,20%) minmax(0,1fr);align-items:baseline;
+    gap:var(--ui-space-2);padding:var(--ui-space-1) var(--ui-space-3);font:500 var(--ui-body)/1.5 var(--ui-font)
+   }
+   & .ops-live-row li+li{border-top:1px solid var(--ui-line)}
+   & .ops-live-row li small,& .ops-live-row p{color:var(--ops-muted);font-size:var(--ui-caption)}
+   & .ops-live-row li:only-child{grid-template-columns:max-content minmax(0,1fr)}
+   & .ops-live-row li:only-child small{display:none}
+   & .ops-live-row p{margin:0;padding:0 calc(var(--log-pad) + var(--ui-space-3)) var(--ui-space-1);line-height:1.5}
    & .ops-live-row summary>span{display:flex;align-items:center;justify-content:space-between;gap:var(--ui-space-1)}
    & .ops-live-row summary>span::after{content:"";background:var(--ui-chevron) center no-repeat;width:var(--ui-label-icon);height:var(--ui-label-icon);flex:none}
    & .ops-live-row[open] summary>span::after{transform:rotate(180deg)}
