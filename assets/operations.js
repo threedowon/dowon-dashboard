@@ -444,28 +444,45 @@
   const pc=data.pcs.find(item=>item.id===id);
   if(!pc){pcDialog.close();notice('등록 후 PC 목록을 새로고침하세요. PC 설정에서 연결할 수 있습니다.');return;}
   pcDialog.replaceChildren();pcDialog.dataset.pcId=id;pcDialog.dataset.view='onboarding';
-  const box=node('section',undefined,'ui-section pc-connect'),heading=node('div',undefined,'ui-stack');
+  const box=node('section',undefined,'ui-stack pc-connect');
+  const header=node('header'),close=node('button','×','connect-close');
+  close.type='button';close.setAttribute('aria-label','닫기');close.onclick=()=>pcDialog.close();
+  header.append(node('h2',created?'PC 등록 완료':'진단 프로그램 연결','ui-title'),close);
+
+  pcDialog.setAttribute('aria-label',header.querySelector('h2').textContent);
+  const heading=node('div',undefined,'connect-device'),identity=node('div');
   const status=node('p','연결 코드 발급 중…','ui-caption');status.setAttribute('role','status');
-  heading.append(node('h2',created?'PC 등록 완료':'진단 프로그램 연결','ui-title'),node('strong',pc.name,'ui-heading'),
-   node('span',project().name+' › '+(contents().find(c=>c.id===pc.content_id)?.name||'프로젝트 직접 연결')),status);
-  const actions=node('div',undefined,'ui-stack'),launch=node('button','진단 프로그램 열고 연결','btn ops-primary');
+  identity.append(node('strong',pc.name,'ui-heading'),
+   node('span',project().name+' › '+(contents().find(c=>c.id===pc.content_id)?.name||'프로젝트 직접 연결'),'ui-caption'));
+  heading.append(icon('monitor'),identity,status);
+
+  const actions=node('div',undefined,'ui-stack');
+  const local=node('div',undefined,'ui-field'),buttons=node('div',undefined,'ui-actions');
+  const launch=node('button','진단 프로그램 열고 연결','btn ops-primary');
   const download=node('a','진단 프로그램 다운로드','btn ui-button');
   download.href='downloads/pc-monitor-setup.exe?v=pc-history-1';download.download='3Dowon PC Monitor.exe';
-  const code=node('strong','…','ui-heading'),renew=node('button','새 코드 받기','btn'),later=node('button','나중에 연결하기','btn');
-  const manual=node('div',undefined,'ui-stack'),footer=node('div',undefined,'ui-actions');
-  manual.append(node('span','다른 PC에서는 진단 프로그램에 이 코드를 입력하세요.','ui-caption'),code);
-  actions.append(launch,node('span','처음이라면 설치 후 위 버튼을 누르세요.','ui-caption'),download,manual);
-  const settings=node('button','PC 설정','btn');
-  settings.onclick=()=>openPc(id);
-  footer.append(renew,settings,later);
+  download.prepend(icon('download'));
+  buttons.append(launch,download);
+  local.append(node('strong','이 PC에서 연결'),buttons,node('span','처음이라면 진단 프로그램을 설치한 뒤 열고 연결하세요.','ui-caption'));
+
+  const manual=node('div',undefined,'ui-field'),codeRow=node('div',undefined,'ui-actions connect-code');
+  const code=node('strong','…','ui-heading'),renew=node('button','새 코드 받기','btn');
+  codeRow.append(code,renew);
+  manual.append(node('strong','다른 PC에서 연결'),node('span','연결할 PC의 진단 프로그램에 아래 일회용 코드를 입력하세요.','ui-caption'),codeRow);
   if(location.hostname==='127.0.0.1'||location.hostname==='localhost'){
-   heading.append(node('span','로컬 테스트용 코드입니다. 운영용 진단 프로그램에서는 연결되지 않습니다.','ui-caption'));
+   manual.append(node('span','로컬 테스트용 코드입니다. 운영용 진단 프로그램에서는 연결되지 않습니다.','ui-caption'));
   }
-  box.append(heading,actions,footer);pcDialog.append(box);
-  if(!pcDialog.open)pcDialog.showModal();
+  actions.append(local,manual);
+  const footer=node('footer',undefined,'ui-actions'),settings=node('button','PC 설정','btn'),later=node('button','나중에 연결하기','btn');
+  settings.onclick=()=>openPc(id);
   later.onclick=()=>pcDialog.close();
+  footer.append(settings,later);
+  box.append(header,heading,actions,footer);pcDialog.append(box);
+  if(!pcDialog.open)pcDialog.showModal();
+  close.focus({preventScroll:true});
   renew.onclick=async()=>{
    launch.disabled=renew.disabled=true;
+   code.textContent='…';status.textContent='연결 코드 발급 중…';
    const current=pairing={id,status,actions,launch,revision:Infinity,expires:Infinity};
    try{
     const issued=await request('pc-code',{projectId:pc.project_id,pcId:id});
@@ -473,12 +490,12 @@
     Object.assign(current,issued);
     actions.hidden=false;
     code.textContent=issued.code.match(/.{4}/g).join('-');
-    status.textContent='연결 대기 중 · 일회용 코드 유효 시간 10분';
+    status.textContent='연결 대기 중 · 10분간 유효';
     launch.disabled=false;
     launch.onclick=()=>{
      if(Date.now()>=issued.expires){refreshPcOnboarding();return;}
      location.href='dowon-monitor://connect/'+issued.code;
-     status.textContent='진단 프로그램에서 연결을 승인하세요. 열리지 않으면 아래 파일을 설치하세요.';
+     status.textContent='진단 프로그램에서 연결을 승인하세요. 열리지 않으면 진단 프로그램을 설치하세요.';
     };
    }catch(e){status.textContent=e.message;code.textContent='—';}
    finally{renew.disabled=false;}
@@ -508,6 +525,7 @@
   pairing=null;
   pcDialog.replaceChildren();pcDialog.dataset.pcId=id||'';pcDialog.dataset.view=p?'settings':'register';
   const header=node('header'),close=node('button','×');close.setAttribute('aria-label','닫기');close.type='button';close.onclick=()=>pcDialog.close();header.append(node('h2',connected?'PC 연결 완료':p?'PC 설정':'PC 등록'),close);pcDialog.append(header);
+  pcDialog.setAttribute('aria-label',header.querySelector('h2').textContent);
   const status=node('p',undefined,'ops-pc-feedback');status.setAttribute('role','status');pcDialog.append(status);
   const form=node('form',undefined,'ops-form'),label=node('label','PC 이름','ui-field'),input=node('input');input.required=true;input.maxLength=80;input.value=p?.name||'';input.placeholder='예: SKZ-PC-01';label.append(input);form.append(label);
   const content=node('select'),save=node('button',p?'정보 저장':'PC 등록','btn ops-primary');

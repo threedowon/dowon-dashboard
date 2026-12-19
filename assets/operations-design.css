@@ -648,3 +648,36 @@ html[data-home-graphic][data-active-page=operations] #operationsPage[data-ops-vi
   & #opsExceptions .ops-hours-row>span{grid-row:3}
  }
 }
+
+/* Pairing is a short task. Limit line length and keep the code next to renewal. */
+html[data-home-graphic][data-active-page=operations] #operationsPage dialog.ops-pc-dialog[data-view=onboarding]{
+ width:min(38rem,calc(100vw - 2 * var(--ui-space-2)));
+ max-height:calc(100dvh - 2 * var(--ui-space-2));
+ border:1px solid var(--ui-line);background:var(--ui-paper);color:var(--ui-ink);
+ box-shadow:0 var(--ui-space-2) var(--ui-control) #26262824;
+ &::backdrop{background:#26262866}
+ & .pc-connect{line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+ & .pc-connect header{margin:0;padding:0;background:none;border:none}
+ & .pc-connect header h2{margin:0;background:transparent;color:var(--ui-ink);padding:0}
+ & .connect-close{padding:0;inline-size:var(--ui-control);min-height:var(--ui-control);background:none;color:inherit;border:0;box-shadow:none;font-size:var(--ui-title);cursor:pointer;border-radius:var(--ui-radius)}
+ & .connect-close:hover{background:var(--ui-lilac)}
+ & .connect-device{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--ui-space-2);background:var(--ui-lilac);padding:var(--ui-space-2);border-radius:var(--ui-card-radius)}
+ & .connect-device>div{display:grid;gap:var(--ui-space-half)}
+ & .connect-device svg{width:var(--ui-space-3);height:var(--ui-space-3)}
+ & .connect-device p{margin:0;padding:var(--ui-space-half) var(--ui-space-1);border-radius:var(--ui-radius);background:white;color:var(--ui-ink);font:600 var(--ui-caption)/1.5 var(--ui-font);max-width:22ch}
+ & .pc-connect .ui-caption:not(p){color:var(--ops-muted)}
+ & .pc-connect .ui-field>strong{font-weight:700}
+ & .pc-connect .ui-actions:not(.connect-code,footer)>:is(a,button){flex:1 1 14em}
+ & .pc-connect a[download]{display:inline-flex;align-items:center;justify-content:center;gap:var(--ui-space-1)}
+ & a[download] svg{width:var(--ui-section);height:var(--ui-section)}
+ & .connect-code{background:color-mix(in srgb,var(--ui-purple) 10%,var(--ui-paper));border-radius:var(--ui-radius);padding:var(--ui-space-1) var(--ui-space-2)}
+ & .connect-code strong{user-select:all;letter-spacing:.04em}
+ & .pc-connect footer{padding-top:var(--ui-space-2);border-top:1px solid var(--ui-line);justify-content:flex-end}
+ @media(max-width:540px){
+  & .connect-device{grid-template-columns:auto minmax(0,1fr);gap:var(--ui-space-1)}
+  & .connect-device p{grid-column:1/-1;max-width:none;justify-self:start}
+  & .connect-code{padding:var(--ui-space-1);justify-content:center}
+  & .connect-code strong{font-size:var(--ui-body);letter-spacing:normal}
+  & .connect-code button{flex:1 0 auto}
+ }
+}
