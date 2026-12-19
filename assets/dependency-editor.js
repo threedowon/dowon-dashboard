@@ -12,7 +12,7 @@ globalThis.EditHistory = {
 };
 /* Direct manipulation for the SVG map; exported diagrams contain no editor controls. */
 globalThis.DependencyEditor = {
-  attach({ board, toolbar, getProjects, getModel, isActive, commit, edit, navigate, createId, openBoard }) {
+  attach({ board, toolbar, getProjects, getModel, isActive, commit, edit, create, navigate, createId, openBoard }) {
     let selected=null,edge=null,pending=null,drag=null,suppressClickUntil=0;
     const status=toolbar.querySelector('[data-flow-status]');
     const control=name=>toolbar.querySelector(`[data-flow-action="${name}"]`);
@@ -255,12 +255,14 @@ globalThis.DependencyEditor = {
       e.preventDefault();
       if(port)start(portInfo(port));else selectNode(node.dataset.m);
       drag={type:port?'link':'move',id:node?.dataset.m,pointerId:e.pointerId,x:e.clientX,y:e.clientY,moved:false};
-      board.setPointerCapture?.(e.pointerId);
+      // Capture card movement only after a drag starts, so clicks retain the card as their target.
+      if(port)board.setPointerCapture?.(e.pointerId);
     });
     board.addEventListener('pointermove',e=>{
       if(!drag||e.pointerId!==drag.pointerId)return;
       if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5)drag.moved=true;
       if(!drag.moved)return;
+      if(drag.type==='move'&&!board.hasPointerCapture?.(e.pointerId))board.setPointerCapture?.(e.pointerId);
       e.preventDefault();
       const rect=board.getBoundingClientRect();
       if(e.clientY<rect.top+28)board.scrollTop-=18;else if(e.clientY>rect.bottom-28)board.scrollTop+=18;
@@ -290,6 +292,26 @@ globalThis.DependencyEditor = {
     board.addEventListener('pointercancel',cancel);
     board.addEventListener('lostpointercapture',()=>{if(drag)cancel();});
     board.addEventListener('click',e=>{if(!isActive()||Date.now()<suppressClickUntil)return;activate(e.target);});
+    board.addEventListener('dblclick',e=>{
+      if(!isActive()||e.target.closest('[data-flow-status-select],[data-resize],[data-port-node],[data-edge-handle],.flow-add-column'))return;
+      const node=e.target.closest('.flow-node'),target=node&&lookup(node.dataset.m);
+      if(target){
+        e.preventDefault();pending=null;drag=null;clearPreview();selectNode(node.dataset.m);
+        edit(target);return;
+      }
+      if(!create||e.target.closest('.flow-edge'))return;
+      const point=svgPoint(e.clientX,e.clientY),model=getModel();
+      if(!point||!model)return;
+      const y=point.y-model.top,week=model.weeks.find(w=>y>=w.y&&y<w.y+w.height);
+      const lane=model.lanes.find(l=>point.x>=l.x&&point.x<=l.x+l.width);
+      if(!lane||!week)return;
+      const cols=model.columns.filter(c=>c.projectId===lane.id);
+      const col=cols.reduce((best,c)=>Math.abs(point.x-c.x-c.width/2)<Math.abs(point.x-best.x-best.width/2)?c:best);
+      const date=week.start===null?'':y<week.days[0].y?week.days[0].date:DependencyMap.dateAt(model,y);
+      if(date===null)return;
+      e.preventDefault();pending=null;drag=null;selected=null;edge=null;clearPreview();decorate();
+      create({projectId:lane.id,projectColumn:col.localIndex,date});
+    });
     board.addEventListener('keydown',e=>{
       if(!isActive())return;
       if(e.target.closest('[data-flow-status-select],.flow-add-column'))return;

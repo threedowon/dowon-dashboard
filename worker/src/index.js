@@ -1,8 +1,12 @@
+import {archive} from './archive.js';
+import {sketchbook} from './sketchbook.js';
+import {memo} from './memo.js';
 
 import {library} from './library.js';
 import {ideas} from './ideas.js';
 import {transfers, cleanupTransfers} from './transfers.js';
 import {hardware,hardwareProjects} from './hardware.js';
+import {hardwarePurchases} from './hardware-purchases.js';
 const repo="threedowon/dowon-dashboard-data",file="projects.json";
 const j=(v,s=200,h={})=>new Response(JSON.stringify(v),{status:s,headers:{"content-type":"application/json","cache-control":"no-store",...h}});
 const ck=r=>Object.fromEntries((r.headers.get("cookie")||"").split(";").map(x=>x.trim().split("=")).filter(x=>x.length>1).map(([k,...v])=>[k,decodeURIComponent(v.join("="))]));
@@ -50,15 +54,19 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(cleanupTransfers(en
  return j({ok:true},200,{"set-cookie":cookie("__Host-dowon_session","","SameSite=Lax; Max-Age=0"),...cors});
  }
  if(u.pathname.startsWith("/api/")){
- const nativeDownload=req.method==='GET'&&/^\/api\/transfers\/[a-f0-9-]{36}\/file$/.test(u.pathname)&&!origin&&req.headers.get('sec-fetch-site')==='same-site'&&req.headers.get('referer')?.startsWith(site+'/');
+ const nativeDownload=req.method==='GET'&&/^\/api\/(?:transfers|archive)\/[a-f0-9-]{36}\/file$/.test(u.pathname)&&!origin&&req.headers.get('sec-fetch-site')==='same-site'&&req.headers.get('referer')?.startsWith(site+'/');
  if(origin!==site&&!nativeDownload)return j({error:"Origin denied"},403,cors);
  let session;try{session=await unseal(env,cookies["__Host-dowon_session"])}catch{return j({error:"로그인이 필요합니다."},401,cors)}
  if(session.expires<Date.now()||session.login.toLowerCase()!==(env.ALLOWED_GITHUB_LOGIN||"threedowon").toLowerCase())return j({error:"로그인 만료"},401,cors);
  if(u.pathname==="/api/me")return j({login:session.login},200,cors);
  if(u.pathname==='/api/hardware-projects')return hardwareProjects(req,env,cors);
+ if(u.pathname==='/api/hardware-purchases')return hardwarePurchases(req,env,cors);
+ if(u.pathname==='/api/archive'||u.pathname.startsWith('/api/archive/'))return archive(req,env,cors);
  if(u.pathname==='/api/transfers'||u.pathname.startsWith('/api/transfers/'))return transfers(req,env,cors);
  if(u.pathname==='/api/wirenest'||u.pathname.startsWith('/api/wirenest/'))return library(req,session.token,gh,cors,'wnest');
  if(u.pathname==='/api/library'||u.pathname.startsWith('/api/library/'))return library(req,session.token,gh,cors);
+ if(u.pathname==='/api/sketchbook')return sketchbook(req,session.token,gh,cors);
+ if(u.pathname==='/api/memo')return memo(req,session.token,gh,cors);
  if(u.pathname==='/api/ideas'||u.pathname.startsWith('/api/ideas/'))return ideas(req,session.token,gh,cors);
  if(u.pathname==="/api/backup"&&req.method==="GET"){
  const r=await gh("/repos/"+repo+"/contents/"+file,session.token);

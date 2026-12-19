@@ -42,7 +42,8 @@ test('sharing escapes content and preserves narrow-bar labels without edit contr
   const result = svg({ name: '<script>alert(1)</script>', description: '설명', milestones: [milestone('하루짜리 긴 제목', '', '2026-06-01')] }, '2026-06-01', { report:true });
   assert.ok(!result.markup.includes('<script>'));
   assert.ok(!result.markup.includes('data-m='));
-  assert.match(result.markup, /1\. 하루짜리 긴 제목/);
+  assert.match(result.markup, /class="timeline-title"[^>]*>하루짜리 긴 제목<\/text>/);
+  assert.ok(!result.markup.includes('1. 하루짜리 긴 제목'));
   assert.match(result.markup, /공유 시점/);
   assert.match(result.markup, />2026\.06<\/text>/);
   assert.ok(!result.markup.includes('짧은 일정 / 날짜 미정'));
@@ -79,8 +80,44 @@ test('portfolio exports only selected projects and preserves distinct rows for i
   const combined = Roadmap.portfolio(chosen);
   assert.equal(combined.milestones.length, 2);
   assert.equal(new Set(combined.milestones.map(m=>m.id)).size, 2);
-  assert.equal(layout(combined.milestones,'2026-06-01').groups.length, 2);
+  assert.equal(layout(combined.milestones,'2026-06-01').groups.length, 8);
   assert.deepEqual(combined.milestones.map(m=>m.projectId), ['a','b']);
   assert.ok(!svg(combined,'2026-06-01',{report:true}).markup.includes('공유 제외'));
   assert.equal(projects[0].milestones[0].id, 'same-id');
+});
+
+
+test('timeline keeps each project together under four ordered categories without dropping legacy items',()=>{
+ const projects=[{id:'skz',name:'SKZ',milestones:[{...milestone('late','2026-11-20','2026-11-21','시스템'),color:'green'},{...milestone('old','2026-11-01','2026-11-03','기타'),color:'gray'}]},{id:'bts',name:'BTS',milestones:[{...milestone('early','2026-11-01','2026-11-02','시스템'),color:'red'}]}];
+ const original=JSON.stringify(projects),result=svg(Roadmap.portfolio(projects),'2026-11-19',{interactive:true});
+ assert.deepEqual(result.model.sections.map(s=>s.id),['skz','bts']);
+ for(const section of result.model.sections)assert.deepEqual(section.groups.map(g=>g.name),['개발','제작','테스트','현장 설치']);
+ assert.equal(result.model.sections[0].groups[1].items[0].id,JSON.stringify(['skz','old']));
+ assert.equal(result.model.sections[1].groups[3].items[0].id,JSON.stringify(['bts','early']));
+ assert.equal(result.model.groups.flatMap(g=>g.items).length,3);
+ assert.deepEqual(Object.values(Roadmap.colors).map(c=>c[0]),['개발','제작','테스트','현장 설치']);
+ assert.equal(JSON.stringify(projects),original);
+ const shared=svg(Roadmap.portfolio(projects),'2026-11-19',{report:true});
+ assert.equal(shared.height,result.height);assert.deepEqual(shared.model.groups.map(g=>g.items.map(m=>m.id)),result.model.groups.map(g=>g.items.map(m=>m.id)));
+});
+
+
+test('short bars show full titles next to true date widths without colliding with adjacent labels',()=>{
+ const project={id:'p',name:'P',milestones:[milestone('첫 번째 하루 일정','','2026-11-01'),milestone('바로 다음날 일정','','2026-11-02'),milestone('월말에 아주 긴 제목이 있는 작업','','2026-11-30')]};
+ const before=JSON.stringify(project),result=svg(project,'2026-11-19',{interactive:true});
+ const items=result.model.groups.flatMap(g=>g.items);
+ for(const m of items){
+  assert.equal(m.titleLayout.lines.join(''),m.title);
+  assert.ok(m.titleLayout.x>=196);assert.ok(m.titleLayout.x+m.titleLayout.width<=result.width-28);
+  assert.equal(m.titleLayout.inside,false);
+  assert.ok(m.barWidth<30,'single-day duration must not stretch to fit the title');
+ }
+ for(const g of result.model.groups)for(const a of g.items)for(const b of g.items){
+  if(a===b||a.displayLane!==b.displayLane)continue;
+  assert.ok(a.visualRight+12<=b.visualLeft||b.visualRight+12<=a.visualLeft);
+ }
+ assert.equal((result.markup.match(/class="timeline-bar"/g)||[]).length,3);
+ assert.equal(JSON.stringify(project),before);
+ const report=svg(project,'2026-11-19',{report:true});assert.equal(report.height,result.height);
+ assert.deepEqual(report.model.groups.flatMap(g=>g.items.map(m=>m.titleLayout)),items.map(m=>m.titleLayout));
 });

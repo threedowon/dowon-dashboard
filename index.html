@@ -132,103 +132,188 @@ html[data-active-page="home"] .side{display:none}
 #homePage{padding-top:64px;padding-bottom:48px}
 @media(max-width:650px){#homePage{padding-top:28px;padding-bottom:28px}}
 </style>
-<link rel="stylesheet" href="assets/roadmap.css?v=20261119-project-regions">
-<script src="assets/roadmap.js?v=20261119-project-regions"></script>
-<script src="assets/dependency-map.js?v=20261119-region-width-fix"></script>
-<script src="assets/dependency-editor.js?v=20261121-card-boards"></script>
-<link rel="stylesheet" href="assets/ideas-board.css?v=20261118-inline">
-<script src="assets/ideas-board.js?v=20261121-card-boards"></script>
+<link rel="stylesheet" href="assets/roadmap.css?v=20261119-centered-options">
+<script src="assets/roadmap.js?v=20261119-timeline-titles"></script>
+<script src="assets/dependency-map.js?v=20261119-connector-clearance"></script>
+<script src="assets/local-preview.js?v=20261119"></script>
+<script src="assets/dependency-editor.js?v=20261122-integrated"></script>
+<link rel="stylesheet" href="assets/ideas-board.css?v=20261122-snap-v1">
+<script src="assets/ideas-board.js?v=20261122-reference-toolbar-v1"></script>
 <script src="assets/ideas-sync.js?v=20261118-cloud"></script>
 <script src="assets/milestone-sync.js?v=20261118-autosave"></script>
 <link rel="stylesheet" href="library.css?v=20261118-bulk">
 <link rel="stylesheet" href="assets/workspace-layout.css?v=20261121-four-cards">
 <link rel="stylesheet" href="assets/hardware-sheet.css?v=20261122">
-<script src="assets/hardware-sheet.js?v=20261122" defer></script>
+<script src="assets/hardware-sheet.js?v=20261125-purchases-v1" defer></script>
 <link rel="stylesheet" href="assets/signal-tester.css?v=20261121-exe">
 <script src="assets/signal-tester.js?v=20261121" defer></script>
+<script src="assets/signal-backups.js?v=20261122-retro-v1" defer></script>
 <link rel="stylesheet" href="assets/poster-theme.css?v=20261122-black">
-<link rel="stylesheet" href="assets/object-catalog.css?v=20261122-picture-cards-restored-v3">
+<link rel="stylesheet" href="assets/retro-home.css?v=20261122-taskbar-eight">
+<script src="assets/retro-desktop.js?v=20261215-folio" defer></script>
+<link rel="stylesheet" href="assets/retro-pages.css?v=20261122-pdf-previews-v1">
+<link rel="stylesheet" href="assets/retro-milestones.css?v=20261122-v1">
+<link rel="stylesheet" href="assets/retro-wirenest.css?v=20261122-v1">
+<link rel="stylesheet" href="assets/retro-signaltester.css?v=20261122-v1">
+<link rel="stylesheet" href="assets/arduino-sketchbook.css?v=20261125-sketch-explorer-v1">
+<link rel="stylesheet" href="assets/archive.css?v=20261126">
+<link rel="stylesheet" href="assets/folio-home.css?v=index-pull-2">
+<link rel="stylesheet" href="assets/memo.css?v=20261216-folder-1">
+<script src="assets/memo.js?v=20261216" defer></script>
+<script defer src="assets/memo-transition.js?v=20261216-folder-1"></script>
+<script defer src="assets/index-pull.js?v=3-memo"></script>
 </head>
 <body>
 <div class="app"><aside class="side"><div class="workspace-brand"><div class="brand"><a href="#home" aria-label="Workspace home">Workspace</a></div><p class="small editable workspace-save-status" hidden id="cloudStatus" role="status" aria-live="polite">GitHub 연결을 확인하고 있어요.</p></div>
 <div class="small">WORKSPACE</div>
 <nav lang="en" class="workspace-nav" aria-label="Main navigation">
 <a class="workspace-link" href="#home" data-page="home"><span class="nav-symbol" aria-hidden="true">⌂</span>Home</a>
+<a class="workspace-link" href="#memo" data-page="memo">Memo</a>
 <a class="workspace-link" href="#milestones" data-page="milestones"><span class="nav-symbol" aria-hidden="true">☷</span>Milestones</a>
 <a class="workspace-link" href="#pdf" data-page="pdf"><span class="nav-symbol" aria-hidden="true">▤</span>PDF Library</a>
-<a class="workspace-link" href="#ideas" data-page="ideas"><span class="nav-symbol" aria-hidden="true">✧</span>Ideas &amp; References</a>
+<a class="workspace-link" href="#ideas" data-page="ideas"><span class="nav-symbol" aria-hidden="true">✧</span>Reference</a>
 <a class="workspace-link" href="#wirenest" data-page="wirenest"><span class="nav-symbol" aria-hidden="true">↗</span>WireNest</a>
 <a class="workspace-link" href="#signaltester" data-page="signaltester">Signal Tester</a>
+<a class="workspace-link" href="#arduino" data-page="arduino">Arduino Sketchbook</a>
+
 <a class="workspace-link" href="#hardware" data-page="hardware">Hardware Sheet</a>
 </nav>
 
 <p class="small side-note">Plans, ideas, and tools.<br>One place for my work.</p></aside>
 <main class="main"><div class="snapshot">Read-only shared snapshot. Data reflects the time of export.</div>
 <section lang="en" id="homePage" data-screen="home" aria-labelledby="homeTitle">
-<h1 id="homeTitle" class="sr-only" tabindex="-1">Workspace</h1>
-<div class="catalog-grid">
-<a class="catalog-card object-card" href="#milestones" aria-labelledby="milestoneCardTitle"><div class="catalog-symbol object-0" aria-hidden="true"><img src="assets/dashboard-objects/flashcards-v1/milestones.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">01</span><div class="catalog-card-head"><div><h2 id="milestoneCardTitle">Milestones</h2><span class="catalog-en">Milestones</span></div></div><div class="catalog-details"><p>Plan project goals and schedules.</p><div class="catalog-status"><span id="homeMilestoneSummary">Explore projects</span></div></div></a>
-<a class="catalog-card object-card" href="#pdf" aria-labelledby="pdfCardTitle"><div class="catalog-symbol object-1" aria-hidden="true"><img src="assets/dashboard-objects/flashcards-v1/library.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">02</span><div class="catalog-card-head"><div><h2 id="pdfCardTitle">PDF Library</h2><span class="catalog-en">Document library</span></div></div><div class="catalog-details"><p>Keep documents to read and revisit.</p><div class="catalog-status">Upload documents · Browse by tag</div></div></a>
-<a class="catalog-card object-card" href="#ideas" aria-labelledby="ideasCardTitle"><div class="catalog-symbol object-2" aria-hidden="true"><img src="assets/dashboard-objects/flashcards-v1/ideas.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">03</span><div class="catalog-card-head"><div><h2 id="ideasCardTitle">Ideas &amp; References</h2><span class="catalog-en">Ideas & references</span></div></div><div class="catalog-details"><p>Collect images, references, and ideas.</p><div class="catalog-status">Images · Links · Project boards</div></div></a>
-<a class="catalog-card object-card" href="#wirenest" aria-labelledby="wireNestCardTitle"><div class="catalog-symbol object-3" aria-hidden="true"><img src="assets/dashboard-objects/flashcards-v1/wirenest.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">04</span><div class="catalog-card-head"><div><h2 id="wireNestCardTitle">WireNest</h2><span class="catalog-en">PCB harness studio</span></div></div><div class="catalog-details"><p>Arrange components and design connections.</p><div class="catalog-status"><span id="wireNestCardAction">Open saved backups</span></div></div></a>
-<a class="catalog-card object-card" href="#transfers" aria-labelledby="transferCardTitle"><div class="catalog-symbol object-5" aria-hidden="true"><img src="assets/dashboard-objects/flashcards-v1/transfers.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">05</span><div class="catalog-card-head"><div><h2 id="transferCardTitle">File Transfer</h2><span class="catalog-en">File transfer</span></div></div><div class="catalog-details"><p>Move files between workspaces.</p><div class="catalog-status">Upload · Download</div></div></a>
-<a class="catalog-card object-card" href="#hardware" aria-labelledby="hardwareCardTitle"><div class="catalog-symbol object-hardware" aria-hidden="true"><img src="assets/dashboard-objects/flashcards-v1/hardware.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">06</span><div class="catalog-card-head"><div><h2 id="hardwareCardTitle">Hardware Sheet</h2><span class="catalog-en">Team purchase sheet</span></div></div><div class="catalog-details"><p>Organize hardware requests and purchase quantities.</p></div></a>
-<a class="catalog-card object-card" href="#signaltester" aria-labelledby="signalTesterCardTitle"><div class="catalog-symbol" aria-hidden="true"><img src="assets/dashboard-objects/flashcards-v1/signaltester.png" alt="" decoding="async"></div><span class="object-label" aria-hidden="true">07</span><div class="catalog-card-head"><div><h2 id="signalTesterCardTitle">Signal Tester</h2><span class="catalog-en">Sensors &amp; signals</span></div></div><div class="catalog-details"><p>Live sensor readings · Charts · Communication logs</p></div></a>
-</div>
+<div id="retroMainWindow" class="index-home">
+  <div class="index-stack">
+    <nav aria-label="Workspace files">
+      <section class="index-group" aria-labelledby="index-projects">
+        <h2 id="index-projects" class="index-row" style="--layer:0"><span class="index-tab">Projects<small aria-hidden="true">01</small></span></h2>
+        <a class="index-row slot-middle" style="--layer:1" href="#milestones" aria-describedby="homeMilestoneSummary"><span class="index-tab"><small aria-hidden="true">01</small><span>Milestones</span></span><span class="index-preview" aria-hidden="true">Project goals and schedules</span></a>
+      </section>
+      <section class="index-group" aria-labelledby="index-library">
+        <h2 id="index-library" class="index-row" style="--layer:2"><span class="index-tab">Library<small aria-hidden="true">02</small></span></h2>
+        <a class="index-row slot-right" style="--layer:3" href="#pdf"><span class="index-tab"><small aria-hidden="true">02</small><span>PDF Library</span></span><span class="index-preview" aria-hidden="true">Documents and reading notes</span></a>
+        <a class="index-row slot-middle" style="--layer:4" href="#ideas"><span class="index-tab"><small aria-hidden="true">03</small><span>Reference</span></span><span class="index-preview" aria-hidden="true">Images, links and ideas</span></a>
+      </section>
+      <section class="index-group" aria-labelledby="index-hardware">
+        <h2 id="index-hardware" class="index-row" style="--layer:5"><span class="index-tab">Hardware<small aria-hidden="true">04</small></span></h2>
+        <a class="index-row slot-right" style="--layer:6" href="#wirenest" aria-describedby="wireNestCardAction"><span class="index-tab"><small aria-hidden="true">04</small><span>WireNest</span></span><span class="index-preview" aria-hidden="true">Components and connections</span></a>
+        <a class="index-row slot-middle" style="--layer:7" href="#hardware"><span class="index-tab"><small aria-hidden="true">05</small><span>Hardware Sheet</span></span><span class="index-preview" aria-hidden="true">Hardware requests and quantities</span></a>
+        <a class="index-row slot-right" style="--layer:8" href="#signaltester"><span class="index-tab"><small aria-hidden="true">06</small><span>Signal Tester</span></span><span class="index-preview" aria-hidden="true">Sensor readings and communication logs</span></a>
+        <a class="index-row slot-middle" style="--layer:9" href="#arduino"><span class="index-tab"><small aria-hidden="true">07</small><span>Arduino Sketchbook</span></span><span class="index-preview" aria-hidden="true">Code, wiring and project settings</span></a>
+      </section>
+      <section class="index-group" aria-labelledby="index-files">
+        <h2 id="index-files" class="index-row" style="--layer:10"><span class="index-tab">Files<small aria-hidden="true">03</small></span></h2>
+        <a class="index-row slot-right" style="--layer:11" href="#archive"><span class="index-tab"><small aria-hidden="true">08</small><span>File Cabinet</span></span><span class="index-preview" aria-hidden="true">Stored files and downloads</span></a>
+        <a class="index-row slot-middle" style="--layer:12" href="#transfers"><span class="index-tab"><small aria-hidden="true">09</small><span>File Transfer</span></span><span class="index-preview" aria-hidden="true">Files shared between workspaces</span></a>
+        <a class="index-row slot-right" style="--layer:13" href="#memo"><span class="index-tab"><small aria-hidden="true">10</small><span>Memo</span></span><span class="index-preview" aria-hidden="true">Copy and paste between devices</span></a>
+      </section>
+    </nav>
+    <header class="index-front"><h1 id="homeTitle" tabindex="-1">3Dowon Workspace</h1></header>
+  </div>
+<span id="homeMilestoneSummary" hidden></span><span id="wireNestCardAction" hidden></span>
+<footer class="index-tools">
+  <span id="retroHomeStatus" role="status"></span>
+  <button type="button" data-retro-action="note">Quick note</button>
+  <button type="button" id="retroComputer" data-sync-on-click>GitHub sync</button>
+</footer>
+<section id="retroNote" aria-labelledby="retroNoteTitle" hidden>
+  <header><h2 id="retroNoteTitle">Quick note</h2><button type="button" data-retro-action="close-note">Close note</button></header>
+  <textarea id="retroNoteText" aria-label="Quick note, saved on this device" maxlength="4000" spellcheck="false">Make something today.</textarea>
 </section>
+</div></section>
+<section id="memoPage" data-screen="memo" aria-labelledby="memoTitle" hidden>
+  <div class="memo-top"><a class="memo-home" href="#home">← Home</a></div>
+  <div class="memo-folder">
+    <div class="memo-cover" aria-hidden="true"></div>
+    <div class="memo-sheet">
+      <div class="memo-punches" aria-hidden="true"><i></i><i></i><i></i></div>
+      <header class="memo-heading"><span class="memo-index" aria-hidden="true">11</span><h1 id="memoTitle" tabindex="-1">Memo</h1></header>
+      <div class="memo-paper">
+        <div class="memo-slip" aria-hidden="true"><span>QUICK MEMO</span><i></i><i></i><i></i></div>
+        <div class="memo-paper-heading"><label for="memoText">Quick note<span class="sr-only"> · 전달할 텍스트</span></label></div>
+        <textarea id="memoText" placeholder="여기에 텍스트를 붙여넣으세요.&#10;다른 기기에서 열어 복사할 수 있어요." spellcheck="false" autocomplete="off"></textarea>
+        <div class="memo-actions"><button class="btn" id="memoCopy" disabled>전체 복사</button><button class="btn editable" id="memoSave" disabled>저장</button></div>
+        <div class="memo-paper-footer"><span id="memoDraft"></span><span id="memoCount">0자</span></div>
+      </div>
+      <div class="memo-bottom"><p id="memoStatus" role="status" aria-live="polite"></p><div class="memo-tools"><button class="btn editable" id="memoConnect" hidden>로그인</button><button class="btn" id="memoRefresh">최신 메모 불러오기</button></div></div>
+      <p class="memo-hint">Ctrl / ⌘ + S로 저장</p>
+    </div>
+    <nav class="memo-tabs" aria-label="파일 탐색"><a class="memo-home memo-tab" href="#home">Home</a><a class="memo-tab memo-tab-active" href="#memo" aria-current="page">Memo</a></nav>
+  </div>
+</section>
+
 <section id="hardwarePage" data-screen="hardware" aria-labelledby="hardwareTitle" hidden>
 <div class="page-top"><span class="eyebrow">HARDWARE / PURCHASES</span><a class="back-link" href="#home">← 대시보드 홈</a></div>
-<div class="placeholder-heading"><div><h1 id="hardwareTitle" tabindex="-1">Hardware Sheet</h1><p class="page-intro">이름을 추가하고 필요한 수량을 입력하세요. 팀원들과 같은 신청표를 사용합니다.</p></div><a class="btn primary" href="hardware/" target="_blank" rel="noopener noreferrer">새 탭에서 열기 ↗</a></div>
+<div class="placeholder-heading"><div><h1 id="hardwareTitle" tabindex="-1">Hardware Sheet</h1><p class="page-intro">이름을 추가하고 필요한 수량을 입력하세요. 팀원들과 같은 신청표를 사용합니다.</p></div><a class="btn primary" href="hardware/" target="_blank" rel="noopener noreferrer">Open in new tab ↗</a></div>
 <p class="small" id="hardwareHelp">화면이 표시되지 않거나 다운로드가 안 되면 새 탭에서 열어주세요.</p>
 <div id="hardwareMount"></div>
 </section>
+<section id="arduinoPage" data-screen="arduino" aria-labelledby="arduinoTitle" hidden>
+<h1 id="arduinoTitle" class="sr-only" tabindex="-1">Arduino Sketchbook</h1>
+<div class="sketch-main-toolbar"><div class="tools"><button type="button" class="btn" id="sketchNew">New sketch</button><button type="button" class="btn" id="sketchRefresh">Sync</button><button type="button" class="btn" id="sketchRestore" hidden>Restore draft</button></div><div class="sketch-account"><span id="sketchConnection" role="status">Checking GitHub…</span><button type="button" class="btn" id="sketchLogin" hidden>Connect GitHub</button></div></div>
+<div class="sketch-workspace"><aside class="sketch-sidebar" aria-labelledby="sketchListTitle"><h2 id="sketchListTitle">Sketches</h2><nav id="sketchList" aria-label="Saved sketches"></nav><p id="sketchCount">Loading sketches…</p></aside><div id="sketchDetail" class="sketch-detail" aria-live="polite"></div></div>
+<p id="sketchStatus" class="sketch-status" role="status" aria-live="polite">Loading sketches…</p>
+<dialog id="sketchEditor" aria-labelledby="sketchEditorTitle"><form id="sketchForm"><h2 id="sketchEditorTitle">New sketch</h2>
+<div class="sketch-editor-fields"><label>Title<input id="sketchTitle" required maxlength="120" placeholder="예: FSR 단일 센서"></label><label>Board<input id="sketchBoard" maxlength="120" placeholder="예: ESP32-S3"></label><label class="sketch-wide">Description<textarea id="sketchDescription" maxlength="2000" rows="2"></textarea></label></div>
+<div class="sketch-code-toolbar"><label>File<select id="sketchFileSelect"></select></label><div class="tools"><button type="button" class="btn" id="sketchFileAdd">Add file</button><button type="button" class="btn" id="sketchFileRemove">Remove file</button></div></div>
+<label class="sketch-filename">Filename<input id="sketchFilename" required maxlength="160" placeholder="sketch.ino"></label>
+<label for="sketchSource">Code</label><textarea id="sketchSource" class="sketch-code" required spellcheck="false" wrap="off"></textarea>
+<p id="sketchEditorStatus" role="status" aria-live="polite">Save to your private GitHub sketchbook.</p>
+<div class="tools"><button class="btn primary" id="sketchSave" type="submit">Save</button><button class="btn" id="sketchCancel" type="button">Cancel</button><button class="btn" id="sketchEditorLogin" type="button" hidden>Connect GitHub</button></div>
+</form></dialog>
+</section>
 <section id="signaltesterPage" data-screen="signaltester" aria-labelledby="signaltesterTitle" hidden>
-<div class="page-top"><span class="eyebrow">SENSORS / SIGNALS</span><a class="back-link" href="#home">대시보드 홈</a></div>
-<div class="placeholder-heading"><div><h1 id="signaltesterTitle" tabindex="-1">Signal Tester</h1><p class="page-intro">센서값부터 장비 신호까지, 이 PC에 연결된 장치를 한 화면에서 확인하세요.</p></div><a class="btn" href="signal-tester/README.md" target="_blank" rel="noopener">설치·사용 안내</a></div>
+<div class="placeholder-heading signal-heading"><div><img src="assets/dashboard-objects/retro-v1/signaltester.png" alt="" class="signal-heading-icon"><div><h1 id="signaltesterTitle" tabindex="-1">Signal Tester</h1><p class="page-intro">Connect devices. Explore your signals.</p></div></div><a class="btn" href="signal-tester/README.md" target="_blank" rel="noopener">User guide ↗</a></div>
 <div class="signal-setup">
-<div><h2>실행하면 바로 열리는 테스트 화면</h2><p>실행 파일 하나로 Serial·UDP 연결부터 센서 그래프까지 확인하세요. Python 설치나 연결 코드 입력이 필요 없습니다.</p>
-<ol><li>다운로드 버튼으로 <code>SignalTester.exe</code>를 받으세요.</li><li>파일을 더블클릭하면 이 PC의 테스트 화면이 브라우저에 자동으로 열립니다.</li><li>Serial 또는 UDP 연결을 추가하고 <strong>Open connection</strong>을 누르세요.</li></ol>
-<p class="signal-note">측정값은 서버에 업로드하지 않습니다. 기존 Tester나 Serial Monitor에서 사용 중인 COM 포트는 먼저 닫아 주세요.</p></div>
-<div class="signal-download"><strong>Windows용 Signal Tester</strong><p>Python · Serial 지원 포함<br>압축 해제나 별도 설치 없이 실행</p><a class="btn primary" href="https://github.com/threedowon/dowon-dashboard/releases/latest/download/SignalTester.exe">SignalTester.exe 다운로드</a><p class="signal-note">Windows 10/11 · 64비트<br>한 번 받은 파일은 다음에도 그대로 실행하세요.</p></div>
+<div class="signal-start"><h2>Get started</h2><ol><li><div><strong>Download</strong><span>Get SignalTester.exe. Python and Serial support are included.</span></div></li><li><div><strong>Launch</strong><span>Double-click the file to open the dedicated Signal Tester window. No installation needed.</span></div></li><li><div><strong>Connect &amp; test</strong><span>Add a Serial or UDP connection, then choose <b>Open connection</b> to see your signals.</span></div></li></ol><p class="signal-note">Close other Serial Monitors using the same COM port before connecting.</p></div>
+<div class="signal-download"><strong>Signal Tester for Windows</strong><p>One app for your sensors and signals.</p><a class="btn primary" href="https://github.com/threedowon/dowon-dashboard/releases/latest/download/SignalTester.exe">Download .exe</a><a class="btn" href="signal-tester/Open-Signal-Tester.cmd" download="Open-Signal-Tester.cmd">Download .cmd</a><p class="signal-note">Windows 10/11 · 64-bit<br>Checks for updates on launch<br>Update without losing settings or backup access</p><p class="signal-note">Save the CMD beside SignalTester.exe and run it to open the web tester. No Python or source code needed. If the browser does not open, visit <code>http://127.0.0.1:6699/</code>. Run CMD again after restarting your PC. Closing a browser tab does not stop communication.</p></div>
 </div>
-<details class="signal-advanced"><summary>고급: 이 대시보드 안에서 화면 연결</summary><p class="signal-note">기본 실행은 자동으로 열리는 로컬 화면을 사용합니다. 이 페이지 안에 표시하려면 <code>SignalTester.exe --dashboard</code>로 실행하고 콘솔의 연결 코드를 입력하세요. 브라우저가 로컬 네트워크 접근 권한을 요청하면 허용하세요.</p>
-<form id="signalPairForm" class="signal-pair editable"><label for="signalPairCode">PC 연결 코드<input id="signalPairCode" type="password" autocomplete="off" spellcheck="false" placeholder="포트:연결코드" required></label><div class="tools"><button class="btn primary" id="signalPairButton" type="submit">PC에 연결</button><button class="btn" id="signalForget" type="button">화면 연결 해제</button></div><p id="signalPairStatus" role="status" aria-live="polite">프로그램을 실행하고 연결 코드를 입력하세요.</p><a id="signalLocalLink" target="_blank" rel="noopener noreferrer" hidden>PC에서 직접 열기</a></form>
-</details>
-<p class="signal-note">지원: Serial · UDP(Text/HEX) · 숫자/JSON 그래프 · HTTP Signal · 자동 규칙. OSC 주소·인자 해석은 아직 지원하지 않습니다. 화면 연결을 해제하거나 탭을 닫아도 PC 프로그램의 수신·자동 규칙은 계속됩니다. 완전히 멈추려면 프로그램 콘솔에서 Ctrl+C를 누르세요.</p>
-<div id="signalFrameHost"></div>
+<div class="signal-features" aria-label="Supported features"><span>Serial</span><span>UDP · Text / HEX</span><span>Numeric / JSON graphs</span><span>HTTP Signal</span><span>Automatic rules</span></div>
+<section class="signal-cloud" aria-labelledby="signalCloudTitle"><div class="signal-cloud-title"><h2 id="signalCloudTitle">Settings backups</h2><span>Saved per PC</span></div><div class="signal-cloud-toolbar"><p>Connect your dashboard account in the app to back up settings automatically. Restore a backup on another PC from the app.</p><div class="tools"><button id="signalBackupConnect" class="btn editable">Connect account</button><button id="signalBackupRefresh" class="btn editable">Sync</button></div></div><p id="signalBackupStatus" role="status" aria-live="polite">Connect your account to view saved settings.</p><div class="signal-backup-head" aria-hidden="true"><span>Computer / Backup</span><span>Updated</span><span>Action</span></div><div id="signalBackupList"></div><p class="signal-backup-note">Settings only — readings and send / receive logs are not backed up.</p></section>
+<details class="signal-advanced"><summary>Connect inside dashboard <span>Advanced</span></summary><p class="signal-note">For an embedded view, run <code>SignalTester.exe --dashboard</code> from CMD in the EXE folder and enter the connection code shown in the console. Allow local network access if your browser asks.</p><form id="signalPairForm" class="signal-pair editable"><label for="signalPairCode">PC connection code<input id="signalPairCode" type="password" autocomplete="off" spellcheck="false" placeholder="Port:connection code" required></label><div class="tools"><button class="btn primary" id="signalPairButton" type="submit">Connect</button><button class="btn" id="signalForget" type="button">Disconnect</button></div><p id="signalPairStatus" role="status" aria-live="polite">Run the program and enter your connection code.</p><a id="signalLocalLink" target="_blank" rel="noopener noreferrer" hidden>Open directly on this PC</a></form></details>
+<p class="signal-note signal-footer-note">Readings stay on your PC. Disconnecting this view does not stop the app. To stop it completely, use Quit or close its window. OSC address / argument parsing is not supported.</p><div id="signalFrameHost"></div>
+</section>
+<section id="archivePage" data-screen="archive" aria-labelledby="archiveTitle" hidden>
+<div class="page-top"><span class="eyebrow">FILE ARCHIVE</span><a class="back-link" href="#home">대시보드 홈</a></div>
+<div class="placeholder-heading library-heading"><div><h1 id="archiveTitle" tabindex="-1">파일 보관함</h1><p class="page-intro">직접 삭제할 때까지 안전하게 보관하세요.</p></div><button class="btn editable" id="archiveConnect">GitHub 연결</button></div>
+<div class="library-toolbar"><button class="btn primary editable" id="archiveUpload" disabled>파일 보관하기</button><input type="file" id="archiveFiles" multiple hidden><label>파일 검색 <input id="archiveSearch" type="search" placeholder="파일 이름 검색"></label><button class="btn" id="archiveRefresh">새로고침</button></div>
+<div class="transfer-dropzone"><div><span class="transfer-folder-icon" aria-hidden="true"></span><strong>파일을 여기에 놓으세요</strong></div><p>파일당 최대 25MB · 여러 파일 선택 가능 · 자동 만료 없음</p></div>
+<p id="archiveStatus" class="small" role="status" aria-live="polite"></p><p id="archiveUsage" class="small"></p><div id="archiveList" class="transfer-list"></div>
+<p class="transfer-footnote">파일은 비공개 R2 저장소에 보관되며 Git 용량에 포함되지 않습니다. 보관량에 따라 R2 저장 비용이 발생할 수 있습니다.</p>
 </section>
 <section id="transfersPage" data-screen="transfers" aria-labelledby="transfersTitle" hidden>
 <div class="page-top"><span class="eyebrow">TEMPORARY FILE TRANSFER</span><a class="back-link" href="#home">← 대시보드 홈</a></div>
-<div class="placeholder-heading library-heading"><div><h1 id="transfersTitle" tabindex="-1">파일 전달</h1><p class="page-intro">이 PC에서 올리고, 다른 PC에서 받으세요.<br>같은 계정으로 연결하면 보관 시간 안에 파일을 받을 수 있어요.</p></div><button class="btn editable" id="transferConnect">GitHub 연결</button></div>
-<div class="library-toolbar editable"><label>보관 시간 <select id="transferMinutes"><option value="1">1분</option><option value="5">5분</option><option value="10" selected>10분</option></select></label><button class="btn primary" id="transferUpload" disabled>＋ 파일 선택</button><input type="file" id="transferFiles" multiple hidden><button class="btn" id="transferRefresh">새로고침</button></div>
-<p class="small library-note">여기에 파일을 끌어 놓아도 됩니다. 파일당 최대 5GB · 여러 파일 선택 가능<br>보관 시간은 업로드 완료부터 계산됩니다. 전송 중에는 페이지를 열어 두세요.<br>Git에 백업되지 않습니다. 만료 즉시 새 다운로드가 차단되고, 서버 파일은 만료 후 1분 주기로 정리됩니다.</p>
-<button class="btn" id="transferRetry" hidden>이어서 재시도</button><p class="small" id="transferStatus" role="status" aria-live="polite"></p><div id="transferList" class="library-grid"></div>
+<div class="placeholder-heading library-heading"><div><h1 id="transfersTitle" tabindex="-1">파일 전달</h1><p class="page-intro">Send and receive files temporarily.</p></div><button class="btn editable" id="transferConnect">GitHub 연결</button></div>
+<div class="library-toolbar editable"><label>Keep for: <select id="transferMinutes"><option value="1">1 minute</option><option value="5">5 minutes</option><option value="10" selected>10 minutes</option></select></label><button class="btn primary" id="transferUpload" disabled>＋ 파일 선택</button><input type="file" id="transferFiles" multiple hidden><button class="btn" id="transferRefresh">새로고침</button></div>
+<div class="transfer-dropzone" aria-label="File upload area"><div><span class="transfer-folder-icon" aria-hidden="true"></span><strong>Drop files here</strong></div><p>Up to 5GB per file · Multiple files supported</p></div>
+<button class="btn" id="transferRetry" hidden>이어서 재시도</button><p class="small" id="transferStatus" role="status" aria-live="polite"></p><div id="transferList" class="transfer-list"></div><p class="transfer-footnote"><span aria-hidden="true">i</span>Temporary transfer / Files expire automatically</p>
 </section>
 <section id="wirenestPage" data-screen="wirenest" aria-labelledby="wirenestTitle" hidden>
-<div class="page-top"><span class="eyebrow">WIRENEST / BACKUPS</span><a class="back-link" href="#home">← 대시보드 홈</a></div>
-<div class="placeholder-heading library-heading"><div><h1 id="wirenestTitle" tabindex="-1">WireNest</h1><p class="page-intro">배선 작업을 시작하고, 직접 저장한 .wnest 파일을 보관하세요.</p></div><div class="tools"><button class="btn editable" id="wnConnect">GitHub 연결</button><a class="btn primary" href="https://threedowon.github.io/WireNest/" target="_blank" rel="noopener noreferrer">＋ 새 작업 (새 탭) ↗</a></div></div>
-<button class="pdf-dropzone editable" id="wnUpload" type="button" disabled><strong>.wnest 파일을 여기에 놓아 백업하세요</strong><span>또는 클릭하여 파일 선택 · 파일당 최대 25MB</span><span>WireNest에서 파일 → 저장한 뒤 올려주세요. 같은 이름도 별도 백업으로 보관합니다.</span></button>
+<div class="placeholder-heading library-heading"><div><h1 id="wirenestTitle" tabindex="-1">WireNest</h1><p class="page-intro">Back up and manage your WireNest project files.</p></div><div class="tools"><a class="btn" href="https://threedowon.github.io/WireNest/" target="_blank" rel="noopener noreferrer">Open WireNest ↗</a><button class="btn" id="wnRefresh">Sync</button></div></div>
+<div class="wn-drop-frame editable"><button id="wnUpload" type="button" disabled><span class="wn-drop-icon" aria-hidden="true"></span><span class="wn-drop-copy"><strong>Drop .wnest files here to back up</strong><span>Upload saved files from WireNest.</span><small>Up to 25 MB per file · Each upload creates a new backup</small></span><span class="wn-browse">Browse…</span></button></div>
 <input id="wnFiles" type="file" accept=".wnest" multiple hidden>
-<div class="library-toolbar"><label>백업 검색<input id="wnSearch" type="search" placeholder="파일 이름으로 검색"></label><button class="btn" id="wnRefresh">새로고침</button></div>
-<p class="small" id="wnStatus" role="status" aria-live="polite"></p><p class="small" id="wnCount"></p><div id="wnList" class="library-grid"></div>
-<p class="small library-note">직접 업로드한 파일만 이 목록에 표시됩니다. WireNest에서 수정한 내용은 자동으로 백업되지 않습니다.<br><strong>WireNest로 열기</strong>로 다운로드 없이 이어서 작업하세요. 편집 후 <strong>대시보드에 백업</strong>을 누르면 새 백업이 저장됩니다. 연결 중에는 이 탭을 유지하세요.</p>
+<div class="library-toolbar"><label>Search backups:<input id="wnSearch" type="search" placeholder="Search backups" aria-label="Search backups"></label><button class="btn editable" id="wnConnect">Connect GitHub</button></div>
+<div class="wn-workspace"><div class="wn-table-wrap"><div class="wn-table" role="table" aria-label="WireNest backups"><div class="wn-table-header" role="row"><div role="columnheader"><button id="wnSortName" class="wn-sort">Name ▲</button></div><div role="columnheader"><button id="wnSortSaved" class="wn-sort">Saved</button></div><div role="columnheader"><button id="wnSortSize" class="wn-sort">Size</button></div><div role="columnheader">Actions</div></div><div id="wnList" role="rowgroup"></div></div></div><aside class="wn-preview" aria-labelledby="wnPreviewTitle"><h2 id="wnPreviewTitle">Preview</h2><div id="wnPreview" aria-live="polite">Select a backup to preview its wiring.</div><p id="wnPreviewInfo"></p></aside></div>
+<button id="wnDeleteBackup" type="button" hidden disabled>Delete selected backup</button>
+<p class="small" id="wnStatus" role="status" aria-live="polite"></p><div class="wn-warning"><span>Edits in WireNest are not backed up automatically.</span><p id="wnCount"></p></div>
 </section>
+
 <section id="pdfPage" data-screen="pdf" aria-labelledby="pdfTitle" hidden>
 <div class="page-top"><span class="eyebrow">DOCUMENT LIBRARY</span><a class="back-link" href="#home">← 대시보드 홈</a></div>
-<div class="placeholder-heading library-heading"><div><span class="availability">PRIVATE COLLECTION</span><h1 id="pdfTitle" tabindex="-1">PDF 자료실</h1><p class="page-intro">읽어야 할 문서와 다시 찾아볼 자료를 한곳에.<br>파일과 태그는 저장 즉시 다른 기기에서도 볼 수 있어요.</p></div><div class="tools editable"><button class="btn" id="pdfConnect">GitHub 연결</button><button class="btn primary" id="pdfAdd" disabled>＋ PDF 올리기</button></div></div>
-<button class="pdf-dropzone editable" id="pdfDropzone" type="button" disabled><strong>PDF를 여기로 끌어놓으세요</strong><span>놓으면 바로 업로드 · 여러 파일 가능 · 파일당 최대 10MB</span><span>또는 클릭하여 파일 선택과 태그 입력</span></button>
-<div class="library-toolbar"><label>자료 검색<input id="pdfSearch" type="search" placeholder="제목, 파일 이름, 태그 검색"></label><button class="btn" id="pdfRefresh">새로고침</button></div>
+<div class="placeholder-heading library-heading"><div><span class="availability">PRIVATE COLLECTION</span><h1 id="pdfTitle" tabindex="-1">PDF 자료실</h1><p class="page-intro">Keep documents together. Upload, tag and revisit them from any device.</p></div><div class="tools editable"><button class="btn" id="pdfConnect">GitHub 연결</button><button class="btn primary" id="pdfAdd" disabled>＋ PDF 올리기</button></div></div>
+<button class="pdf-dropzone editable" id="pdfDropzone" type="button" disabled><strong>Drop PDF files here</strong><span>Upload multiple files · Up to 10 MB each</span><span>Or click to choose files and add tags</span></button>
+<div class="library-toolbar"><label>Search documents<input id="pdfSearch" type="search" placeholder="제목, 파일 이름, 태그 검색"></label><button class="btn" id="pdfRefresh">새로고침</button></div>
 <p class="small" id="pdfStatus" role="status" aria-live="polite">GitHub 연결을 확인하고 있어요.</p>
-<div id="pdfTags" class="library-tags" aria-label="태그별 필터"></div><p class="small" id="pdfCount"></p><div class="pdf-bulkbar editable" id="pdfBulkbar"><label class="pdf-select-label"><input type="checkbox" id="pdfSelectAll"> 현재 목록 전체 선택</label><span id="pdfSelectionCount" role="status">0개 선택</span><button class="btn" id="pdfClearSelection" disabled>선택 해제</button><button class="btn" id="pdfBulkTags" disabled>선택한 PDF에 태그 추가</button><button class="btn danger" id="pdfBulkDelete" disabled>선택 삭제</button><span class="small">검색·태그를 바꾸면 선택이 해제됩니다.</span></div><div id="pdfList" class="library-grid"></div>
+<div id="pdfTags" class="library-tags" aria-label="태그별 필터"></div><p class="small" id="pdfCount"></p><div class="pdf-bulkbar editable" id="pdfBulkbar"><label class="pdf-select-label"><input type="checkbox" id="pdfSelectAll"> Select all</label><span id="pdfSelectionCount" role="status">0개 선택</span><button class="btn" id="pdfClearSelection" disabled>선택 해제</button><button class="btn" id="pdfBulkTags" disabled>선택한 PDF에 태그 추가</button><button class="btn danger" id="pdfBulkDelete" disabled>선택 삭제</button><div class="pdf-view-switch" role="group" aria-label="Document view"><button class="btn" type="button" id="pdfGridView" aria-label="Grid view" aria-pressed="true" title="Grid view">▦</button><button class="btn" type="button" id="pdfListView" aria-label="List view" aria-pressed="false" title="List view">☰</button></div></div><div id="pdfList" class="library-grid"></div>
 <p class="small library-note">PDF 한 개당 최대 10MB · 비공개 저장소에 보관됩니다.<br>자료실은 업로드·수정 시 바로 저장되며, 마일스톤의 백업·복원과 별도로 관리됩니다.</p>
 </section>
 <section id="ideasPage" data-screen="ideas" aria-labelledby="ideasTitle" hidden>
 <div class="page-top"><span class="eyebrow">IDEAS &amp; REFERENCES</span><a class="back-link" id="ideasBack" href="#home">← 대시보드 홈</a></div>
-<div class="ideas-heading"><div><span class="availability">PROJECT CANVAS</span><h1 id="ideasTitle" tabindex="-1">아이디어·레퍼런스</h1><p class="page-intro" id="ideasIntro">이미지, 영상, 메모를 자유롭게 펼쳐놓고 연결되는 생각을 모으세요.</p></div></div>
-<div class="ideas-project-row"><button class="btn" id="cardScheduleEdit" hidden>일정 정보 수정</button><label>프로젝트 보드<select id="ideasProject" aria-label="프로젝트 보드"></select></label><button class="btn" id="ideasNewProject">＋ 프로젝트 추가</button><span class="small" id="ideasCount"></span></div>
-<div class="ideas-toolbar" role="toolbar" aria-label="레퍼런스 보드 도구"><button class="btn primary" id="ideasImage">＋ 이미지</button><button class="btn" id="ideasLink">영상·링크</button><button class="btn" id="ideasNote">메모</button><button class="btn" id="ideasUndo" title="Ctrl+Z" disabled>↶</button><button class="btn" id="ideasRedo" title="Ctrl+Shift+Z" disabled>↷</button><button class="btn" id="ideasEdit" disabled>내용 수정</button><button class="btn" id="ideasDelete" disabled>삭제</button><div class="ideas-zoom-tools"><button class="btn" id="ideasZoomOut" aria-label="보드 축소">−</button><output id="ideasZoom">100%</output><button class="btn" id="ideasZoomIn" aria-label="보드 확대">＋</button><button class="btn" id="ideasFit">전체 보기</button></div></div>
+<div class="ideas-heading"><div><span class="availability">PROJECT CANVAS</span><h1 id="ideasTitle" tabindex="-1">Reference</h1><p class="page-intro" id="ideasIntro">이미지, 영상, 메모를 자유롭게 펼쳐놓고 연결되는 생각을 모으세요.</p></div></div>
+<div class="ideas-project-row"><button class="btn" id="cardScheduleEdit" hidden>일정 정보 수정</button><label>Project<select id="ideasProject" aria-label="프로젝트 보드"></select></label><button class="btn" id="ideasNewProject">＋ 프로젝트 추가</button><span class="small" id="ideasCount"></span></div>
+<div class="ideas-toolbar" role="toolbar" aria-label="레퍼런스 보드 도구"><button class="btn primary" id="ideasImage">＋ 이미지</button><button class="btn" id="ideasLink">영상·링크</button><button class="btn" id="ideasNote">메모</button><button class="btn" id="ideasUndo" title="Ctrl+Z" disabled>↶</button><button class="btn" id="ideasRedo" title="Ctrl+Shift+Z" disabled>↷</button><button class="btn" id="ideasEdit" disabled>내용 수정</button><button class="btn" id="ideasDelete" disabled>삭제</button><div class="ideas-snap-tools editable" role="group" aria-label="Alignment aids"><button class="btn" id="ideasGuides" aria-pressed="true" title="Snap to card edges, centres and spacing. Hold Alt to move freely.">Guides</button><button class="btn" id="ideasGrid" aria-pressed="false" title="Snap card positions to the grid. Hold Alt to move freely.">Grid</button><label>Spacing<select id="ideasSpacing" aria-label="Grid and gap spacing"><option value="8">8 px</option><option value="16">16 px</option><option value="24" selected>24 px</option><option value="32">32 px</option><option value="48">48 px</option></select></label></div><div class="ideas-zoom-tools"><button class="btn" id="ideasZoomOut" aria-label="보드 축소">−</button><output id="ideasZoom" hidden>100%</output><select id="ideasZoomLevel" aria-label="Board zoom"><option value="0.2">20%</option><option value="0.25">25%</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option><option id="ideasZoomCurrent" value="1" hidden>100%</option></select><button class="btn" id="ideasZoomIn" aria-label="보드 확대">＋</button><button class="btn" id="ideasFit">전체 보기</button></div></div>
 <div class="ideas-viewport" id="ideasViewport" tabindex="0" aria-label="프로젝트 레퍼런스 보드. 이미지나 영상 URL을 붙여넣으세요."><div class="ideas-world" id="ideasWorld"></div><div class="ideas-empty" id="ideasEmpty"><span class="ideas-empty-symbol" aria-hidden="true">✧</span><h2 id="ideasEmptyTitle">프로젝트를 선택해 보드를 시작하세요</h2><p>이미지 복사 후 Ctrl+V · 영상 URL 붙여넣기<br>파일을 끌어놓거나 위의 도구로 자료를 추가할 수도 있어요.</p></div></div>
-<p class="ideas-help">메모는 메모지 안에서 바로 입력 · 카드 위 이동 핸들을 끌어 배치 · 모서리로 크기 조절 · 빈 공간 드래그로 보드 이동 · Ctrl+휠로 확대/축소 · Ctrl+Z로 실행 취소<br>영상: YouTube / Vimeo / MP4·WebM URL · 이미지: 파일당 최대 20MB</p>
+<p class="ideas-help">Guides: align cards &amp; match spacing · Grid: snap to grid · Alt-drag: move freely<br>메모는 메모지 안에서 바로 입력 · 카드 위 이동 핸들을 끌어 배치 · 모서리로 크기 조절 · 빈 공간 드래그로 보드 이동 · Ctrl+휠로 확대/축소 · Ctrl+Z로 실행 취소<br>영상: YouTube / Vimeo / MP4·WebM URL · 이미지: 파일당 최대 20MB</p>
 <div class="ideas-sync-strip"><p class="small" id="ideasStatus" role="status" aria-live="polite">보드를 준비하고 있어요…</p><div class="tools"><button class="btn" id="ideasConnect">GitHub 연결</button><button class="btn" id="ideasRefresh">동기화</button><button class="btn" id="ideasResolve" hidden>내 변경을 복사해 보관하고 최신 보드 열기</button></div></div>
 <div class="ideas-save-row"><details><summary>보드 백업·불러오기</summary><p class="small">GitHub 연결 후 이미지·영상·메모와 배치가 비공개 저장소에 자동 저장됩니다.<br>다른 컴퓨터에서도 같은 GitHub 계정으로 연결하면 이어서 볼 수 있어요. 오프라인 변경은 이 기기에 보관됩니다.</p><div class="tools"><button class="btn" id="ideasExport">보드 백업</button><button class="btn" id="ideasImport">백업 추가하기</button><button class="btn" id="ideasRetry">다시 저장</button></div></details></div>
 </section>
@@ -236,12 +321,12 @@ html[data-active-page="home"] .side{display:none}
 <div id="milestoneSync" class="sectionhead editable milestone-sync"><div class="tools"><button class="btn" id="connectGithub">GitHub 연결</button><button class="btn" id="cloudSave" title="GitHub의 최신 내용을 확인하고 미저장 변경을 지금 동기화합니다">동기화</button><button class="btn" id="cloudRestore" hidden>내 변경 JSON 보관 후 최신 일정 열기</button></div></div>
 <div id="projectOverview">
 <div class="page-top"><span class="eyebrow">PROJECTS / OVERVIEW</span><a class="back-link" href="#home">← 대시보드 홈</a></div>
-<div class="head projects-heading"><div><h1 id="projectsTitle" tabindex="-1">프로젝트</h1><p class="page-intro">전체 흐름은 한눈에, 자세한 일정은 프로젝트 안에서.</p></div><button class="btn primary editable" id="newProject">＋ 프로젝트 추가</button></div>
-<div class="sectionhead"><h2>프로젝트 목록 <span class="small" id="projectCount"></span></h2><div class="tools"><button class="btn danger editable" id="deleteSelectedProjects" disabled>선택한 프로젝트 삭제</button><button class="btn" id="selectAllProjects">전체 선택</button><button class="btn" id="clearProjects">선택 해제</button></div></div>
-<p class="small">체크박스로 로드맵에 표시하거나 삭제할 프로젝트를 선택하세요. 프로젝트 이름을 누르면 캘린더와 상세 일정을 볼 수 있어요.</p>
+<div class="head projects-heading"><div><h1 id="projectsTitle" tabindex="-1">프로젝트</h1><p class="page-intro">Explore your projects and open one to see its schedule.</p></div><button class="btn primary editable" id="newProject">＋ 프로젝트 추가</button></div>
+<div class="sectionhead"><h2>Projects <span class="small" id="projectCount"></span></h2><div class="tools"><button class="btn danger editable" id="deleteSelectedProjects" disabled>선택한 프로젝트 삭제</button><button class="btn" id="selectAllProjects">전체 선택</button><button class="btn" id="clearProjects">선택 해제</button></div></div>
+<p class="small">체크박스로 로드맵에 표시하거나 삭제할 프로젝트를 선택하세요. 프로젝트 이름을 누르면 캘린더, 연결 맵과 상세 일정을 볼 수 있어요.</p>
 <div id="projectList" class="project-list"></div>
 <section id="roadmapView">
-<div class="sectionhead roadmap-heading"><div><div class="eyebrow">PROJECT ROADMAP</div><h2>한눈에 보는 프로젝트 일정</h2><p class="small">목록에서 체크한 프로젝트만 모아 보고 공유하세요.</p></div><span class="small" id="selectionSummary" role="status"></span></div>
+<div class="sectionhead roadmap-heading"><div><div class="eyebrow">PROJECT ROADMAP</div><h2 id="roadmapTitle">한눈에 보는 프로젝트 일정</h2><p class="small" id="roadmapDescription">Select projects above to explore and share their roadmap.</p></div><span class="small" id="selectionSummary" role="status"></span></div>
 <div class="roadmap-controls">
 <div class="map-view-switch" role="group" aria-label="일정 보기"><button class="btn primary" data-map-view="connections" aria-pressed="true">연결 맵</button><button class="btn" data-map-view="timeline" aria-pressed="false">기간 로드맵</button></div>
 <div class="roadmap-toolbar"><div class="roadmap-legend" id="timelineLegend" hidden></div><div class="tools"><button class="btn primary" id="share">↓ 현재 보기 HTML</button><button class="btn" id="exportPng">↓ PNG 이미지</button><button class="btn" id="printRoadmap">인쇄 / PDF</button></div></div>
@@ -254,17 +339,41 @@ html[data-active-page="home"] .side{display:none}
 </section>
 </div>
 <div id="projectDetail" hidden>
-<a class="back-link milestone-back" href="#milestones">← 프로젝트 목록</a>
+<a class="back-link milestone-back" href="#milestones">Back to projects</a>
 <div class="top"><span class="small">PROJECT MANAGEMENT / MILESTONES</span><button class="btn editable" id="addDetailMilestone">＋ 일정 추가</button></div><div class="head"><div><h1 id="title" tabindex="-1"></h1><div id="desc" class="muted"></div></div><div class="tools editable"><button class="btn" id="editProject">프로젝트 수정</button></div></div>
 <div class="stats"><div class="stat"><span class="small">전체 진행률</span><b id="progress">0%</b><div class="bar"><i id="fill"></i></div></div><div class="stat"><span class="small">완료</span><b id="completed">0 / 0</b></div><div class="stat"><span class="small">마지막 업데이트</span><b style="font-size:16px" id="updated">—</b></div></div>
-<div class="tabs"><button class="tab active" data-tab="calendar">캘린더</button><button class="tab" data-tab="timeline">상세 일정</button><button class="tab" data-tab="history">업데이트 히스토리</button></div>
+<div class="tabs"><button class="tab active" data-tab="calendar">캘린더</button><button class="tab" data-tab="connections">연결 맵</button><button class="tab" data-tab="timeline">상세 일정</button><button class="tab" data-tab="history">업데이트 히스토리</button></div>
 
-<section id="timelineView"><div class="sectionhead"><h2>마일스톤 타임라인</h2><button class="btn editable" id="addMilestone">＋ 마일스톤</button></div><div id="milestones" class="items"></div></section>
+<section id="connectionsView" aria-label="현재 프로젝트 연결 맵" hidden></section>
+<section id="timelineView"><div class="sectionhead"><h2>Milestone timeline</h2><button class="btn editable" id="addMilestone">＋ 마일스톤</button></div><div id="milestones" class="items"></div></section>
 <section id="calendarView" hidden><div class="calendar"><div class="calhead"><strong id="month"></strong><div role="group" aria-label="월 이동"><button class="btn" id="prevMonth" aria-label="이전 달">‹</button><button class="btn" id="today">오늘</button><button class="btn" id="nextMonth" aria-label="다음 달">›</button></div></div><div class="calgrid" id="calgrid"></div></div><div class="daydetails"><div class="sectionhead"><h2 id="dayTitle"></h2><button class="btn editable" id="addOnDate">＋ 이 날짜에 추가</button></div><div id="dayItems"></div></div></section>
-<section id="historyView" hidden><div class="sectionhead"><h2>업데이트 히스토리</h2><button class="btn editable" id="addNote">＋ 메모 추가</button></div><div id="history"></div></section>
+<section id="historyView" hidden><div class="sectionhead"><h2>Update history</h2><button class="btn editable" id="addNote">＋ 메모 추가</button></div><div id="history"></div></section>
 </div>
 <details class="project-backup editable"><summary>파일 백업·불러오기 <span class="small" id="saveState">● 이 기기에 저장됨</span></summary><p class="small">GitHub 연결 후 프로젝트·일정·연결 맵 배치가 자동 저장됩니다. 다른 컴퓨터에서도 같은 계정으로 연결해 주세요.<br>오프라인 변경은 이 기기에 보관되며, 연결되면 다시 저장합니다.</p><div class="tools"><button class="btn" id="import">JSON 불러오기</button><button class="btn" id="backup">JSON 백업</button><button class="btn" id="cloudBackup" hidden>이전 기기 변경 JSON</button></div></details>
 </section></main></div>
+<div class="retro-taskbar" lang="en"><button type="button" class="retro-start" id="retroStart" aria-expanded="false" aria-controls="retroStartMenu"><img src="assets/dashboard-objects/retro-v1/computer.png" alt="" decoding="async"><span>Start</span></button><nav aria-label="Taskbar navigation"><a class="retro-task" href="#home" data-page="home"><img src="assets/dashboard-objects/retro-v1/computer.png" alt="" decoding="async"><span>Home</span></a>
+<a class="retro-task" href="#milestones" data-page="milestones"><img src="assets/dashboard-objects/retro-v1/milestones.png" alt="" decoding="async"><span>Milestones</span></a>
+<a class="retro-task" href="#pdf" data-page="pdf"><img src="assets/dashboard-objects/retro-v1/library.png" alt="" decoding="async"><span>PDF Library</span></a>
+<a class="retro-task" href="#ideas" data-page="ideas"><img src="assets/dashboard-objects/retro-v1/ideas.png" alt="" decoding="async"><span>Reference</span></a>
+<a class="retro-task" href="#wirenest" data-page="wirenest"><img src="assets/dashboard-objects/retro-v1/wirenest.png" alt="" decoding="async"><span>WireNest</span></a>
+<a class="retro-task" href="#archive" data-page="archive"><img src="assets/dashboard-objects/retro-v1/transfers.png" alt="" decoding="async"><span>파일 보관함</span></a>
+<a class="retro-task" href="#memo" data-page="memo"><span aria-hidden="true">▤</span><span>Memo</span></a>
+<a class="retro-task" href="#transfers" data-page="transfers"><img src="assets/dashboard-objects/retro-v1/transfers.png" alt="" decoding="async"><span>File Transfer</span></a>
+<a class="retro-task" href="#signaltester" data-page="signaltester"><img src="assets/dashboard-objects/retro-v1/signaltester.png" alt="" decoding="async"><span>Signal Tester</span></a>
+<a class="retro-task" href="#arduino" data-page="arduino"><img src="assets/dashboard-objects/retro-v1/arduino.svg" alt="" decoding="async"><span>Arduino Sketchbook</span></a>
+
+<a class="retro-task" href="#hardware" data-page="hardware"><img src="assets/dashboard-objects/retro-v1/hardware.png" alt="" decoding="async"><span>Hardware Sheet</span></a></nav><time id="retroClock" class="retro-clock" aria-label="Current time"></time></div>
+<nav class="retro-start-menu" lang="en" id="retroStartMenu" aria-label="Start menu" hidden><a href="#home"><img src="assets/dashboard-objects/retro-v1/computer.png" alt="" decoding="async"><span>Home</span></a>
+<a href="#milestones"><img src="assets/dashboard-objects/retro-v1/milestones.png" alt="" decoding="async"><span>Milestones</span></a>
+<a href="#memo"><img src="assets/dashboard-objects/retro-v1/library.png" alt="" decoding="async"><span>Memo</span></a>
+<a href="#pdf"><img src="assets/dashboard-objects/retro-v1/library.png" alt="" decoding="async"><span>PDF Library</span></a>
+<a href="#ideas"><img src="assets/dashboard-objects/retro-v1/ideas.png" alt="" decoding="async"><span>Reference</span></a>
+<a href="#wirenest"><img src="assets/dashboard-objects/retro-v1/wirenest.png" alt="" decoding="async"><span>WireNest</span></a>
+<a href="#signaltester"><img src="assets/dashboard-objects/retro-v1/signaltester.png" alt="" decoding="async"><span>Signal Tester</span></a>
+<a href="#arduino"><img src="assets/dashboard-objects/retro-v1/arduino.svg" alt="" decoding="async"><span>Arduino Sketchbook</span></a>
+
+<a href="#hardware"><img src="assets/dashboard-objects/retro-v1/hardware.png" alt="" decoding="async"><span>Hardware Sheet</span></a>
+<a href="#archive"><img src="assets/dashboard-objects/retro-v1/transfers.png" alt=""><span>파일 보관함</span></a><a href="#transfers"><img src="assets/dashboard-objects/retro-v1/transfers.png" alt="" decoding="async"><span>File Transfer</span></a><button type="button" data-retro-action="note">Quick Note</button></nav>
 <dialog id="modal"><h2 id="modalTitle"></h2><form id="form"><div class="formgrid" id="fields"></div><div class="footer"><button type="button" class="btn danger" id="remove">삭제</button><div><button type="button" class="btn" id="cancel">취소</button> <button class="btn primary" type="submit">저장</button></div></div></form></dialog>
 <input type="file" accept=".json,application/json" id="file" hidden>
 <input type="file" id="ideasFiles" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" multiple hidden><input type="file" id="ideasBackupFile" accept=".json,application/json" hidden>
@@ -273,12 +382,15 @@ html[data-active-page="home"] .side{display:none}
 <dialog id="pdfBulkTagModal" aria-labelledby="pdfBulkTagTitle"><h2 id="pdfBulkTagTitle">선택한 PDF에 태그 추가</h2><p id="pdfBulkTagNames" class="pdf-bulk-names"></p><form id="pdfBulkTagForm" class="formgrid"><label>추가할 태그<input id="pdfBulkTagInput" required placeholder="예: 설계, 참고자료" maxlength="820"></label><p class="small">쉼표로 구분해주세요. 기존 태그는 유지하고, 중복 태그는 한 번만 추가합니다.</p><p id="pdfBulkTagStatus" role="status" aria-live="polite"></p><div class="tools"><button class="btn" type="button" id="pdfBulkTagCancel">취소</button><button class="btn primary" id="pdfBulkTagConfirm">태그 추가</button></div></form></dialog>
 <dialog id="pdfDeleteModal" aria-labelledby="pdfDeleteTitle"><h2 id="pdfDeleteTitle">PDF를 삭제할까요?</h2><p id="pdfDeleteName" style="overflow-wrap:anywhere"></p><p class="small">자료실 목록과 PDF 파일이 함께 삭제됩니다.<br>이전 파일은 비공개 GitHub 변경 기록에 남습니다.</p><p id="pdfDeleteStatus" role="status" aria-live="polite"></p><div class="tools"><button class="btn" id="pdfDeleteCancel">취소</button><button class="btn danger" id="pdfDeleteConfirm">PDF 삭제</button></div></dialog>
 <dialog id="pdfViewer" aria-labelledby="pdfViewerTitle"><div class="sectionhead"><h2 id="pdfViewerTitle">PDF 보기</h2><button class="btn" id="pdfViewerClose">닫기</button></div><p class="small">미리보기가 표시되지 않으면 파일을 내려받아 열어주세요. <a id="pdfDownload">PDF 다운로드</a></p><iframe id="pdfFrame" title="PDF 미리보기"></iframe></dialog>
-<script src="assets/wirenest.js?v=20261119-direct-open" defer></script>
-<script src="assets/transfers.js?v=20261118-resume" defer></script>
-<script src="library.js?v=20261118-bulk" defer></script>
+<script src="assets/wirenest-preview.js?v=20261122-v1" defer></script>
+<script src="assets/wirenest.js?v=20261122-delete-key-v1" defer></script>
+<script src="assets/archive.js?v=20261126" defer></script>
+<script src="assets/transfers.js?v=20261122-transfer-table-v1" defer></script>
+<script src="library.js?v=20261122-pdf-previews-v1" defer></script>
+<script type="module" src="assets/pdf-thumbnails.mjs?v=20261122-v1"></script>
 <script type="application/json" id="seed">null</script>
 <script>
-(function(){
+(async function(){
 "use strict";
 document.querySelectorAll("[data-window-link]").forEach(link=>link.addEventListener("click",event=>{
  if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
@@ -291,6 +403,9 @@ const id=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random
 function fresh(){let t=iso(),p={id:id(),name:"첫 번째 프로젝트",description:"프로젝트 목표와 마일스톤을 기록해 보세요.",updatedAt:t,milestones:[],history:[]};return {version:1,selectedId:p.id,projects:[p]};}
 function safe(v){if(!v||!Array.isArray(v.projects))throw Error("지원하지 않는 데이터 형식");return {version:1,selectedId:v.selectedId,mapColumns:DependencyMap.columnCount(v.mapColumns),mapView:v.mapView==="timeline"?"timeline":"connections",roadmapIds:Array.isArray(v.roadmapIds)?v.roadmapIds.map(String):null,projects:v.projects.map(p=>({id:String(p.id||id()),name:String(p.name||"제목 없음"),flowColumns:Number.isInteger(p.flowColumns)&&DependencyMap.column(p.flowColumns-1)!==null?p.flowColumns:null,description:String(p.description||""),updatedAt:p.updatedAt||iso(),milestones:Array.isArray(p.milestones)?p.milestones.map(m=>({id:String(m.id||id()),title:String(m.title||""),details:String(m.details||""),due:String(m.due||""),dependsOn:DependencyMap.normalize(m.dependsOn),flowColumn:DependencyMap.column(m.flowColumn),flowProjectColumn:DependencyMap.column(m.flowProjectColumn),start:String(m.start||""),group:String(m.group||""),color:Object.hasOwn(Roadmap.colors,m.color)?m.color:"blue",status:status[m.status]?m.status:"todo"})):[],history:Array.isArray(p.history)?p.history:[]}))};}
 let state;try{state=safe(JSON.parse($("seed").textContent)||JSON.parse(localStorage.getItem(key)));}catch{state=fresh();}
+const localPreview=globalThis.LocalMilestonePreview?.enabled(location.hostname,readonly)||false;
+let previewError="";
+if(localPreview){try{state=await LocalMilestonePreview.load({storage:localStorage,key,normalize:safe,fetcher:fetch.bind(window)})||state;}catch(error){previewError=error.message;}}
 const editableSnapshot=()=>({projects:state.projects,mapColumns:DependencyMap.columnCount(state.mapColumns)});
 let editHistory=EditHistory.create(editableSnapshot());
 let milestoneCloud=null;
@@ -312,7 +427,7 @@ document.addEventListener("keydown",e=>{
 });
 let tab="calendar",month=new Date(),selected=day(),edit=null,detailId=null;
 const current=()=>state.projects.find(p=>p.id===state.selectedId)||state.projects[0];
-const pages={home:"Home",milestones:"Milestones",pdf:"PDF Library",ideas:"Ideas & References",wirenest:"WireNest",transfers:"File Transfer",signaltester:"Signal Tester",hardware:"Hardware Sheet"};
+const pages={home:"Home",memo:"Memo",milestones:"Milestones",pdf:"PDF Library",ideas:"Reference",wirenest:"WireNest",transfers:"File Transfer",archive:"파일 보관함",signaltester:"Signal Tester",hardware:"Hardware Sheet",arduino:"Arduino Sketchbook"};
 const projectHref=pid=>"#milestones/"+encodeURIComponent(pid);
 function route(focus=false){
  const requested=location.hash.slice(1),isProject=requested.startsWith("milestones/");
@@ -330,6 +445,7 @@ function route(focus=false){
   if(detailId!==project.id){tab="calendar";month=new Date();selected=day();}
   state.selectedId=project.id;
  }
+ if(detailId!==(project?.id||null))flowEditor?.cancel();
  detailId=project?.id||null;
  const syncAnchor=$(detailId?"projectDetail":"projectOverview").querySelector(".head");
  if(syncAnchor.nextElementSibling!==$("milestoneSync"))syncAnchor.after($("milestoneSync"));
@@ -348,7 +464,7 @@ const cardHref=(pid,mid)=>"#card/"+encodeURIComponent(pid)+"/"+encodeURIComponen
 let cardBoardRoute=null,cardBoardRequest=0;
 async function syncCardBoard(project,milestone){
  const target=milestone?cardHref(project.id,milestone.id):null;
- $("ideasTitle").textContent=milestone?milestone.title:"아이디어·레퍼런스";
+ $("ideasTitle").textContent=milestone?milestone.title:"Reference";
  $("ideasIntro").textContent=milestone?project.name+" · 이 일정의 이미지와 메모를 자유롭게 정리하세요.":"이미지, 영상, 메모를 자유롭게 펼쳐놓고 연결되는 생각을 모으세요.";
  $("ideasBack").href=milestone?"#milestones":"#home";
  $("ideasBack").textContent=milestone?"← 마일스톤으로 돌아가기":"← 대시보드 홈";
@@ -369,6 +485,8 @@ async function syncCardBoard(project,milestone){
  finally{if(request===cardBoardRequest)$("ideasPage").inert=false;}
 }
 function selectedProjects(){return Roadmap.selectedProjects(state.projects,state.roadmapIds);}
+function mapProjects(){return detailId?state.projects.filter(p=>p.id===detailId):selectedProjects();}
+function activeMapView(){return detailId?"connections":state.mapView||"connections";}
 let mapScale=1,mapFit=null,flowEditor=null,mapDrawing=null,ideasBoard=null;
 function applyMapZoom(){
  const board=$("roadmapBoard"),svg=board.querySelector("svg");
@@ -387,7 +505,7 @@ $("mapZoomOut").onclick=()=>zoomMap(-0.1);$("mapZoomIn").onclick=()=>zoomMap(0.1
 $("mapFitWidth").onclick=()=>{mapFit="width";applyMapZoom();$("roadmapBoard").scrollTop=0;$("roadmapBoard").scrollLeft=0;};
 $("mapFitAll").onclick=()=>{mapFit="all";applyMapZoom();$("roadmapBoard").scrollTop=0;$("roadmapBoard").scrollLeft=0;};
 window.addEventListener("resize",applyMapZoom);
-function drawOverview(project,options){return state.mapView==="timeline"?Roadmap.svg(project,day(),options):DependencyMap.svg({...project,mapColumns:state.mapColumns,name:project.name==="프로젝트 로드맵"?"프로젝트 연결 맵":project.name},day(),options);}
+function drawOverview(project,options){return activeMapView()==="timeline"?Roadmap.svg(project,day(),options):DependencyMap.svg({...project,mapColumns:state.mapColumns,name:project.name==="프로젝트 로드맵"?"프로젝트 연결 맵":project.name},day(),options);}
 function renderOverview(){
  const chosen=selectedProjects(),ids=new Set(chosen.map(p=>p.id));
  $("deleteSelectedProjects").disabled=readonly||!chosen.length;
@@ -396,15 +514,21 @@ function renderOverview(){
  $("projectList").innerHTML=state.projects.length?state.projects.map(p=>{
   const done=p.milestones.filter(m=>m.status==="done").length,total=p.milestones.length,rate=total?Math.round(done/total*100):0;
   const next=p.milestones.filter(m=>m.status!=="done"&&Roadmap.date(m.due)!==null).sort((a,b)=>a.due.localeCompare(b.due))[0];
-  return '<article class="project-list-row '+(ids.has(p.id)?'is-selected':'')+'"><label class="project-check"><input type="checkbox" data-project-check="'+esc(p.id)+'" '+(ids.has(p.id)?'checked':'')+' aria-label="'+esc(p.name)+' 로드맵에 표시"><span>로드맵 표시</span></label><a class="project-detail-link" href="'+esc(projectHref(p.id))+'"><div class="project-summary"><h3>'+esc(p.name)+'</h3><p>'+esc(p.description||"프로젝트 설명을 추가해 보세요.")+'</p></div><div class="project-list-progress"><b>'+rate+'%</b><span>완료 '+done+' / '+total+'</span><div class="bar"><i style="width:'+rate+'%"></i></div></div><div class="project-next"><span>다음 목표일</span><b>'+esc(next?.due||"—")+'</b><span>'+esc(next?.title||"예정된 일정 없음")+'</span></div><span class="project-open">상세 보기 ↗</span></a></article>';
+  return '<article class="project-list-row '+(ids.has(p.id)?'is-selected':'')+'"><label class="project-check"><input type="checkbox" data-project-check="'+esc(p.id)+'" '+(ids.has(p.id)?'checked':'')+' aria-label="'+esc(p.name)+' 로드맵에 표시"><span>로드맵 표시</span></label><a class="project-detail-link" href="'+esc(projectHref(p.id))+'"><div class="project-summary"><h3>'+esc(p.name)+'</h3><p>'+esc(p.description||"프로젝트 설명을 추가해 보세요.")+'</p></div><div class="project-list-progress"><b>'+rate+'%</b><span>완료 '+done+' / '+total+'</span><div class="bar"><i style="width:'+rate+'%"></i></div></div><div class="project-updated"><time datetime="'+esc(p.updatedAt||'')+'">'+esc(p.updatedAt?new Date(p.updatedAt).toLocaleString('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—')+'</time></div><div class="project-next"><span>다음 목표일</span><b>'+esc(next?.due||"—")+'</b><span>'+esc(next?.title||"예정된 일정 없음")+'</span></div><span class="project-open">상세 보기 ↗</span></a></article>';
  }).join(""):'<div class="empty">프로젝트를 추가해 목표와 일정을 모아 보세요.</div>';
- $("selectionSummary").textContent=chosen.length+" / "+state.projects.length+"개 프로젝트 표시 중";
- for(const name of ["share","exportPng","printRoadmap"])$(name).disabled=!chosen.length;
- document.querySelectorAll("[data-map-view]").forEach(b=>{const active=b.dataset.mapView===(state.mapView||"connections");b.classList.toggle("primary",active);b.setAttribute("aria-pressed",String(active));});
+ const displayed=mapProjects(),view=activeMapView(),host=$(detailId?"connectionsView":"projectOverview");
+ if($("roadmapView").parentElement!==host){host.append($("roadmapView"));$("exportStatus").textContent="";$("roadmapBoard").scrollTop=0;$("roadmapBoard").scrollLeft=0;}
+ $("connectionsView").hidden=tab!=="connections";
+ $("roadmapTitle").textContent=detailId?"프로젝트 연결 맵":"한눈에 보는 프로젝트 일정";
+ $("roadmapDescription").textContent=detailId?"이 프로젝트의 일정과 연결 관계를 보고 공유하세요.":"Select projects above to explore and share their roadmap.";
+ $("selectionSummary").textContent=detailId?displayed[0]?.name||"":chosen.length+" / "+state.projects.length+"개 프로젝트 표시 중";
+ document.querySelector(".map-view-switch").hidden=!!detailId;
+ for(const name of ["share","exportPng","printRoadmap"])$(name).disabled=!displayed.length;
+ document.querySelectorAll("[data-map-view]").forEach(b=>{const active=b.dataset.mapView===view;b.classList.toggle("primary",active);b.setAttribute("aria-pressed",String(active));});
  $("timelineLegend").hidden=true;
- $("roadmapBoard").dataset.view=state.mapView||"connections";
- $("roadmapBoard").setAttribute("aria-label",state.mapView==="timeline"?"월별 기간 로드맵":"주차별 프로젝트 연결 맵");
- mapDrawing=chosen.length?drawOverview(Roadmap.portfolio(chosen),{interactive:true}):null;
+ $("roadmapBoard").dataset.view=view;
+ $("roadmapBoard").setAttribute("aria-label",view==="timeline"?"월별 기간 로드맵":"주차별 프로젝트 연결 맵");
+ mapDrawing=displayed.length?drawOverview(Roadmap.portfolio(displayed),{interactive:true}):null;
  $("roadmapBoard").innerHTML=mapDrawing?mapDrawing.markup:'<div class="empty">로드맵에 표시할 프로젝트를 목록에서 선택해 주세요.</div>';
  applyMapZoom();
  flowEditor?.refresh();
@@ -422,13 +546,13 @@ $("homeMilestoneSummary").textContent=state.projects.length+" project"+(state.pr
 const p=current();if(!p){$("title").textContent="프로젝트 없음";return;}state.selectedId=p.id;
 $("title").textContent=p.name;$("desc").textContent=p.description;let n=p.milestones.length,k=p.milestones.filter(m=>m.status==="done").length,rate=n?Math.round(100*k/n):0;
 $("progress").textContent=rate+"%";$("fill").style.width=rate+"%";$("completed").textContent=k+" / "+n;$("updated").textContent=displayDate(p.updatedAt);
-document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));["timeline","calendar","history"].forEach(x=>$(x+"View").hidden=x!==tab);
+document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));["timeline","calendar","connections","history"].forEach(x=>$(x+"View").hidden=x!==tab);
 $("milestones").innerHTML=p.milestones.length?p.milestones.slice().sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999")).map(m=>'<div class="item"><div class="row"><div><h3>'+esc(m.title)+'</h3><span class="tag '+esc(m.status)+'">'+status[m.status]+'</span> <span class="small">'+esc(m.group?m.group+" · ":"")+esc(m.start?m.start+" ~ ":"목표일 ")+esc(displayDate(m.due))+'</span></div>'+(readonly?"":'<button class="btn" data-m="'+esc(m.id)+'">수정</button>')+'</div>'+(m.details?'<p>'+esc(m.details)+'</p>':"")+dependencySummary(m)+'</div>').join(""):'<div class="empty">아직 마일스톤이 없어요. 첫 마일스톤을 추가해 보세요.</div>';
 $("history").innerHTML=p.history.length?p.history.map(h=>'<div class="log"><b>'+esc(h.title)+'</b><div class="small">'+esc(new Date(h.at).toLocaleString("ko-KR"))+'</div>'+(h.details?'<p>'+esc(h.details)+'</p>':"")+'</div>').join(""):'<div class="empty">아직 업데이트 기록이 없어요.</div>';
 drawCalendar();}
-function drawCalendar(){let p=current(),y=month.getFullYear(),m=month.getMonth();$("month").textContent=y+"년 "+(m+1)+"월";let first=new Date(y,m,1).getDay(),max=new Date(y,m+1,0).getDate();let s=["일","월","화","수","목","금","토"].map(x=>'<div class="weekday">'+x+'</div>').join("");
-for(let i=0;i<42;i++){let d=new Date(y,m,1-first+i),ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");let ms=p.milestones.filter(x=>x.due===ds);s+='<button class="day '+(d.getMonth()!==m?"out ":"")+(ds===selected?"selected ":"")+(ds===day()?"today":"")+'" data-day="'+ds+'"><span class="num">'+d.getDate()+'</span>'+ms.slice(0,3).map(x=>'<span class="event '+esc(x.status)+'">'+esc(x.title)+'</span>').join("")+(ms.length>3?'<span class="small">+'+(ms.length-3)+'개</span>':"")+'</button>';}
-$("calgrid").innerHTML=s;$("dayTitle").textContent=selected+" 마일스톤";let ms=p.milestones.filter(x=>x.due===selected);$("dayItems").innerHTML=ms.length?ms.map(x=>'<div class="item row"><div><b>'+esc(x.title)+'</b> <span class="tag '+esc(x.status)+'">'+status[x.status]+'</span></div>'+(readonly?"":'<button class="btn" data-m="'+esc(x.id)+'">수정</button>')+'</div>').join(""):'<p class="small">이 날짜에는 마일스톤이 없어요.</p>';}
+function drawCalendar(){let p=current(),y=month.getFullYear(),m=month.getMonth();$("month").textContent=month.toLocaleDateString("en-US",{month:"long",year:"numeric"});let first=new Date(y,m,1).getDay(),max=new Date(y,m+1,0).getDate();let s=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(x=>'<div class="weekday">'+x+'</div>').join("");
+for(let i=0;i<Math.ceil((first+max)/7)*7;i++){let d=new Date(y,m,1-first+i),ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");let ms=p.milestones.filter(x=>x.due===ds);s+='<button class="day '+(d.getMonth()!==m?"out ":"")+(ds===selected?"selected ":"")+(ds===day()?"today":"")+'" data-day="'+ds+'"><span class="num">'+d.getDate()+'</span>'+ms.slice(0,3).map(x=>'<span class="event '+esc(x.status)+'">'+esc(x.title)+'</span>').join("")+(ms.length>3?'<span class="small">+'+(ms.length-3)+'개</span>':"")+'</button>';}
+$("calgrid").innerHTML=s;$("dayTitle").textContent=new Date(selected+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"});let ms=p.milestones.filter(x=>x.due===selected);$("dayItems").innerHTML=ms.length?ms.map(x=>'<div class="item row"><div><b>'+esc(x.title)+'</b> <span class="tag '+esc(x.status)+'">'+status[x.status]+'</span></div>'+(readonly?"":'<button class="btn" data-m="'+esc(x.id)+'">Edit</button>')+'</div>').join(""):'<p class="small">No milestones on this date.</p>';}
 function dependencyFields(project,milestone){
  const refs=DependencyMap.normalize(milestone?.dependsOn),chosen=new Set(refs.map(r=>DependencyMap.key(r.projectId,r.milestoneId))),seen=new Set();
  const groups=state.projects.map(p=>{
@@ -446,8 +570,8 @@ function dependencySummary(m){
  return '<div class="dependency-summary"><span class="small">선행 일정</span>'+refs.map(r=>{const p=state.projects.find(p=>p.id===r.projectId),source=p?.milestones.find(m=>m.id===r.milestoneId);return source?'<a href="'+esc(projectHref(p.id))+'">'+esc(p.name)+' / '+esc(source.title)+' <span class="tag '+esc(source.status)+'">'+status[source.status]+'</span></a>':'<span class="small">연결 대상 없음</span>';}).join("")+'</div>';
 }
 function field(label,name,value,type){return '<label>'+label+(type==="textarea"?'<textarea name="'+name+'">'+esc(value)+'</textarea>':'<input type="'+(type||"text")+'" name="'+name+'" value="'+esc(value)+'" '+(name==="title"||name==="name"?"required":"")+' />')+'</label>';}
-function open(kind,mid,due){if(readonly)return;let p=current(),m=kind==="milestone"?p.milestones.find(x=>x.id===mid):null;edit={kind,mid};$("modalTitle").textContent=kind==="project"?(mid?"프로젝트 수정":"프로젝트 추가"):kind==="note"?"업데이트 메모":m?"마일스톤 수정":"마일스톤 추가";
-let f=kind==="project"?field("프로젝트 이름","name",mid?p.name:"")+field("프로젝트 설명","description",mid?p.description:"","textarea"):kind==="note"?field("제목","title","")+field("내용","details","","textarea"):field("마일스톤 제목","title",m?.title||"")+field("상세 내용","details",m?.details||"","textarea")+field("업무 구분","group",m?.group||"")+'<p class="form-hint">예: 현장 운영, 보이스 오브. 같은 구분의 일정은 한 행에 모입니다.</p><div class="date-fields">'+field("시작일","start",m?.start||"","date")+field("종료일 / 목표일","due",m?.due||due||"","date")+'</div><p class="form-hint">시작일을 비우면 목표일 하루로 표시합니다. 날짜가 없으면 미정 일정으로 표시합니다.</p><label>막대 색상<select name="color">'+Object.entries(Roadmap.colors).map(([key,[label]])=>'<option value="'+key+'" '+((m?.color||"blue")===key?"selected":"")+'>'+label+'</option>').join("")+'</select></label>'+'<label>상태<select name="status">'+Object.keys(status).map(k=>'<option value="'+k+'" '+((m?.status||"todo")===k?"selected":"")+'>'+status[k]+'</option>').join("")+'</select></label>';
+function open(kind,mid,due,defaults={}){if(readonly)return;let p=current(),m=kind==="milestone"?p.milestones.find(x=>x.id===mid):null;edit={kind,mid,flowProjectColumn:defaults.flowProjectColumn};$("modalTitle").textContent=kind==="project"?(mid?"프로젝트 수정":"프로젝트 추가"):kind==="note"?"업데이트 메모":m?"마일스톤 수정":"마일스톤 추가";
+let f=kind==="project"?field("프로젝트 이름","name",mid?p.name:"")+field("프로젝트 설명","description",mid?p.description:"","textarea"):kind==="note"?field("제목","title","")+field("내용","details","","textarea"):field("마일스톤 제목","title",m?.title||"")+field("상세 내용","details",m?.details||"","textarea")+field("업무 구분","group",m?.group||"")+'<p class="form-hint">세부 업무를 자유롭게 적으세요. 기간 로드맵은 아래 일정 유형으로 묶어 표시합니다.</p><div class="date-fields">'+field("시작일","start",m?.start??defaults.start??"","date")+field("종료일 / 목표일","due",m?.due||due||"","date")+'</div><p class="form-hint">시작일을 비우면 목표일 하루로 표시합니다. 날짜가 없으면 미정 일정으로 표시합니다.</p><label>일정 유형<select name="color">'+Object.entries(Roadmap.colors).map(([key,[label]])=>'<option value="'+key+'" '+((m?.color||"blue")===key?"selected":"")+'>'+label+'</option>').join("")+'</select></label>'+'<label>상태<select name="status">'+Object.keys(status).map(k=>'<option value="'+k+'" '+((m?.status||"todo")===k?"selected":"")+'>'+status[k]+'</option>').join("")+'</select></label>';
 if(kind==="milestone")f+=dependencyFields(p,m);
 $("fields").innerHTML=f;$("remove").hidden=!mid;$("modal").showModal();}
 $("form").oninput=()=>{const f=$("form").elements;if(f.due)f.due.setCustomValidity("");if($("dependencyError"))$("dependencyError").textContent="";};
@@ -458,7 +582,7 @@ if(kind==="milestone"&&v("start")&&(!v("due")||v("start")>v("due"))){const input
 if(kind==="project"){if(mid){p.name=v("name");p.description=v("description");record(p,"프로젝트 정보 수정");}else{let q={id:id(),name:v("name"),description:v("description"),updatedAt:iso(),milestones:[],history:[]};record(q,"프로젝트 생성");state.projects.push(q);state.selectedId=q.id;if(Array.isArray(state.roadmapIds))state.roadmapIds.push(q.id);}}
 else if(kind==="note"){record(p,v("title"),v("details"));}
 else if(mid){let m=p.milestones.find(x=>x.id===mid);let old=JSON.stringify(m);Object.assign(m,{title:v("title"),details:v("details"),due:v("due"),dependsOn,start:v("start"),group:v("group"),color:v("color"),status:v("status")});record(p,"마일스톤 수정: "+m.title,old===JSON.stringify(m)?"변경 없음":"상태: "+status[m.status]+", 목표일: "+displayDate(m.due));}
-else{p.milestones.push({id:id(),title:v("title"),details:v("details"),due:v("due"),dependsOn,start:v("start"),group:v("group"),color:v("color"),status:v("status")});record(p,"마일스톤 추가: "+v("title"));}
+else{p.milestones.push({id:id(),flowProjectColumn:DependencyMap.column(edit.flowProjectColumn),title:v("title"),details:v("details"),due:v("due"),dependsOn,start:v("start"),group:v("group"),color:v("color"),status:v("status")});record(p,"마일스톤 추가: "+v("title"));}
 $("modal").close();persist();render();if(kind==="project"&&!mid)location.hash=projectHref(state.selectedId);};
 $("remove").onclick=()=>{let p=current(),{kind,mid}=edit;if(!confirm("삭제할까요?"))return;if(kind==="project"){DependencyMap.unlink(state.projects,mid).forEach(q=>record(q,"삭제된 프로젝트의 선행 일정 연결 해제"));state.projects=state.projects.filter(x=>x.id!==mid);state.selectedId=state.projects[0]?.id||null;}else if(kind==="milestone"){DependencyMap.unlink(state.projects,p.id,mid).forEach(q=>record(q,"삭제된 선행 일정 연결 해제"));let m=p.milestones.find(x=>x.id===mid);p.milestones=p.milestones.filter(x=>x.id!==mid);record(p,"마일스톤 삭제: "+m.title);} $("modal").close();persist();render();};
 $("cancel").onclick=()=>$("modal").close();$("newProject").onclick=()=>open("project");$("editProject").onclick=()=>open("project",current().id);$("addMilestone").onclick=$("addDetailMilestone").onclick=()=>open("milestone");$("addOnDate").onclick=()=>open("milestone",null,selected);$("addNote").onclick=()=>open("note");
@@ -483,8 +607,8 @@ $("deleteSelectedProjects").onclick=deleteSelectedProjects;
 $("selectAllProjects").onclick=()=>{state.roadmapIds=state.projects.map(p=>p.id);persist();renderOverview();};
 $("clearProjects").onclick=()=>{state.roadmapIds=[];persist();renderOverview();};
 document.querySelectorAll("[data-map-view]").forEach(b=>b.onclick=()=>{state.mapView=b.dataset.mapView;persist();renderOverview();});
-document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();});
-function openRoadmapProject(e){const bar=e.target.closest("[data-m]");if(!bar)return;const m=Roadmap.portfolio(selectedProjects()).milestones.find(m=>m.id===bar.dataset.m);if(m&&!readonly)location.hash=cardHref(m.projectId,m.originalId||JSON.parse(m.id)[1]);}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{flowEditor?.cancel();tab=b.dataset.tab;render();});
+function openRoadmapProject(e){const bar=e.target.closest("[data-m]");if(!bar)return;const m=Roadmap.portfolio(mapProjects()).milestones.find(m=>m.id===bar.dataset.m);if(m&&!readonly)location.hash=cardHref(m.projectId,m.originalId||JSON.parse(m.id)[1]);}
 $("roadmapBoard").ondblclick=e=>{
  const hit=document.elementFromPoint(e.clientX,e.clientY)||e.target;
  if(readonly||!$("roadmapBoard").contains(hit)||hit.closest('button,select,input,[data-port-node],[data-resize],[data-edge-handle]'))return;
@@ -492,7 +616,7 @@ $("roadmapBoard").ondblclick=e=>{
  const target=DependencyMap.find(state.projects,node.dataset.m);if(!target)return;
  flowEditor?.cancel();location.hash=cardHref(target.project.id,target.milestone.id);
 };
-$("roadmapBoard").onkeydown=e=>{if(state.mapView!=="timeline")return;if(e.target.closest("[data-m]")&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openRoadmapProject(e);}};
+$("roadmapBoard").onkeydown=e=>{if(activeMapView()!=="timeline")return;if(e.target.closest("[data-m]")&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openRoadmapProject(e);}};
 $("roadmapBoard").onclick=e=>{const add=e.target.closest("#mapAddColumn,[data-add-project-column]");if(add){addMapColumn(add.dataset.addProjectColumn);return;}};
 $("milestones").onclick=$("dayItems").onclick=e=>{let b=e.target.closest("[data-m]");if(b)open("milestone",b.dataset.m);};
 $("calgrid").onclick=e=>{let b=e.target.closest("[data-day]");if(b){selected=b.dataset.day;drawCalendar();}};
@@ -510,16 +634,16 @@ async function shareFont(){
  const blob=await response.blob();
  return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error("글꼴 변환 실패"));reader.readAsDataURL(new Blob([blob],{type:"font/woff2"}));});
 }
-function shareFilename(project,extension){return project.name.replace(/[<>:"/\\|?*\x00-\x1f]/g,"-").slice(0,80)+(state.mapView==="timeline"?"-로드맵-":"-연결맵-")+day()+"."+extension;}
+function shareFilename(project,extension){return project.name.replace(/[<>:"/\\|?*\x00-\x1f]/g,"-").slice(0,80)+(activeMapView()==="timeline"?"-로드맵-":"-연결맵-")+day()+"."+extension;}
 async function exportRoadmap(kind){
  const button=$(kind==="png"?"exportPng":"share");button.disabled=true;$("exportStatus").textContent="공유 파일을 만드는 중…";
  try{
-  const chosen=selectedProjects();if(!chosen.length)throw Error("공유할 프로젝트를 선택해 주세요.");
-  const p=Roadmap.portfolio(chosen),drawing=drawOverview(p,{report:true}),font=await shareFont();
+  const chosen=mapProjects();if(!chosen.length)throw Error("공유할 프로젝트를 선택해 주세요.");
+  const p=Roadmap.portfolio(chosen),drawing=drawOverview(p,{report:true}),filename=shareFilename(p,kind),font=await shareFont();
   const fontCss="@font-face{font-family:'Pretendard Variable';src:url('"+font+"') format('woff2')}";
   if(kind==="html"){
    const html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(p.name)+' — 로드맵</title><style>'+fontCss+'body{margin:0;padding:24px;background:#eeece5;color:#11563f;font-family:"Pretendard Variable",sans-serif}main{overflow:auto}svg{display:block;width:100%;min-width:1000px;height:auto}p{font-size:12px} @media print{@page{size:A3 landscape;margin:10mm}body{padding:0}main{overflow:visible}svg{min-width:0}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body><main>'+drawing.markup+'</main><p>공유한 시점의 읽기 전용 일정입니다. 선택한 프로젝트만 포함하며 변경 사항은 자동으로 반영되지 않습니다.</p></body></html>';
-   download(shareFilename(p,"html"),html,"text/html;charset=utf-8");
+   download(filename,html,"text/html;charset=utf-8");
   }else{
    const markup=drawing.markup.replace('><title>', '><style>'+fontCss+'</style><title>');
    const url=URL.createObjectURL(new Blob([markup],{type:"image/svg+xml;charset=utf-8"}));
@@ -529,7 +653,7 @@ async function exportRoadmap(kind){
     const canvas=document.createElement("canvas");canvas.width=Math.ceil(drawing.width*scale);canvas.height=Math.ceil(drawing.height*scale);
     canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));if(!blob)throw Error("이미지 생성 실패");
-    download(shareFilename(p,"png"),blob,"image/png");
+    download(filename,blob,"image/png");
    }finally{URL.revokeObjectURL(url);}
   }
   $("exportStatus").textContent="선택한 프로젝트의 로드맵을 저장했어요. 내려받은 파일을 공유하세요.";
@@ -541,7 +665,7 @@ $("printRoadmap").onclick=()=>window.print();
 
 function addMapColumn(projectId){
  if(readonly||!mapDrawing?.model?.lanes)return;
- const lane=mapDrawing.model.lanes.find(l=>l.id===(projectId||selectedProjects()[0]?.id));
+ const lane=mapDrawing.model.lanes.find(l=>l.id===(projectId||mapProjects()[0]?.id));
  const project=state.projects.find(p=>p.id===lane?.id);
  if(!project||lane.columnCount>=100)return;
  for(const region of mapDrawing.model.lanes){const owner=state.projects.find(p=>p.id===region.id);if(owner)owner.flowColumns=region.columnCount;}
@@ -552,8 +676,9 @@ function addMapColumn(projectId){
 }
 flowEditor=DependencyEditor.attach({
  board:$("roadmapBoard"),toolbar:$("flowToolbar"),getProjects:()=>state.projects,getModel:()=>mapDrawing?.model,createId:id,
- isActive:()=>state.mapView!=="timeline"&&!readonly,
+ isActive:()=>activeMapView()==="connections"&&(!detailId||tab==="connections")&&!readonly,
  commit:(project,message)=>{record(project,message);persist();render();},
+ create:({projectId,projectColumn,date})=>{if(!state.projects.some(p=>p.id===projectId))return;state.selectedId=projectId;open("milestone",null,date,{start:date,flowProjectColumn:projectColumn});},
  edit:({project,milestone})=>{state.selectedId=project.id;open("milestone",milestone.id);},
  openBoard:({project,milestone})=>{location.hash=cardHref(project.id,milestone.id);},
  navigate:({project})=>{location.hash=projectHref(project.id);}
@@ -562,7 +687,22 @@ ideasBoard=IdeasBoard.attach({getProjects:()=>state.projects,isActive:()=>docume
  createProject:name=>{const project={id:id(),name,description:"",updatedAt:iso(),milestones:[],history:[]};record(project,"프로젝트 생성");state.projects.push(project);if(Array.isArray(state.roadmapIds))state.roadmapIds.push(project.id);persist();render();return project;}
 });
 render();persist();route();
-if(!readonly&&globalThis.MilestoneCloud){
+if(localPreview){
+ $("connectGithub").hidden=true;$("cloudRestore").hidden=true;
+ $("cloudStatus").textContent="● 로컬 테스트";
+ $("cloudStatus").title=previewError||"운영 일정의 로컬 사본입니다. 변경은 이 브라우저에만 저장됩니다.";
+ $("cloudSave").textContent="운영 일정 사본 불러오기";
+ $("cloudSave").title="이 컴퓨터에 준비된 운영 일정 사본으로 되돌립니다. 현재 로컬 일정은 백업됩니다.";
+ $("cloudSave").onclick=async()=>{
+  $("cloudSave").disabled=true;
+  try{const next=await LocalMilestonePreview.load({storage:localStorage,key,normalize:safe,fetcher:fetch.bind(window),force:true});flowEditor.cancel();state=next;editHistory=EditHistory.create(editableSnapshot());persist();render();$("cloudStatus").title="운영 일정 사본을 불러왔습니다. 변경은 로컬에만 저장됩니다.";}
+  catch(error){$("cloudStatus").title=error.message;$("saveState").textContent=error.message;}
+  finally{$("cloudSave").disabled=false;}
+ };
+ $("cloudBackup").hidden=!localStorage.getItem(key+":before-preview");
+ $("cloudBackup").onclick=()=>{const saved=localStorage.getItem(key+":before-preview");if(saved)download("dowon-local-backup-"+day()+".json",saved,"application/json");};
+}
+if(!readonly&&!localPreview&&globalThis.MilestoneCloud){
  milestoneCloud=MilestoneCloud.create({read:()=>state,normalize:safe,key,
   canApply:()=>!$("modal").open&&!$("ideasModal").open&&!flowEditor?.busy&&!document.activeElement?.closest('input,textarea,select,[contenteditable="true"]'),
   apply:next=>{localStorage.setItem(key,JSON.stringify(next));flowEditor?.cancel();state=next;editHistory=EditHistory.create(editableSnapshot());syncUndo();render();},
@@ -577,4 +717,6 @@ if(!readonly&&globalThis.MilestoneCloud){
  milestoneCloud.sync();
 }
 })();
-</script></body></html>
+</script><script src="assets/retro-pages.js?v=20261126-archive" defer></script><script src="assets/retro-milestones.js?v=20261122-v1" defer></script>
+<script src="assets/arduino-sketchbook.js?v=20261125-sketch-explorer-v1" defer></script>
+</body></html>

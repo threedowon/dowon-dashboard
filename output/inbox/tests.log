@@ -1,0 +1,1937 @@
+
+> dowon-dashboard@1.0.0 test
+> node --test
+
+TAP version 13
+# Subtest: syntax colors preserve exact source including HTML, Unicode, tabs and CRLF
+ok 1 - syntax colors preserve exact source including HTML, Unicode, tabs and CRLF
+  ---
+  duration_ms: 3.1276
+  ...
+# Subtest: strings and comments stay whole instead of coloring their keywords as code
+ok 2 - strings and comments stay whole instead of coloring their keywords as code
+  ---
+  duration_ms: 0.5265
+  ...
+# Subtest: copy and download use the active file exactly and edit opens the selected sketch
+ok 3 - copy and download use the active file exactly and edit opens the selected sketch
+  ---
+  duration_ms: 1.3656
+  ...
+# Subtest: card deletion cleans cross-project references and can be undone atomically
+ok 4 - card deletion cleans cross-project references and can be undone atomically
+  ---
+  duration_ms: 3.5515
+  ...
+# Subtest: read-only and stale card deletion do not modify data or history
+ok 5 - read-only and stale card deletion do not modify data or history
+  ---
+  duration_ms: 1.2372
+  ...
+# Subtest: detail icons target their own card and are excluded from shared diagrams
+ok 6 - detail icons target their own card and are excluded from shared diagrams
+  ---
+  duration_ms: 4.1423
+  ...
+# Subtest: cross-project edges, same-week order, and multi-week height are preserved
+ok 7 - cross-project edges, same-week order, and multi-week height are preserved
+  ---
+  duration_ms: 7.1483
+  ...
+# Subtest: rejects self-links and indirect cross-project dependency cycles
+ok 8 - rejects self-links and indirect cross-project dependency cycles
+  ---
+  duration_ms: 0.3929
+  ...
+# Subtest: filtered exports show a count without leaking excluded project names or titles
+ok 9 - filtered exports show a count without leaking excluded project names or titles
+  ---
+  duration_ms: 2.1098
+  ...
+# Subtest: deleting a prerequisite cleans only its inbound references
+ok 10 - deleting a prerequisite cleans only its inbound references
+  ---
+  duration_ms: 0.6621
+  ...
+# Subtest: imported cycles and undated tasks remain renderable without changing dates
+ok 11 - imported cycles and undated tasks remain renderable without changing dates
+  ---
+  duration_ms: 3.1532
+  ...
+# Subtest: untrusted labels are escaped and empty projects retain a clean date grid
+ok 12 - untrusted labels are escaped and empty projects retain a clean date grid
+  ---
+  duration_ms: 0.3173
+  ...
+# Subtest: daily bands remain compact for long tasks and card edges align to actual dates
+ok 13 - daily bands remain compact for long tasks and card edges align to actual dates
+  ---
+  duration_ms: 0.3584
+  ...
+# Subtest: daily geometry handles leap days, short tasks, week boundaries, and undated work
+ok 14 - daily geometry handles leap days, short tasks, week boundaries, and undated work
+  ---
+  duration_ms: 0.8072
+  ...
+# Subtest: date resize retains the opposite endpoint, columns and dependency refs, and rejects reversed ranges
+ok 15 - date resize retains the opposite endpoint, columns and dependency refs, and rejects reversed ranges
+  ---
+  duration_ms: 0.537
+  ...
+# Subtest: status updates preserve scheduling and accept only the three supported values
+ok 16 - status updates preserve scheduling and accept only the three supported values
+  ---
+  duration_ms: 0.4842
+  ...
+# Subtest: direct connections persist chosen ports, prevent duplicates and cycles, and disconnect only the selected edge
+ok 17 - direct connections persist chosen ports, prevent duplicates and cycles, and disconnect only the selected edge
+  ---
+  duration_ms: 1.4777
+  ...
+# Subtest: moving a card to a spare column preserves dates and dependencies, including on export
+ok 18 - moving a card to a spare column preserves dates and dependencies, including on export
+  ---
+  duration_ms: 0.9766
+  ...
+# Subtest: occupied columns reject a drop without mutating projects; non-overlapping work can share a column
+ok 19 - occupied columns reject a drop without mutating projects; non-overlapping work can share a column
+  ---
+  duration_ms: 1.3026
+  ...
+# Subtest: explicit empty columns survive layout and exports and invalid counts fall back safely
+ok 20 - explicit empty columns survive layout and exports and invalid counts fall back safely
+  ---
+  duration_ms: 0.5123
+  ...
+# Subtest: new linked cards use the source project and chosen date and ports without changing existing cards
+ok 21 - new linked cards use the source project and chosen date and ports without changing existing cards
+  ---
+  duration_ms: 0.8532
+  ...
+# Subtest: undo and redo restore creation plus its link atomically and a new edit clears redo
+ok 22 - undo and redo restore creation plus its link atomically and a new edit clears redo
+  ---
+  duration_ms: 0.2448
+  ...
+# Subtest: consecutive cards leave a routing corridor without changing dates or shrinking content
+ok 23 - consecutive cards leave a routing corridor without changing dates or shrinking content
+  ---
+  duration_ms: 0.6056
+  ...
+# Subtest: legacy whole-map columns do not inflate the first region when filtering or reordering projects
+ok 24 - legacy whole-map columns do not inflate the first region when filtering or reordering projects
+  ---
+  duration_ms: 3.3138
+  ...
+# Subtest: project regions are disjoint and contain only their own cards, including legacy shared columns
+ok 25 - project regions are disjoint and contain only their own cards, including legacy shared columns
+  ---
+  duration_ms: 14.6803
+  ...
+# Subtest: local positions survive save/reload, project filtering and reordering
+ok 26 - local positions survive save/reload, project filtering and reordering
+  ---
+  duration_ms: 1.0264
+  ...
+# Subtest: dragging a card cannot silently change its project
+ok 27 - dragging a card cannot silently change its project
+  ---
+  duration_ms: 0.3076
+  ...
+# Subtest: dragging a connection into another project creates a linked card in that project
+ok 28 - dragging a connection into another project creates a linked card in that project
+  ---
+  duration_ms: 0.6978
+  ...
+# Subtest: project headers appear once visually and project names are absent from card text
+ok 29 - project headers appear once visually and project names are absent from card text
+  ---
+  duration_ms: 2.5092
+  ...
+# Subtest: added project columns and special/long names survive static export without unsafe markup
+ok 30 - added project columns and special/long names survive static export without unsafe markup
+  ---
+  duration_ms: 2.1681
+  ...
+# Subtest: aligned connections are straight and diagonal connections use orthogonal bends
+ok 31 - aligned connections are straight and diagonal connections use orthogonal bends
+  ---
+  duration_ms: 1.736
+  ...
+# Subtest: blocked connections detour around the intervening card and the source/target themselves
+ok 32 - blocked connections detour around the intervening card and the source/target themselves
+  ---
+  duration_ms: 3.3352
+  ...
+# Subtest: multi-column obstacles and long cards do not hide any segment
+ok 33 - multi-column obstacles and long cards do not hide any segment
+  ---
+  duration_ms: 6.217
+  ...
+# Subtest: narrow date gaps and fractional day positions still have visible routes
+ok 34 - narrow date gaps and fractional day positions still have visible routes
+  ---
+  duration_ms: 0.3597
+  ...
+# Subtest: routing updates when a card moves or changes height without changing stored dependencies
+ok 35 - routing updates when a card moves or changes height without changing stored dependencies
+  ---
+  duration_ms: 0.2494
+  ...
+# Subtest: dense maps preserve all four ports without crossing other projects or dates
+ok 36 - dense maps preserve all four ports without crossing other projects or dates
+  ---
+  duration_ms: 54.0461
+  ...
+# Subtest: interactive and exported maps use the same routed lines and do not mutate project data
+ok 37 - interactive and exported maps use the same routed lines and do not mutate project data
+  ---
+  duration_ms: 5.8881
+  ...
+# Subtest: segment dragging retains endpoints and stores a movable orthogonal detour
+ok 38 - segment dragging retains endpoints and stores a movable orthogonal detour
+  ---
+  duration_ms: 0.5416
+  ...
+# Subtest: endpoint dragging snaps to the card perimeter and survives normalization
+ok 39 - endpoint dragging snaps to the card perimeter and survives normalization
+  ---
+  duration_ms: 0.4733
+  ...
+# Subtest: edited routes persist through reload and export and participate in undo
+ok 40 - edited routes persist through reload and export and participate in undo
+  ---
+  duration_ms: 7.2953
+  ...
+# Subtest: legacy diagonal and card-crossing manual routes are repaired without mutating saved data
+ok 41 - legacy diagonal and card-crossing manual routes are repaired without mutating saved data
+  ---
+  duration_ms: 0.4432
+  ...
+# Subtest: dragging every segment and endpoint never renders diagonal lines or crosses cards
+ok 42 - dragging every segment and endpoint never renders diagonal lines or crosses cards
+  ---
+  duration_ms: 1.6829
+  ...
+# Subtest: stored manual paths are repaired after their target moves
+ok 43 - stored manual paths are repaired after their target moves
+  ---
+  duration_ms: 0.1771
+  ...
+# Subtest: purchase export keeps filtered item order and sums all included people only
+ok 44 - purchase export keeps filtered item order and sums all included people only
+  ---
+  duration_ms: 1.766
+  ...
+# Subtest: CSV escapes quotes and neutralizes formulas including whitespace prefixes
+ok 45 - CSV escapes quotes and neutralizes formulas including whitespace prefixes
+  ---
+  duration_ms: 0.242
+  ...
+# Subtest: bundle export rounds the total across people, and keeps required and order quantities distinct
+ok 46 - bundle export rounds the total across people, and keeps required and order quantities distinct
+  ---
+  duration_ms: 0.2782
+  ...
+# Subtest: both exports omit zero and unset quantities, including sites with no requested items
+ok 47 - both exports omit zero and unset quantities, including sites with no requested items
+  ---
+  duration_ms: 950.154
+  ...
+# Subtest: purchase sites use the actual hostname, including regional and shared links
+ok 48 - purchase sites use the actual hostname, including regional and shared links
+  ---
+  duration_ms: 0.3668
+  ...
+# Subtest: site exports partition every item once, preserving order, quantities and CSV fields
+ok 49 - site exports partition every item once, preserving order, quantities and CSV fields
+  ---
+  duration_ms: 0.3421
+  ...
+# Subtest: one CSV contains separate site sections, repeated headers and blank separators
+ok 50 - one CSV contains separate site sections, repeated headers and blank separators
+  ---
+  duration_ms: 0.2345
+  ...
+# Subtest: one PDF contains every store and groups links in site order
+ok 51 - one PDF contains every store and groups links in site order
+  ---
+  duration_ms: 236.1103
+  ...
+# Subtest: PDF follows landscape A4 template, preserves links, and handles overflowing rows
+ok 52 - PDF follows landscape A4 template, preserves links, and handles overflowing rows
+  ---
+  duration_ms: 3391.7522
+  ...
+# Subtest: normal products and sets use the requested quantity without conversion
+ok 53 - normal products and sets use the requested quantity without conversion
+  ---
+  duration_ms: 0.481
+  ...
+# Subtest: bundles round up once, including exact multiples and zero
+ok 54 - bundles round up once, including exact multiples and zero
+  ---
+  duration_ms: 0.1168
+  ...
+# Subtest: bundle sizes must be whole numbers in range; old records need no new field
+ok 55 - bundle sizes must be whole numbers in range; old records need no new field
+  ---
+  duration_ms: 0.0957
+  ...
+# Subtest: aggregate outstanding per project without transferring surplus; preserve matching identity
+ok 56 - aggregate outstanding per project without transferring surplus; preserve matching identity
+  ---
+  duration_ms: 1.1475
+  ...
+# Subtest: atomic multi-project purchase, immutable snapshots, retry idempotency and cancellation
+ok 57 - atomic multi-project purchase, immutable snapshots, retry idempotency and cancellation
+  ---
+  duration_ms: 21.3386
+  ...
+# Subtest: reject invalid or stale allocations without partial commits
+ok 58 - reject invalid or stale allocations without partial commits
+  ---
+  duration_ms: 4.0649
+  ...
+# Subtest: conditional write protects simultaneous purchases
+ok 59 - conditional write protects simultaneous purchases
+  ---
+  duration_ms: 1.3214
+  ...
+# Subtest: purchase ledger is owner-only, not exposed by public workbook access
+ok 60 - purchase ledger is owner-only, not exposed by public workbook access
+  ---
+  duration_ms: 1.8191
+  ...
+# Subtest: video paste supports YouTube variants, timestamps, Vimeo private links and direct media
+ok 61 - video paste supports YouTube variants, timestamps, Vimeo private links and direct media
+  ---
+  duration_ms: 1.2832
+  ...
+# Subtest: unrecognized URLs remain links and pasted content cannot create arbitrary iframe sources
+ok 62 - unrecognized URLs remain links and pasted content cannot create arbitrary iframe sources
+  ---
+  duration_ms: 1.528
+  ...
+# Subtest: image cards preserve binary blobs through independent undo history snapshots
+ok 63 - image cards preserve binary blobs through independent undo history snapshots
+  ---
+  duration_ms: 0.3525
+  ...
+# Subtest: zoom anchors preserve world coordinates and layout values are bounded on restore
+ok 64 - zoom anchors preserve world coordinates and layout values are bounded on restore
+  ---
+  duration_ms: 0.466
+  ...
+# Subtest: guides snap both axes to card edges without changing size or source records
+ok 65 - guides snap both axes to card edges without changing size or source records
+  ---
+  duration_ms: 0.3558
+  ...
+# Subtest: centres align for different image, video and note dimensions
+ok 66 - centres align for different image, video and note dimensions
+  ---
+  duration_ms: 0.1627
+  ...
+# Subtest: capture distance remains six screen pixels at all supported zoom levels
+ok 67 - capture distance remains six screen pixels at all supported zoom levels
+  ---
+  duration_ms: 1.2833
+  ...
+# Subtest: uniform spacing snaps on either side and reports the measured gap
+ok 68 - uniform spacing snaps on either side and reports the measured gap
+  ---
+  duration_ms: 0.1765
+  ...
+# Subtest: grid rounds board coordinates including negatives and does not mutate existing cards
+ok 69 - grid rounds board coordinates including negatives and does not mutate existing cards
+  ---
+  duration_ms: 0.3161
+  ...
+# Subtest: card alignment wins over the grid, while Alt bypasses both snapping modes
+ok 70 - card alignment wins over the grid, while Alt bypasses both snapping modes
+  ---
+  duration_ms: 0.4142
+  ...
+# Subtest: self is ignored, geometry is bounded, and a real neighbour can still align
+ok 71 - self is ignored, geometry is bounded, and a real neighbour can still align
+  ---
+  duration_ms: 0.3109
+  ...
+# Subtest: snapped positions survive the existing undo/redo and clean-item persistence path
+ok 72 - snapped positions survive the existing undo/redo and clean-item persistence path
+  ---
+  duration_ms: 0.1575
+  ...
+# Subtest: opening and returning keep the editor and release all transition layers
+ok 73 - opening and returning keep the editor and release all transition layers
+  ---
+  duration_ms: 3.9025
+  ...
+# Subtest: repeat activation starts one transition; resizing cancels without leaving hidden or inert content
+ok 74 - repeat activation starts one transition; resizing cancels without leaving hidden or inert content
+  ---
+  duration_ms: 2.2346
+  ...
+# Subtest: Escape, navigation away and hidden tabs safely interrupt transitions
+ok 75 - Escape, navigation away and hidden tabs safely interrupt transitions
+  ---
+  duration_ms: 3.5821
+  ...
+# Subtest: reduced motion and modified links retain normal browser navigation
+ok 76 - reduced motion and modified links retain normal browser navigation
+  ---
+  duration_ms: 1.0365
+  ...
+# Subtest: zoom selector scales the board without changing cards and follows non-preset zoom
+ok 77 - zoom selector scales the board without changing cards and follows non-preset zoom
+  ---
+  duration_ms: 8.1261
+  ...
+# Subtest: card board IDs are stable, bounded and isolated across projects and milestones
+ok 78 - card board IDs are stable, bounded and isolated across projects and milestones
+  ---
+  duration_ms: 6.4435
+  ...
+# Subtest: notes and image links persist on their own card board without changing the project board
+ok 79 - notes and image links persist on their own card board without changing the project board
+  ---
+  duration_ms: 8.1331
+  ...
+# Subtest: fresh computer automatically restores all projects, dependencies, columns and filters without uploading its placeholder
+ok 80 - fresh computer automatically restores all projects, dependencies, columns and filters without uploading its placeholder
+  ---
+  duration_ms: 22.5614
+  ...
+# Subtest: first sync preserves legacy local work and fills an untouched GitHub starter project
+ok 81 - first sync preserves legacy local work and fills an untouched GitHub starter project
+  ---
+  duration_ms: 0.9505
+  ...
+# Subtest: different legacy projects are combined, while conflicting copies of the same project require resolution
+ok 82 - different legacy projects are combined, while conflicting copies of the same project require resolution
+  ---
+  duration_ms: 1.7443
+  ...
+# Subtest: edits debounce into an automatic upload, navigation alone makes no commit
+ok 83 - edits debounce into an automatic upload, navigation alone makes no commit
+  ---
+  duration_ms: 108.0699
+  ...
+# Subtest: offline edits survive a reload and upload on reconnect
+ok 84 - offline edits survive a reload and upload on reconnect
+  ---
+  duration_ms: 1.7586
+  ...
+# Subtest: another computer receives changes and deletions automatically; simultaneous edits never overwrite
+ok 85 - another computer receives changes and deletions automatically; simultaneous edits never overwrite
+  ---
+  duration_ms: 3.2722
+  ...
+# Subtest: edits made during an upload remain pending and are saved next
+ok 86 - edits made during an upload remain pending and are saved next
+  ---
+  duration_ms: 1.564
+  ...
+# Subtest: lost upload response is acknowledged on retry without duplicating commits
+ok 87 - lost upload response is acknowledged on retry without duplicating commits
+  ---
+  duration_ms: 1.5403
+  ...
+# Subtest: remote updates wait while a form or drag is active
+ok 88 - remote updates wait while a form or drag is active
+  ---
+  duration_ms: 1.7462
+  ...
+# Subtest: new repository file is created with null revision and authentication failures keep local work
+ok 89 - new repository file is created with null revision and authentication failures keep local work
+  ---
+  duration_ms: 0.8523
+  ...
+# Subtest: thumbnails deduplicate selection rerenders and limit concurrent rendering
+ok 90 - thumbnails deduplicate selection rerenders and limit concurrent rendering
+  ---
+  duration_ms: 4.0844
+  ...
+# Subtest: revisions regenerate previews, old previews are evicted, and dispose revokes URLs
+ok 91 - revisions regenerate previews, old previews are evicted, and dispose revokes URLs
+  ---
+  duration_ms: 1.9621
+  ...
+# Subtest: password and rendering failures have a fallback and can be retried
+ok 92 - password and rendering failures have a fallback and can be retried
+  ---
+  duration_ms: 0.4855
+  ...
+# Subtest: disposing during rendering drops queued work and releases late results
+ok 93 - disposing during rendering drops queued work and releases late results
+  ---
+  duration_ms: 1.4581
+  ...
+# Subtest: a render skipped after leaving the page can run again on return
+ok 94 - a render skipped after leaving the page can run again on return
+  ---
+  duration_ms: 0.2673
+  ...
+# Subtest: bulk project deletion removes only checked projects and their incoming references, with atomic undo
+ok 95 - bulk project deletion removes only checked projects and their incoming references, with atomic undo
+  ---
+  duration_ms: 2.8119
+  ...
+# Subtest: cancel, read-only mode and empty selection never mutate projects
+ok 96 - cancel, read-only mode and empty selection never mutate projects
+  ---
+  duration_ms: 1.7048
+  ...
+# Subtest: deleting all projects leaves an empty workspace and can be undone
+ok 97 - deleting all projects leaves an empty workspace and can be undone
+  ---
+  duration_ms: 0.6621
+  ...
+# Subtest: My Computer double click syncs through the existing workspace handler and displays its status
+ok 98 - My Computer double click syncs through the existing workspace handler and displays its status
+  ---
+  duration_ms: 18.095
+  ...
+# Subtest: expired sessions go to GitHub login without attempting sync
+ok 99 - expired sessions go to GitHub login without attempting sync
+  ---
+  duration_ms: 1.069
+  ...
+# Subtest: single clicks do not sync; keyboard activation does; repeated double clicks coalesce
+ok 100 - single clicks do not sync; keyboard activation does; repeated double clicks coalesce
+  ---
+  duration_ms: 4.952
+  ...
+# Subtest: connection failures never redirect to login and conflict messages remain visible
+ok 101 - connection failures never redirect to login and conflict messages remain visible
+  ---
+  duration_ms: 2.9736
+  ...
+# Subtest: shared snapshots and local previews never contact GitHub
+ok 102 - shared snapshots and local previews never contact GitHub
+  ---
+  duration_ms: 1.8314
+  ...
+# Subtest: inclusive date ranges pack adjacent work and separate overlapping work
+ok 103 - inclusive date ranges pack adjacent work and separate overlapping work
+  ---
+  duration_ms: 6.3038
+  ...
+# Subtest: legacy due-only records, undated work, and reversed dates retain their entries
+ok 104 - legacy due-only records, undated work, and reversed dates retain their entries
+  ---
+  duration_ms: 0.3797
+  ...
+# Subtest: leap years and month ends have real day widths
+ok 105 - leap years and month ends have real day widths
+  ---
+  duration_ms: 0.4224
+  ...
+# Subtest: calendar weeks follow Sunday boundaries, including partial and sixth weeks
+ok 106 - calendar weeks follow Sunday boundaries, including partial and sixth weeks
+  ---
+  duration_ms: 0.3467
+  ...
+# Subtest: sharing escapes content and preserves narrow-bar labels without edit controls
+ok 107 - sharing escapes content and preserves narrow-bar labels without edit controls
+  ---
+  duration_ms: 1.7517
+  ...
+# Subtest: empty projects render the current month and inline application script parses
+ok 108 - empty projects render the current month and inline application script parses
+  ---
+  duration_ms: 2.8676
+  ...
+# Subtest: JSON restore retains roadmap fields and accepts older backups
+ok 109 - JSON restore retains roadmap fields and accepts older backups
+  ---
+  duration_ms: 2.6459
+  ...
+# Subtest: portfolio exports only selected projects and preserves distinct rows for identical names
+ok 110 - portfolio exports only selected projects and preserves distinct rows for identical names
+  ---
+  duration_ms: 0.4788
+  ...
+# Subtest: Telegram setup pairs the exact private challenge, stores secrets and tests delivery without exposing the token
+ok 111 - Telegram setup pairs the exact private challenge, stores secrets and tests delivery without exposing the token
+  ---
+  duration_ms: 197.3815
+  ...
+# Subtest: Telegram setup preserves an existing webhook and saves nothing
+ok 112 - Telegram setup preserves an existing webhook and saves nothing
+  ---
+  duration_ms: 215.8246
+  ...
+# Subtest: Telegram setup hides credential-bearing API errors
+ok 113 - Telegram setup hides credential-bearing API errors
+  ---
+  duration_ms: 188.9139
+  ...
+# Subtest: Telegram setup distinguishes an update-consumer conflict from an invalid token
+ok 114 - Telegram setup distinguishes an update-consumer conflict from an invalid token
+  ---
+  duration_ms: 170.0441
+  ...
+# Subtest: Telegram setup accepts deep-link verification without depending on the PC clock
+ok 115 - Telegram setup accepts deep-link verification without depending on the PC clock
+  ---
+  duration_ms: 170.7385
+  ...
+# Subtest: Telegram setup accepts copy-whitespace verification without depending on the PC clock
+ok 116 - Telegram setup accepts copy-whitespace verification without depending on the PC clock
+  ---
+  duration_ms: 168.6865
+  ...
+# Subtest: Windows PowerShell preserves the complete masked token through SecureString and stdin
+ok 117 - Windows PowerShell preserves the complete masked token through SecureString and stdin
+  ---
+  duration_ms: 378.7216
+  ...
+# Subtest: Windows PowerShell exits cleanly after authentication failure without a duplicate exception
+ok 118 - Windows PowerShell exits cleanly after authentication failure without a duplicate exception
+  ---
+  duration_ms: 388.7821
+  ...
+# Subtest: offline documents match source files and all internal page and section links resolve
+ok 119 - offline documents match source files and all internal page and section links resolve
+  ---
+  duration_ms: 7.2251
+  ...
+# Subtest: reader navigates bundled pages and copies source without requesting a device or the network
+ok 120 - reader navigates bundled pages and copies source without requesting a device or the network
+  ---
+  duration_ms: 1.6759
+  ...
+# Subtest: failed load can retry and denied clipboard access leaves manual copy instructions
+ok 121 - failed load can retry and denied clipboard access leaves manual copy instructions
+  ---
+  duration_ms: 0.8441
+  ...
+# Subtest: Player cooldown acknowledgement is distinct from a request blocked inside Tester
+ok 122 - Player cooldown acknowledgement is distinct from a request blocked inside Tester
+  ---
+  duration_ms: 0.9209
+  ...
+# Subtest: person and person_far quick filters match exact HTTP keys while RX search remains available
+ok 123 - person and person_far quick filters match exact HTTP keys while RX search remains available
+  ---
+  duration_ms: 0.2536
+  ...
+# Subtest: native debugger opens without a browser and source mode uses a dedicated local window
+ok 124 - native debugger opens without a browser and source mode uses a dedicated local window
+  ---
+  duration_ms: 1.9724
+  ...
+# Subtest: backup connect preserves a typed PC name across polling and button focus
+ok 125 - backup connect preserves a typed PC name across polling and button focus
+  ---
+  duration_ms: 3.847
+  ...
+# Subtest: restoring a backup requires confirmation and sends the current local revision
+ok 126 - restoring a backup requires confirmation and sends the current local revision
+  ---
+  duration_ms: 1.6615
+  ...
+# Subtest: web restart is hidden in EXE mode and cancellation does not restart
+ok 127 - web restart is hidden in EXE mode and cancellation does not restart
+  ---
+  duration_ms: 2.5682
+  ...
+# Subtest: web restart reloads only after a new server token appears and prevents duplicate clicks
+ok 128 - web restart reloads only after a new server token appears and prevents duplicate clicks
+  ---
+  duration_ms: 1.1646
+  ...
+# Subtest: web restart shows recovery instructions if no new engine appears and surfaces request failures
+ok 129 - web restart shows recovery instructions if no new engine appears and surfaces request failures
+  ---
+  duration_ms: 3.9154
+  ...
+# Subtest: hosted UI pairs only with its own local popup and never puts credentials in URLs
+ok 130 - hosted UI pairs only with its own local popup and never puts credentials in URLs
+  ---
+  duration_ms: 2.0191
+  ...
+# Subtest: local approval page sends credentials only after approval and only to the dashboard
+ok 131 - local approval page sends credentials only after approval and only to the dashboard
+  ---
+  duration_ms: 1.3461
+  ...
+# Subtest: only selected connection fields and saved units/rules appear; browsing never changes settings
+ok 132 - only selected connection fields and saved units/rules appear; browsing never changes settings
+  ---
+  duration_ms: 4.156
+  ...
+# Subtest: duplicate saved monitors and manual numeric monitors stay selectable without overwriting config
+ok 133 - duplicate saved monitors and manual numeric monitors stay selectable without overwriting config
+  ---
+  duration_ms: 1.2781
+  ...
+# Subtest: boolean values show raw detail; saved settings remain editable after a numeric field changes type
+ok 134 - boolean values show raw detail; saved settings remain editable after a numeric field changes type
+  ---
+  duration_ms: 1.0767
+  ...
+# Subtest: late graph responses cannot leak into a different connection or field
+ok 135 - late graph responses cannot leak into a different connection or field
+  ---
+  duration_ms: 3.4193
+  ...
+# Subtest: pairing uses only loopback, keeps token out of URLs and loads existing tester after validation
+ok 136 - pairing uses only loopback, keeps token out of URLs and loads existing tester after validation
+  ---
+  duration_ms: 19.1304
+  ...
+# Subtest: invalid codes and readonly snapshots never contact a device
+ok 137 - invalid codes and readonly snapshots never contact a device
+  ---
+  duration_ms: 1.5581
+  ...
+# Subtest: a late response cannot re-pair after user disconnects
+ok 138 - a late response cannot re-pair after user disconnects
+  ---
+  duration_ms: 1.2829
+  ...
+# Subtest: rejected and blocked bridge requests leave no active frame or credentials
+ok 139 - rejected and blocked bridge requests leave no active frame or credentials
+  ---
+  duration_ms: 1.7672
+  ...
+# Subtest: workspace saves send the read revision and adopt the committed revision
+ok 140 - workspace saves send the read revision and adopt the committed revision
+  ---
+  duration_ms: 18.8501
+  ...
+# Subtest: a stale save reloads current settings without automatically overwriting them
+ok 141 - a stale save reloads current settings without automatically overwriting them
+  ---
+  duration_ms: 1.6901
+  ...
+# Subtest: failed conflict refresh leaves the stale revision intact and unlocks controls
+ok 142 - failed conflict refresh leaves the stale revision intact and unlocks controls
+  ---
+  duration_ms: 1.1321
+  ...
+# Subtest: an older engine without workspace revisions cannot receive an unsafe replacement
+ok 143 - an older engine without workspace revisions cannot receive an unsafe replacement
+  ---
+  duration_ms: 0.5781
+  ...
+# Subtest: connection editor preserves legacy HTTP profiles while new devices default to Serial
+ok 144 - connection editor preserves legacy HTTP profiles while new devices default to Serial
+  ---
+  duration_ms: 0.8295
+  ...
+# Subtest: device X requires confirmation and removes dependent fields/rules
+ok 145 - device X requires confirmation and removes dependent fields/rules
+  ---
+  duration_ms: 1.3956
+  ...
+# Subtest: sidebar connection toggle operates on its own device and releases busy state
+ok 146 - sidebar connection toggle operates on its own device and releases busy state
+  ---
+  duration_ms: 1.67
+  ...
+# Subtest: updates require an explicit confirmation and send only the displayed version
+ok 147 - updates require an explicit confirmation and send only the displayed version
+  ---
+  duration_ms: 4.7711
+  ...
+# Subtest: download progress disables repeated updates, errors leave a retry control
+ok 148 - download progress disables repeated updates, errors leave a retry control
+  ---
+  duration_ms: 1.7831
+  ...
+# Subtest: preview respects board rotation, world nodes, net colors, and top-view waypoint axes
+ok 149 - preview respects board rotation, world nodes, net colors, and top-view waypoint axes
+  ---
+  duration_ms: 1.5911
+  ...
+# Subtest: preview escapes project labels and refuses injected colors or external SVG resources
+ok 150 - preview escapes project labels and refuses injected colors or external SVG resources
+  ---
+  duration_ms: 0.9913
+  ...
+# Subtest: missing endpoints and non-finite coordinates never produce broken SVG
+ok 151 - missing endpoints and non-finite coordinates never produce broken SVG
+  ---
+  duration_ms: 0.5111
+  ...
+# Subtest: empty, unsupported and oversized projects have honest preview outcomes
+ok 152 - empty, unsupported and oversized projects have honest preview outcomes
+  ---
+  duration_ms: 3.8283
+  ...
+# Subtest: archive UI uploads files, retains successful files on partial failure, searches and deletes
+ok 153 - archive UI uploads files, retains successful files on partial failure, searches and deletes
+  ---
+  duration_ms: 35.5172
+  ...
+# Subtest: archive UI blocks oversized files and all network calls in shared or local views
+ok 154 - archive UI blocks oversized files and all network calls in shared or local views
+  ---
+  duration_ms: 2.417
+  ...
+# Subtest: archive warns on stored usage and lets users cancel projected high usage before uploading
+ok 155 - archive warns on stored usage and lets users cancel projected high usage before uploading
+  ---
+  duration_ms: 5.9624
+  ...
+# Subtest: archive accepts exactly 5GB, streams slices, retries a part, and completes ordered parts
+ok 156 - archive accepts exactly 5GB, streams slices, retries a part, and completes ordered parts
+  ---
+  duration_ms: 5.403
+  ...
+# Subtest: archive preserves bytes and duplicate filenames, paginates, survives transfer cleanup and deletes explicitly
+ok 157 - archive preserves bytes and duplicate filenames, paginates, survives transfer cleanup and deletes explicitly
+  ---
+  duration_ms: 32.1109
+  ...
+# Subtest: archive rejects missing storage, malformed forms, oversized bodies and unauthenticated requests
+ok 158 - archive rejects missing storage, malformed forms, oversized bodies and unauthenticated requests
+  ---
+  duration_ms: 2.622
+  ...
+# Subtest: large archive payload downloads, contributes its full size, survives session cleanup and deletes with its record
+ok 159 - large archive payload downloads, contributes its full size, survives session cleanup and deletes with its record
+  ---
+  duration_ms: 2.1319
+  ...
+# Subtest: OAuth redirects set secure cookies and preserve PKCE/state through callback
+ok 160 - OAuth redirects set secure cookies and preserve PKCE/state through callback
+  ---
+  duration_ms: 26.5169
+  ...
+# Subtest: anonymous requests cannot read private backups
+ok 161 - anonymous requests cannot read private backups
+  ---
+  duration_ms: 2.2652
+  ...
+# Subtest: dashboard login sends its number prompt from the actual Worker runtime
+ok 162 - dashboard login sends its number prompt from the actual Worker runtime
+  ---
+  duration_ms: 776.6542
+  ...
+# (node:2028) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: private number approval signs in the requesting browser for 30 days; logout revokes its session
+ok 163 - private number approval signs in the requesting browser for 30 days; logout revokes its session
+  ---
+  duration_ms: 34.2453
+  ...
+# Subtest: wrong number, expired request, and another browser origin cannot issue a session
+ok 164 - wrong number, expired request, and another browser origin cannot issue a session
+  ---
+  duration_ms: 8.995
+  ...
+# Subtest: a recovery code works once and issues a short browser session without sending Telegram
+ok 165 - a recovery code works once and issues a short browser session without sending Telegram
+  ---
+  duration_ms: 7.389
+  ...
+# Subtest: a dashboard session reads and writes the private backup with a repository-scoped installation token
+ok 166 - a dashboard session reads and writes the private backup with a repository-scoped installation token
+  ---
+  duration_ms: 213.9206
+  ...
+# Subtest: GitHub choice authenticates only the owner, then issues the same revocable browser session as Telegram
+ok 167 - GitHub choice authenticates only the owner, then issues the same revocable browser session as Telegram
+  ---
+  duration_ms: 5.273
+  ...
+# Subtest: only owner can list/create; project links edit isolated sheets without revealing other names
+ok 168 - only owner can list/create; project links edit isolated sheets without revealing other names
+  ---
+  duration_ms: 32.7705
+  ...
+# Subtest: bad, absent and guessed project links never fall back to legacy or create data
+ok 169 - bad, absent and guessed project links never fall back to legacy or create data
+  ---
+  duration_ms: 2.0021
+  ...
+# Subtest: migration preserves all workbook data and original version, then never reads legacy again
+ok 170 - migration preserves all workbook data and original version, then never reads legacy again
+  ---
+  duration_ms: 15.0481
+  ...
+# Subtest: concurrent saves accept exactly one edit and preserve the winning quantities
+ok 171 - concurrent saves accept exactly one edit and preserve the winning quantities
+  ---
+  duration_ms: 1.3436
+  ...
+# Subtest: invalid or unavailable migration never creates an empty sheet
+ok 172 - invalid or unavailable migration never creates an empty sheet
+  ---
+  duration_ms: 0.5802
+  ...
+# Subtest: team workbook is public but writes require dashboard origin and private APIs remain protected
+ok 173 - team workbook is public but writes require dashboard origin and private APIs remain protected
+  ---
+  duration_ms: 1.4474
+  ...
+# Subtest: invalid links, categories and quantities are rejected
+ok 174 - invalid links, categories and quantities are rejected
+  ---
+  duration_ms: 0.2118
+  ...
+# Subtest: optional bundle sizes survive saving and reloading, and can be removed
+ok 175 - optional bundle sizes survive saving and reloading, and can be removed
+  ---
+  duration_ms: 2.3755
+  ...
+# Subtest: board and index commit together, stale updates fail, replay is idempotent, CAS retries
+ok 176 - board and index commit together, stale updates fail, replay is idempotent, CAS retries
+  ---
+  duration_ms: 30.0376
+  ...
+# Subtest: validation rejects unsafe or oversized data before any commit
+ok 177 - validation rejects unsafe or oversized data before any commit
+  ---
+  duration_ms: 6.5419
+  ...
+# Subtest: two computers round trip binary images, video links and layout through private GitHub
+ok 178 - two computers round trip binary images, video links and layout through private GitHub
+  ---
+  duration_ms: 9.2544
+  ...
+# Subtest: legacy local cards merge with cloud sample cards without replacing either
+ok 179 - legacy local cards merge with cloud sample cards without replacing either
+  ---
+  duration_ms: 3.2293
+  ...
+# Subtest: offline changes survive reload and reconnect without losing local image bytes
+ok 180 - offline changes survive reload and reconnect without losing local image bytes
+  ---
+  duration_ms: 3.9563
+  ...
+# Subtest: simultaneous edits keep local work, resolve creates a separate copy
+ok 181 - simultaneous edits keep local work, resolve creates a separate copy
+  ---
+  duration_ms: 6.1908
+  ...
+# Subtest: edits during image upload save the newest board on the next flush
+ok 182 - edits during image upload save the newest board on the next flush
+  ---
+  duration_ms: 8.2979
+  ...
+# Subtest: lost save response is reconciled by mutation ID without false conflict or duplicate
+ok 183 - lost save response is reconciled by mutation ID without false conflict or duplicate
+  ---
+  duration_ms: 3.9487
+  ...
+# Subtest: capture, archive, trash, restore and task completion preserve text and private image bytes
+ok 184 - capture, archive, trash, restore and task completion preserve text and private image bytes
+  ---
+  duration_ms: 21.3568
+  ...
+# Subtest: retries are idempotent and stale or competing edits cannot overwrite newer state
+ok 185 - retries are idempotent and stale or competing edits cannot overwrite newer state
+  ---
+  duration_ms: 5.6615
+  ...
+# Subtest: list follows cursors and excludes assets, and older records remain accessible
+ok 186 - list follows cursors and excludes assets, and older records remain accessible
+  ---
+  duration_ms: 11.0538
+  ...
+# Subtest: rejects empty, invalid, oversized, and executable image inputs without storing assets
+ok 187 - rejects empty, invalid, oversized, and executable image inputs without storing assets
+  ---
+  duration_ms: 9.4554
+  ...
+# Subtest: partial image writes are cleaned up but committed records survive an ambiguous put error
+ok 188 - partial image writes are cleaned up but committed records survive an ambiguous put error
+  ---
+  duration_ms: 2.5237
+  ...
+# Subtest: all Inbox routes require owner authentication and allowed Origin
+ok 189 - all Inbox routes require owner authentication and allowed Origin
+  ---
+  duration_ms: 1.8472
+  ...
+# Subtest: multipart validates exact sizes and ordered parts; completion starts retention and is retryable
+ok 190 - multipart validates exact sizes and ordered parts; completion starts retention and is retryable
+  ---
+  duration_ms: 28.2819
+  ...
+# Subtest: multipart rejects oversized and malformed metadata and abort removes partial state
+ok 191 - multipart rejects oversized and malformed metadata and abort removes partial state
+  ---
+  duration_ms: 1.2411
+  ...
+# Subtest: archive multipart accepts 5GB boundary, never expires completed files, and supports retry
+ok 192 - archive multipart accepts 5GB boundary, never expires completed files, and supports retry
+  ---
+  duration_ms: 1.7193
+  ...
+# Subtest: archive multipart streams real parts and abort isolates transfer uploads
+ok 193 - archive multipart streams real parts and abort isolates transfer uploads
+  ---
+  duration_ms: 10.5152
+  ...
+# Subtest: grid/list switch preserves document selection and cards expose their open and edit actions
+ok 194 - grid/list switch preserves document selection and cards expose their open and edit actions
+  ---
+  duration_ms: 24.8148
+  ...
+# Subtest: drop uploads directly in the list without ever opening the upload modal
+ok 195 - drop uploads directly in the list without ever opening the upload modal
+  ---
+  duration_ms: 3.3009
+  ...
+# Subtest: invalid drops do not upload and failed cards retry inline without duplicating successful files
+ok 196 - invalid drops do not upload and failed cards retry inline without duplicating successful files
+  ---
+  duration_ms: 3.6887
+  ...
+# Subtest: manual file selection keeps its upload form and shares the same upload request
+ok 197 - manual file selection keeps its upload form and shares the same upload request
+  ---
+  duration_ms: 3.8844
+  ...
+# Subtest: filtered select all, bulk tag merge, selection reset and confirmed bulk deletion
+ok 198 - filtered select all, bulk tag merge, selection reset and confirmed bulk deletion
+  ---
+  duration_ms: 2.997
+  ...
+# Subtest: WireNest backups preserve bytes and duplicate filenames; conflicts retry and stale deletion is rejected
+ok 199 - WireNest backups preserve bytes and duplicate filenames; conflicts retry and stale deletion is rejected
+  ---
+  duration_ms: 36.1062
+  ...
+# Subtest: WireNest rejects renamed PDFs, malformed projects and oversized uploads without saving
+ok 200 - WireNest rejects renamed PDFs, malformed projects and oversized uploads without saving
+  ---
+  duration_ms: 7.7534
+  ...
+# Subtest: PDF upload, list, bytes and metadata round trip; concurrent commits preserve index
+ok 201 - PDF upload, list, bytes and metadata round trip; concurrent commits preserve index
+  ---
+  duration_ms: 4.0068
+  ...
+# Subtest: invalid PDF, oversized upload, invalid tags and unknown document cannot mutate data
+ok 202 - invalid PDF, oversized upload, invalid tags and unknown document cannot mutate data
+  ---
+  duration_ms: 1.5169
+  ...
+# Subtest: delete removes only the selected PDF atomically and rejects stale revisions
+ok 203 - delete removes only the selected PDF atomically and rejects stale revisions
+  ---
+  duration_ms: 4.3953
+  ...
+# Subtest: batch tags merge without duplicates and batch deletion removes only selected files in one commit
+ok 204 - batch tags merge without duplicates and batch deletion removes only selected files in one commit
+  ---
+  duration_ms: 3.7997
+  ...
+# Subtest: batch invalid selection and tag overflow never partially save
+ok 205 - batch invalid selection and tag overflow never partially save
+  ---
+  duration_ms: 2.6638
+  ...
+# Subtest: memo preserves pasted Unicode, whitespace and markup across devices; supports clearing
+ok 206 - memo preserves pasted Unicode, whitespace and markup across devices; supports clearing
+  ---
+  duration_ms: 15.8677
+  ...
+# Subtest: stale device and concurrent write cannot overwrite the saved memo
+ok 207 - stale device and concurrent write cannot overwrite the saved memo
+  ---
+  duration_ms: 1.9957
+  ...
+# Subtest: invalid or oversized requests and failed writes report failure
+ok 208 - invalid or oversized requests and failed writes report failure
+  ---
+  duration_ms: 2.4313
+  ...
+# Subtest: memo API requires the allowed origin and an authenticated session
+ok 209 - memo API requires the allowed origin and an authenticated session
+  ---
+  duration_ms: 0.9638
+  ...
+# Subtest: example pair uses the first sent message as the recovery reply and marks both as simulated
+ok 210 - example pair uses the first sent message as the recovery reply and marks both as simulated
+  ---
+  duration_ms: 3.0716
+  ...
+# Subtest: example pair reports partial delivery without resending the first message
+ok 211 - example pair reports partial delivery without resending the first message
+  ---
+  duration_ms: 0.4051
+  ...
+# Subtest: Telegram HTML uses KST, escapes values, omits identifiers and splits original error sentences
+ok 212 - Telegram HTML uses KST, escapes values, omits identifiers and splits original error sentences
+  ---
+  duration_ms: 0.391
+  ...
+# Subtest: automatic and manual recoveries show their own duration and technical excerpts keep raw text intact
+ok 213 - automatic and manual recoveries show their own duration and technical excerpts keep raw text intact
+  ---
+  duration_ms: 0.8931
+  ...
+# (node:30764) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Player counts are idempotent across duplicate batches and out-of-order terminal events
+ok 214 - Player counts are idempotent across duplicate batches and out-of-order terminal events
+  ---
+  duration_ms: 45.431
+  ...
+# Subtest: Signal Tester can send errors but cannot add experience counts or impersonate another device
+ok 215 - Signal Tester can send errors but cannot add experience counts or impersonate another device
+  ---
+  duration_ms: 16.0546
+  ...
+# Subtest: JST boundary uses occurrence time; invalid batches commit nothing; raw data never retained
+ok 216 - JST boundary uses occurrence time; invalid batches commit nothing; raw data never retained
+  ---
+  duration_ms: 17.9871
+  ...
+# Subtest: login launches notify once per Signal Tester boot without counting an incident or experience
+ok 217 - login launches notify once per Signal Tester boot without counting an incident or experience
+  ---
+  duration_ms: 16.5422
+  ...
+# Subtest: telegram retries independently, leases concurrent dispatches, and suppresses repeated incidents
+ok 218 - telegram retries independently, leases concurrent dispatches, and suppresses repeated incidents
+  ---
+  duration_ms: 22.1438
+  ...
+# Subtest: one alert per episode, first-error duration, and replies stay with the right recurrence and connection
+ok 219 - one alert per episode, first-error duration, and replies stay with the right recurrence and connection
+  ---
+  duration_ms: 22.3283
+  ...
+# Subtest: recovery waits for a retrying original alert and never borrows an older episode reply
+ok 220 - recovery waits for a retrying original alert and never borrows an older episode reply
+  ---
+  duration_ms: 16.9553
+  ...
+# Subtest: equal-timestamp recovery replies use persisted episode order
+ok 221 - equal-timestamp recovery replies use persisted episode order
+  ---
+  duration_ms: 14.3179
+  ...
+# Subtest: operations dashboard and registration require the existing owner session
+ok 222 - operations dashboard and registration require the existing owner session
+  ---
+  duration_ms: 1.2177
+  ...
+# Subtest: projects isolate contents, device registration, statistics and alert names
+ok 223 - projects isolate contents, device registration, statistics and alert names
+  ---
+  duration_ms: 15.6829
+  ...
+# Subtest: a monitoring-only project accepts independent errors but cannot collect experiences
+ok 224 - a monitoring-only project accepts independent errors but cannot collect experiences
+  ---
+  duration_ms: 12.2469
+  ...
+# Subtest: project migration preserves legacy device keys, events and experience sessions
+ok 225 - project migration preserves legacy device keys, events and experience sessions
+  ---
+  duration_ms: 1.8909
+  ...
+# Subtest: custom programs can register directly under projects and receive independent scoped errors
+ok 226 - custom programs can register directly under projects and receive independent scoped errors
+  ---
+  duration_ms: 13.2737
+  ...
+# Subtest: explicit experience capability is authoritative; changing display settings preserves queued events and history
+ok 227 - explicit experience capability is authoritative; changing display settings preserves queued events and history
+  ---
+  duration_ms: 16.2567
+  ...
+# Subtest: flexible program migration preserves populated keys, sessions, pending alerts and immutable membership
+ok 228 - flexible program migration preserves populated keys, sessions, pending alerts and immutable membership
+  ---
+  duration_ms: 3.2396
+  ...
+# Subtest: program state distinguishes never-connected, running, orderly shutdown and lost contact; stale heartbeat cannot undo shutdown
+ok 229 - program state distinguishes never-connected, running, orderly shutdown and lost contact; stale heartbeat cannot undo shutdown
+  ---
+  duration_ms: 13.4003
+  ...
+# Subtest: maintenance keeps records, silences queued and new notifications, and expires automatically
+ok 230 - maintenance keeps records, silences queued and new notifications, and expires automatically
+  ---
+  duration_ms: 11.7446
+  ...
+# Subtest: archiving retains historical statistics, blocks uploads, and excludes the device from active totals
+ok 231 - archiving retains historical statistics, blocks uploads, and excludes the device from active totals
+  ---
+  duration_ms: 10.1683
+  ...
+# Subtest: unused registration cancellation is atomic and refuses devices with a heartbeat or events
+ok 232 - unused registration cancellation is atomic and refuses devices with a heartbeat or events
+  ---
+  duration_ms: 10.3385
+  ...
+# Subtest: legacy acknowledgment no longer hides unresolved issues or suppresses new reminders
+ok 233 - legacy acknowledgment no longer hides unresolved issues or suppresses new reminders
+  ---
+  duration_ms: 9.6914
+  ...
+# Subtest: metadata editing preserves program membership, keys and counting capability; detail is project-scoped and contains no key
+ok 234 - metadata editing preserves program membership, keys and counting capability; detail is project-scoped and contains no key
+  ---
+  duration_ms: 10.7115
+  ...
+# Subtest: a recurrence notifies within five minutes even if the previous episode already sent an alert
+ok 235 - a recurrence notifies within five minutes even if the previous episode already sent an alert
+  ---
+  duration_ms: 13.6457
+  ...
+# Subtest: project schedule validates holidays, time zone, and overnight local dates
+ok 236 - project schedule validates holidays, time zone, and overnight local dates
+  ---
+  duration_ms: 21.1346
+  ...
+# Subtest: clock-driven monitoring reports a never-started PC, one recovery reply, missing heartbeats, and intentional stop separately
+ok 237 - clock-driven monitoring reports a never-started PC, one recovery reply, missing heartbeats, and intentional stop separately
+  ---
+  duration_ms: 17.1281
+  ...
+# Subtest: pre-open digest is project-scoped, survives send failure and is skipped on closed days
+ok 238 - pre-open digest is project-scoped, survives send failure and is skipped on closed days
+  ---
+  duration_ms: 12.488
+  ...
+# Subtest: opening digest reports prior local-day outages, longest duration, observed rule runs and current device readiness
+ok 239 - opening digest reports prior local-day outages, longest duration, observed rule runs and current device readiness
+  ---
+  duration_ms: 8.8261
+  ...
+# Subtest: project workspace persists metadata and first content atomically; archival preserves history and requires retired programs
+ok 240 - project workspace persists metadata and first content atomically; archival preserves history and requires retired programs
+  ---
+  duration_ms: 11.2574
+  ...
+# Subtest: dashboard ranges use local dates, keep current problems independent of date, and return no device credentials
+ok 241 - dashboard ranges use local dates, keep current problems independent of date, and return no device credentials
+  ---
+  duration_ms: 12.716
+  ...
+# Subtest: connection identity survives duplicate delivery and is visible in all dashboard views and Telegram recovery
+ok 242 - connection identity survives duplicate delivery and is visible in all dashboard views and Telegram recovery
+  ---
+  duration_ms: 16.3692
+  ...
+# Subtest: connection context is bounded, rejects ports and invalid shapes, and legacy events remain readable
+ok 243 - connection context is bounded, rejects ports and invalid shapes, and legacy events remain readable
+  ---
+  duration_ms: 12.3944
+  ...
+# Subtest: device totals stay separate and common scope filters sessions, incidents, activity and pending alerts
+ok 244 - device totals stay separate and common scope filters sessions, incidents, activity and pending alerts
+  ---
+  duration_ms: 15.7807
+  ...
+# Subtest: manual resolution is audited, preserves connection and device state, and recurrence alerts as a new issue
+ok 245 - manual resolution is audited, preserves connection and device state, and recurrence alerts as a new issue
+  ---
+  duration_ms: 16.6909
+  ...
+# Subtest: manual resolution rejects stale episode, latest event, revision and wrong project without extra events
+ok 246 - manual resolution rejects stale episode, latest event, revision and wrong project without extra events
+  ---
+  duration_ms: 17.8323
+  ...
+# Subtest: manual resolution only suppresses pending errors for the selected connection and respects maintenance
+ok 247 - manual resolution only suppresses pending errors for the selected connection and respects maintenance
+  ---
+  duration_ms: 10.9262
+  ...
+# Subtest: manual resolution rolls back completely if its alert write fails
+ok 248 - manual resolution rolls back completely if its alert write fails
+  ---
+  duration_ms: 9.611
+  ...
+# Subtest: bulk manual recovery preserves notes and connections, replies in Telegram, and undo reopens audited incidents
+ok 249 - bulk manual recovery preserves notes and connections, replies in Telegram, and undo reopens audited incidents
+  ---
+  duration_ms: 22.8695
+  ...
+# Subtest: undo skips any connection with newer recovery or recurrence, including delayed automatic events
+ok 250 - undo skips any connection with newer recovery or recurrence, including delayed automatic events
+  ---
+  duration_ms: 13.3955
+  ...
+# Subtest: bulk recovery skips changed items and validates limits, project, signature, and note revision
+ok 251 - bulk recovery skips changed items and validates limits, project, signature, and note revision
+  ---
+  duration_ms: 17.6992
+  ...
+# Subtest: manual recovery receipts expire and missing signing key fails before writes
+ok 252 - manual recovery receipts expire and missing signing key fails before writes
+  ---
+  duration_ms: 12.146
+  ...
+# Subtest: bulk recovery rolls back all writes when alert insertion fails
+ok 253 - bulk recovery rolls back all writes when alert insertion fails
+  ---
+  duration_ms: 11.6526
+  ...
+# Subtest: live traces join actual Player evidence and deduplicate retries within project and content
+ok 254 - live traces join actual Player evidence and deduplicate retries within project and content
+  ---
+  duration_ms: 13.7682
+  ...
+# Subtest: one batch recovers fifty connections on one program without touching another and suppresses queued alerts
+ok 255 - one batch recovers fifty connections on one program without touching another and suppresses queued alerts
+  ---
+  duration_ms: 22.3176
+  ...
+# Subtest: independent Players count separate experiences even with identical session IDs, while retries remain idempotent
+ok 256 - independent Players count separate experiences even with identical session IDs, while retries remain idempotent
+  ---
+  duration_ms: 12.6425
+  ...
+# Subtest: PC notices notify only connection transitions, never missing first samples or low disks
+ok 257 - PC notices notify only connection transitions, never missing first samples or low disks
+  ---
+  duration_ms: 10.0214
+  ...
+# Subtest: Pending recovery waits for failed parent delivery then replies to the correct message
+ok 258 - Pending recovery waits for failed parent delivery then replies to the correct message
+  ---
+  duration_ms: 8.4734
+  ...
+# Subtest: Overlapping PC checks and delivery leases do not produce duplicate notices
+ok 259 - Overlapping PC checks and delivery leases do not produce duplicate notices
+  ---
+  duration_ms: 8.8156
+  ...
+# Subtest: Archived PCs and projects stop connection notifications
+ok 260 - Archived PCs and projects stop connection notifications
+  ---
+  duration_ms: 8.962
+  ...
+# Subtest: PC notification text escapes names, omits resource values and internal identity, and uses KST
+ok 261 - PC notification text escapes names, omits resource values and internal identity, and uses KST
+  ---
+  duration_ms: 0.1555
+  ...
+# (node:28520) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Player counts are idempotent across duplicate batches and out-of-order terminal events
+ok 262 - Player counts are idempotent across duplicate batches and out-of-order terminal events
+  ---
+  duration_ms: 46.0603
+  ...
+# Subtest: Signal Tester can send errors but cannot add experience counts or impersonate another device
+ok 263 - Signal Tester can send errors but cannot add experience counts or impersonate another device
+  ---
+  duration_ms: 15.4217
+  ...
+# Subtest: JST boundary uses occurrence time; invalid batches commit nothing; raw data never retained
+ok 264 - JST boundary uses occurrence time; invalid batches commit nothing; raw data never retained
+  ---
+  duration_ms: 17.9937
+  ...
+# Subtest: login launches notify once per Signal Tester boot without counting an incident or experience
+ok 265 - login launches notify once per Signal Tester boot without counting an incident or experience
+  ---
+  duration_ms: 18.2694
+  ...
+# Subtest: telegram retries independently, leases concurrent dispatches, and suppresses repeated incidents
+ok 266 - telegram retries independently, leases concurrent dispatches, and suppresses repeated incidents
+  ---
+  duration_ms: 22.6853
+  ...
+# Subtest: one alert per episode, first-error duration, and replies stay with the right recurrence and connection
+ok 267 - one alert per episode, first-error duration, and replies stay with the right recurrence and connection
+  ---
+  duration_ms: 21.1145
+  ...
+# Subtest: recovery waits for a retrying original alert and never borrows an older episode reply
+ok 268 - recovery waits for a retrying original alert and never borrows an older episode reply
+  ---
+  duration_ms: 18.4422
+  ...
+# Subtest: equal-timestamp recovery replies use persisted episode order
+ok 269 - equal-timestamp recovery replies use persisted episode order
+  ---
+  duration_ms: 15.1445
+  ...
+# Subtest: operations dashboard and registration require the existing owner session
+ok 270 - operations dashboard and registration require the existing owner session
+  ---
+  duration_ms: 1.1384
+  ...
+# Subtest: projects isolate contents, device registration, statistics and alert names
+ok 271 - projects isolate contents, device registration, statistics and alert names
+  ---
+  duration_ms: 16.9087
+  ...
+# Subtest: a monitoring-only project accepts independent errors but cannot collect experiences
+ok 272 - a monitoring-only project accepts independent errors but cannot collect experiences
+  ---
+  duration_ms: 12.4811
+  ...
+# Subtest: project migration preserves legacy device keys, events and experience sessions
+ok 273 - project migration preserves legacy device keys, events and experience sessions
+  ---
+  duration_ms: 1.9828
+  ...
+# Subtest: custom programs can register directly under projects and receive independent scoped errors
+ok 274 - custom programs can register directly under projects and receive independent scoped errors
+  ---
+  duration_ms: 14.5763
+  ...
+# Subtest: explicit experience capability is authoritative; changing display settings preserves queued events and history
+ok 275 - explicit experience capability is authoritative; changing display settings preserves queued events and history
+  ---
+  duration_ms: 13.2446
+  ...
+# Subtest: flexible program migration preserves populated keys, sessions, pending alerts and immutable membership
+ok 276 - flexible program migration preserves populated keys, sessions, pending alerts and immutable membership
+  ---
+  duration_ms: 3.3031
+  ...
+# Subtest: program state distinguishes never-connected, running, orderly shutdown and lost contact; stale heartbeat cannot undo shutdown
+ok 277 - program state distinguishes never-connected, running, orderly shutdown and lost contact; stale heartbeat cannot undo shutdown
+  ---
+  duration_ms: 11.8132
+  ...
+# Subtest: maintenance keeps records, silences queued and new notifications, and expires automatically
+ok 278 - maintenance keeps records, silences queued and new notifications, and expires automatically
+  ---
+  duration_ms: 11.4312
+  ...
+# Subtest: archiving retains historical statistics, blocks uploads, and excludes the device from active totals
+ok 279 - archiving retains historical statistics, blocks uploads, and excludes the device from active totals
+  ---
+  duration_ms: 9.6447
+  ...
+# Subtest: unused registration cancellation is atomic and refuses devices with a heartbeat or events
+ok 280 - unused registration cancellation is atomic and refuses devices with a heartbeat or events
+  ---
+  duration_ms: 10.2011
+  ...
+# Subtest: legacy acknowledgment no longer hides unresolved issues or suppresses new reminders
+ok 281 - legacy acknowledgment no longer hides unresolved issues or suppresses new reminders
+  ---
+  duration_ms: 10.5596
+  ...
+# Subtest: metadata editing preserves program membership, keys and counting capability; detail is project-scoped and contains no key
+ok 282 - metadata editing preserves program membership, keys and counting capability; detail is project-scoped and contains no key
+  ---
+  duration_ms: 8.9372
+  ...
+# Subtest: a recurrence notifies within five minutes even if the previous episode already sent an alert
+ok 283 - a recurrence notifies within five minutes even if the previous episode already sent an alert
+  ---
+  duration_ms: 13.5341
+  ...
+# Subtest: project schedule validates holidays, time zone, and overnight local dates
+ok 284 - project schedule validates holidays, time zone, and overnight local dates
+  ---
+  duration_ms: 20.362
+  ...
+# Subtest: clock-driven monitoring reports a never-started PC, one recovery reply, missing heartbeats, and intentional stop separately
+ok 285 - clock-driven monitoring reports a never-started PC, one recovery reply, missing heartbeats, and intentional stop separately
+  ---
+  duration_ms: 16.5288
+  ...
+# Subtest: pre-open digest is project-scoped, survives send failure and is skipped on closed days
+ok 286 - pre-open digest is project-scoped, survives send failure and is skipped on closed days
+  ---
+  duration_ms: 11.5574
+  ...
+# Subtest: opening digest reports prior local-day outages, longest duration, observed rule runs and current device readiness
+ok 287 - opening digest reports prior local-day outages, longest duration, observed rule runs and current device readiness
+  ---
+  duration_ms: 8.7054
+  ...
+# Subtest: project workspace persists metadata and first content atomically; archival preserves history and requires retired programs
+ok 288 - project workspace persists metadata and first content atomically; archival preserves history and requires retired programs
+  ---
+  duration_ms: 11.6763
+  ...
+# Subtest: dashboard ranges use local dates, keep current problems independent of date, and return no device credentials
+ok 289 - dashboard ranges use local dates, keep current problems independent of date, and return no device credentials
+  ---
+  duration_ms: 13.2114
+  ...
+# Subtest: connection identity survives duplicate delivery and is visible in all dashboard views and Telegram recovery
+ok 290 - connection identity survives duplicate delivery and is visible in all dashboard views and Telegram recovery
+  ---
+  duration_ms: 15.6531
+  ...
+# Subtest: connection context is bounded, rejects ports and invalid shapes, and legacy events remain readable
+ok 291 - connection context is bounded, rejects ports and invalid shapes, and legacy events remain readable
+  ---
+  duration_ms: 11.5324
+  ...
+# Subtest: device totals stay separate and common scope filters sessions, incidents, activity and pending alerts
+ok 292 - device totals stay separate and common scope filters sessions, incidents, activity and pending alerts
+  ---
+  duration_ms: 15.5112
+  ...
+# Subtest: manual resolution is audited, preserves connection and device state, and recurrence alerts as a new issue
+ok 293 - manual resolution is audited, preserves connection and device state, and recurrence alerts as a new issue
+  ---
+  duration_ms: 17.1057
+  ...
+# Subtest: manual resolution rejects stale episode, latest event, revision and wrong project without extra events
+ok 294 - manual resolution rejects stale episode, latest event, revision and wrong project without extra events
+  ---
+  duration_ms: 16.6405
+  ...
+# Subtest: manual resolution only suppresses pending errors for the selected connection and respects maintenance
+ok 295 - manual resolution only suppresses pending errors for the selected connection and respects maintenance
+  ---
+  duration_ms: 10.4506
+  ...
+# Subtest: manual resolution rolls back completely if its alert write fails
+ok 296 - manual resolution rolls back completely if its alert write fails
+  ---
+  duration_ms: 9.9171
+  ...
+# Subtest: bulk manual recovery preserves notes and connections, replies in Telegram, and undo reopens audited incidents
+ok 297 - bulk manual recovery preserves notes and connections, replies in Telegram, and undo reopens audited incidents
+  ---
+  duration_ms: 21.8411
+  ...
+# Subtest: undo skips any connection with newer recovery or recurrence, including delayed automatic events
+ok 298 - undo skips any connection with newer recovery or recurrence, including delayed automatic events
+  ---
+  duration_ms: 13.5015
+  ...
+# Subtest: bulk recovery skips changed items and validates limits, project, signature, and note revision
+ok 299 - bulk recovery skips changed items and validates limits, project, signature, and note revision
+  ---
+  duration_ms: 18.6996
+  ...
+# Subtest: manual recovery receipts expire and missing signing key fails before writes
+ok 300 - manual recovery receipts expire and missing signing key fails before writes
+  ---
+  duration_ms: 11.0475
+  ...
+# Subtest: bulk recovery rolls back all writes when alert insertion fails
+ok 301 - bulk recovery rolls back all writes when alert insertion fails
+  ---
+  duration_ms: 11.4861
+  ...
+# Subtest: live traces join actual Player evidence and deduplicate retries within project and content
+ok 302 - live traces join actual Player evidence and deduplicate retries within project and content
+  ---
+  duration_ms: 13.1815
+  ...
+# Subtest: one batch recovers fifty connections on one program without touching another and suppresses queued alerts
+ok 303 - one batch recovers fifty connections on one program without touching another and suppresses queued alerts
+  ---
+  duration_ms: 22.1096
+  ...
+# Subtest: independent Players count separate experiences even with identical session IDs, while retries remain idempotent
+ok 304 - independent Players count separate experiences even with identical session IDs, while retries remain idempotent
+  ---
+  duration_ms: 12.6623
+  ...
+# Subtest: PC registration keeps keys out of summary and reports live resources separately
+ok 305 - PC registration keeps keys out of summary and reports live resources separately
+  ---
+  duration_ms: 10.0459
+  ...
+# Subtest: PC keys cannot send program events and program keys cannot report PC metrics
+ok 306 - PC keys cannot send program events and program keys cannot report PC metrics
+  ---
+  duration_ms: 10.5667
+  ...
+# Subtest: Duplicate, stale and reordered PC samples never refresh the response timestamp
+ok 307 - Duplicate, stale and reordered PC samples never refresh the response timestamp
+  ---
+  duration_ms: 10.6427
+  ...
+# Subtest: PC validation rejects impossible resource measurements while permitting partial collection
+ok 308 - PC validation rejects impossible resource measurements while permitting partial collection
+  ---
+  duration_ms: 8.5884
+  ...
+# Subtest: An offline PC hides stale metrics without overriding independently received program status
+ok 309 - An offline PC hides stale metrics without overriding independently received program status
+  ---
+  duration_ms: 9.9539
+  ...
+# Subtest: PC assignments stay in the project and archive preserves program registration
+ok 310 - PC assignments stay in the project and archive preserves program registration
+  ---
+  duration_ms: 9.9228
+  ...
+# Subtest: PC key rotation rejects the old token and accepts the new token
+ok 311 - PC key rotation rejects the old token and accepts the new token
+  ---
+  duration_ms: 7.8574
+  ...
+# Subtest: Telegram delivery works on the deployed Workers compatibility date
+ok 312 - Telegram delivery works on the deployed Workers compatibility date
+  ---
+  duration_ms: 429.3234
+  ...
+# Subtest: Workers Telegram delivery refuses redirects without sending credentials to a second host
+ok 313 - Workers Telegram delivery refuses redirects without sending credentials to a second host
+  ---
+  duration_ms: 285.9795
+  ...
+# (node:33388) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Player counts are idempotent across duplicate batches and out-of-order terminal events
+ok 314 - Player counts are idempotent across duplicate batches and out-of-order terminal events
+  ---
+  duration_ms: 43.3599
+  ...
+# Subtest: Signal Tester can send errors but cannot add experience counts or impersonate another device
+ok 315 - Signal Tester can send errors but cannot add experience counts or impersonate another device
+  ---
+  duration_ms: 18.8753
+  ...
+# Subtest: JST boundary uses occurrence time; invalid batches commit nothing; raw data never retained
+ok 316 - JST boundary uses occurrence time; invalid batches commit nothing; raw data never retained
+  ---
+  duration_ms: 14.6533
+  ...
+# Subtest: login launches notify once per Signal Tester boot without counting an incident or experience
+ok 317 - login launches notify once per Signal Tester boot without counting an incident or experience
+  ---
+  duration_ms: 16.3066
+  ...
+# Subtest: telegram retries independently, leases concurrent dispatches, and suppresses repeated incidents
+ok 318 - telegram retries independently, leases concurrent dispatches, and suppresses repeated incidents
+  ---
+  duration_ms: 16.9433
+  ...
+# Subtest: one alert per episode, first-error duration, and replies stay with the right recurrence and connection
+ok 319 - one alert per episode, first-error duration, and replies stay with the right recurrence and connection
+  ---
+  duration_ms: 18.9998
+  ...
+# Subtest: recovery waits for a retrying original alert and never borrows an older episode reply
+ok 320 - recovery waits for a retrying original alert and never borrows an older episode reply
+  ---
+  duration_ms: 16.6189
+  ...
+# Subtest: equal-timestamp recovery replies use persisted episode order
+ok 321 - equal-timestamp recovery replies use persisted episode order
+  ---
+  duration_ms: 16.0892
+  ...
+# Subtest: operations dashboard and registration require the existing owner session
+ok 322 - operations dashboard and registration require the existing owner session
+  ---
+  duration_ms: 1.2134
+  ...
+# Subtest: projects isolate contents, device registration, statistics and alert names
+ok 323 - projects isolate contents, device registration, statistics and alert names
+  ---
+  duration_ms: 14.7446
+  ...
+# Subtest: a monitoring-only project accepts independent errors but cannot collect experiences
+ok 324 - a monitoring-only project accepts independent errors but cannot collect experiences
+  ---
+  duration_ms: 11.3516
+  ...
+# Subtest: project migration preserves legacy device keys, events and experience sessions
+ok 325 - project migration preserves legacy device keys, events and experience sessions
+  ---
+  duration_ms: 1.4999
+  ...
+# Subtest: custom programs can register directly under projects and receive independent scoped errors
+ok 326 - custom programs can register directly under projects and receive independent scoped errors
+  ---
+  duration_ms: 12.17
+  ...
+# Subtest: explicit experience capability is authoritative; changing display settings preserves queued events and history
+ok 327 - explicit experience capability is authoritative; changing display settings preserves queued events and history
+  ---
+  duration_ms: 12.1313
+  ...
+# Subtest: flexible program migration preserves populated keys, sessions, pending alerts and immutable membership
+ok 328 - flexible program migration preserves populated keys, sessions, pending alerts and immutable membership
+  ---
+  duration_ms: 3.0164
+  ...
+# Subtest: program state distinguishes never-connected, running, orderly shutdown and lost contact; stale heartbeat cannot undo shutdown
+ok 329 - program state distinguishes never-connected, running, orderly shutdown and lost contact; stale heartbeat cannot undo shutdown
+  ---
+  duration_ms: 11.3555
+  ...
+# Subtest: maintenance keeps records, silences queued and new notifications, and expires automatically
+ok 330 - maintenance keeps records, silences queued and new notifications, and expires automatically
+  ---
+  duration_ms: 13.3427
+  ...
+# Subtest: archiving retains historical statistics, blocks uploads, and excludes the device from active totals
+ok 331 - archiving retains historical statistics, blocks uploads, and excludes the device from active totals
+  ---
+  duration_ms: 11.1001
+  ...
+# Subtest: unused registration cancellation is atomic and refuses devices with a heartbeat or events
+ok 332 - unused registration cancellation is atomic and refuses devices with a heartbeat or events
+  ---
+  duration_ms: 11.7687
+  ...
+# Subtest: legacy acknowledgment no longer hides unresolved issues or suppresses new reminders
+ok 333 - legacy acknowledgment no longer hides unresolved issues or suppresses new reminders
+  ---
+  duration_ms: 10.9554
+  ...
+# Subtest: metadata editing preserves program membership, keys and counting capability; detail is project-scoped and contains no key
+ok 334 - metadata editing preserves program membership, keys and counting capability; detail is project-scoped and contains no key
+  ---
+  duration_ms: 8.8138
+  ...
+# Subtest: a recurrence notifies within five minutes even if the previous episode already sent an alert
+ok 335 - a recurrence notifies within five minutes even if the previous episode already sent an alert
+  ---
+  duration_ms: 15.0918
+  ...
+# Subtest: project schedule validates holidays, time zone, and overnight local dates
+ok 336 - project schedule validates holidays, time zone, and overnight local dates
+  ---
+  duration_ms: 20.3319
+  ...
+# Subtest: clock-driven monitoring reports a never-started PC, one recovery reply, missing heartbeats, and intentional stop separately
+ok 337 - clock-driven monitoring reports a never-started PC, one recovery reply, missing heartbeats, and intentional stop separately
+  ---
+  duration_ms: 18.3499
+  ...
+# Subtest: pre-open digest is project-scoped, survives send failure and is skipped on closed days
+ok 338 - pre-open digest is project-scoped, survives send failure and is skipped on closed days
+  ---
+  duration_ms: 10.2336
+  ...
+# Subtest: opening digest reports prior local-day outages, longest duration, observed rule runs and current device readiness
+ok 339 - opening digest reports prior local-day outages, longest duration, observed rule runs and current device readiness
+  ---
+  duration_ms: 9.5957
+  ...
+# Subtest: project workspace persists metadata and first content atomically; archival preserves history and requires retired programs
+ok 340 - project workspace persists metadata and first content atomically; archival preserves history and requires retired programs
+  ---
+  duration_ms: 12.1072
+  ...
+# Subtest: dashboard ranges use local dates, keep current problems independent of date, and return no device credentials
+ok 341 - dashboard ranges use local dates, keep current problems independent of date, and return no device credentials
+  ---
+  duration_ms: 12.1372
+  ...
+# Subtest: connection identity survives duplicate delivery and is visible in all dashboard views and Telegram recovery
+ok 342 - connection identity survives duplicate delivery and is visible in all dashboard views and Telegram recovery
+  ---
+  duration_ms: 13.7029
+  ...
+# Subtest: connection context is bounded, rejects ports and invalid shapes, and legacy events remain readable
+ok 343 - connection context is bounded, rejects ports and invalid shapes, and legacy events remain readable
+  ---
+  duration_ms: 12.1559
+  ...
+# Subtest: device totals stay separate and common scope filters sessions, incidents, activity and pending alerts
+ok 344 - device totals stay separate and common scope filters sessions, incidents, activity and pending alerts
+  ---
+  duration_ms: 15.5438
+  ...
+# Subtest: manual resolution is audited, preserves connection and device state, and recurrence alerts as a new issue
+ok 345 - manual resolution is audited, preserves connection and device state, and recurrence alerts as a new issue
+  ---
+  duration_ms: 18.1146
+  ...
+# Subtest: manual resolution rejects stale episode, latest event, revision and wrong project without extra events
+ok 346 - manual resolution rejects stale episode, latest event, revision and wrong project without extra events
+  ---
+  duration_ms: 13.9489
+  ...
+# Subtest: manual resolution only suppresses pending errors for the selected connection and respects maintenance
+ok 347 - manual resolution only suppresses pending errors for the selected connection and respects maintenance
+  ---
+  duration_ms: 11.4679
+  ...
+# Subtest: manual resolution rolls back completely if its alert write fails
+ok 348 - manual resolution rolls back completely if its alert write fails
+  ---
+  duration_ms: 13.395
+  ...
+# Subtest: bulk manual recovery preserves notes and connections, replies in Telegram, and undo reopens audited incidents
+ok 349 - bulk manual recovery preserves notes and connections, replies in Telegram, and undo reopens audited incidents
+  ---
+  duration_ms: 19.8822
+  ...
+# Subtest: undo skips any connection with newer recovery or recurrence, including delayed automatic events
+ok 350 - undo skips any connection with newer recovery or recurrence, including delayed automatic events
+  ---
+  duration_ms: 14.2947
+  ...
+# Subtest: bulk recovery skips changed items and validates limits, project, signature, and note revision
+ok 351 - bulk recovery skips changed items and validates limits, project, signature, and note revision
+  ---
+  duration_ms: 14.4549
+  ...
+# Subtest: manual recovery receipts expire and missing signing key fails before writes
+ok 352 - manual recovery receipts expire and missing signing key fails before writes
+  ---
+  duration_ms: 11.1175
+  ...
+# Subtest: bulk recovery rolls back all writes when alert insertion fails
+ok 353 - bulk recovery rolls back all writes when alert insertion fails
+  ---
+  duration_ms: 12.1234
+  ...
+# Subtest: live traces join actual Player evidence and deduplicate retries within project and content
+ok 354 - live traces join actual Player evidence and deduplicate retries within project and content
+  ---
+  duration_ms: 18.3927
+  ...
+# Subtest: one batch recovers fifty connections on one program without touching another and suppresses queued alerts
+ok 355 - one batch recovers fifty connections on one program without touching another and suppresses queued alerts
+  ---
+  duration_ms: 21.2463
+  ...
+# Subtest: independent Players count separate experiences even with identical session IDs, while retries remain idempotent
+ok 356 - independent Players count separate experiences even with identical session IDs, while retries remain idempotent
+  ---
+  duration_ms: 12.8703
+  ...
+# Subtest: desktop OAuth uses PKCE, single-use exchange and credentials scoped to settings only
+ok 357 - desktop OAuth uses PKCE, single-use exchange and credentials scoped to settings only
+  ---
+  duration_ms: 29.3459
+  ...
+# Subtest: two PCs keep independent backups, share restore reads and reject stale writes
+ok 358 - two PCs keep independent backups, share restore reads and reject stale writes
+  ---
+  duration_ms: 20.906
+  ...
+# Subtest: invalid loopback login inputs and unknown fields cannot widen native access
+ok 359 - invalid loopback login inputs and unknown fields cannot widen native access
+  ---
+  duration_ms: 0.42
+  ...
+# Subtest: expired desktop access refreshes server-side without exposing GitHub credentials
+ok 360 - expired desktop access refreshes server-side without exposing GitHub credentials
+  ---
+  duration_ms: 3.7843
+  ...
+# Subtest: create and edit preserve Unicode and exact source; stale revisions never overwrite
+ok 361 - create and edit preserve Unicode and exact source; stale revisions never overwrite
+  ---
+  duration_ms: 23.3332
+  ...
+# Subtest: retry preserves unrelated concurrent additions and rejects same-document races
+ok 362 - retry preserves unrelated concurrent additions and rejects same-document races
+  ---
+  duration_ms: 1.6261
+  ...
+# Subtest: invalid filenames, duplicate files, empty source and oversize source are rejected
+ok 363 - invalid filenames, duplicate files, empty source and oversize source are rejected
+  ---
+  duration_ms: 0.7045
+  ...
+# Subtest: malformed requests and failed writes do not report success
+ok 364 - malformed requests and failed writes do not report success
+  ---
+  duration_ms: 1.059
+  ...
+# Subtest: failed multipart uploads resume only missing parts and complete in numeric order
+ok 365 - failed multipart uploads resume only missing parts and complete in numeric order
+  ---
+  duration_ms: 21.1265
+  ...
+# Subtest: countdown handles numeric and ISO expiry, ticks without replacing rows, and blocks expired downloads
+ok 366 - countdown handles numeric and ISO expiry, ticks without replacing rows, and blocks expired downloads
+  ---
+  duration_ms: 3.2534
+  ...
+# Subtest: cancel aborts active parts and server upload, skips queued files, and never completes or retries them
+ok 367 - cancel aborts active parts and server upload, skips queued files, and never completes or retries them
+  ---
+  duration_ms: 2.9051
+  ...
+# Subtest: oversize files show a per-file failure without starting a request
+ok 368 - oversize files show a per-file failure without starting a request
+  ---
+  duration_ms: 2.0037
+  ...
+# Subtest: temporary storage preserves arbitrary bytes, supports pagination and deletion, never calls GitHub
+ok 369 - temporary storage preserves arbitrary bytes, supports pagination and deletion, never calls GitHub
+  ---
+  duration_ms: 21.4397
+  ...
+# Subtest: expired files disappear from lists and cannot be downloaded before cleanup
+ok 370 - expired files disappear from lists and cannot be downloaded before cleanup
+  ---
+  duration_ms: 1.0711
+  ...
+# Subtest: invalid retention, oversized requests, missing binding and unauthenticated callers are rejected
+ok 371 - invalid retention, oversized requests, missing binding and unauthenticated callers are rejected
+  ---
+  duration_ms: 3.3419
+  ...
+# Subtest: backup broker rejects untrusted messages and limits operations to backups
+ok 372 - backup broker rejects untrusted messages and limits operations to backups
+  ---
+  duration_ms: 17.1386
+  ...
+# Subtest: WireNest only shows uploaded files and retries failures without duplicating successes
+ok 373 - WireNest only shows uploaded files and retries failures without duplicating successes
+  ---
+  duration_ms: 34.5489
+  ...
+# Subtest: WireNest prevents invalid uploads and escapes filenames in backup cards
+ok 374 - WireNest prevents invalid uploads and escapes filenames in backup cards
+  ---
+  duration_ms: 2.1358
+  ...
+# Subtest: shared documents and local previews never fetch or upload private backups
+ok 375 - shared documents and local previews never fetch or upload private backups
+  ---
+  duration_ms: 1.8113
+  ...
+# Subtest: direct open sends only to the selected editor and authenticated save appends a new backup
+ok 376 - direct open sends only to the selected editor and authenticated save appends a new backup
+  ---
+  duration_ms: 3.7926
+  ...
+# Subtest: Ctrl and Command clicks toggle independent backups; plain and row clicks select only one
+ok 377 - Ctrl and Command clicks toggle independent backups; plain and row clicks select only one
+  ---
+  duration_ms: 3.8124
+  ...
+# Subtest: sorting preserves selections, search removes hidden selections, actions do not select files
+ok 378 - sorting preserves selections, search removes hidden selections, actions do not select files
+  ---
+  duration_ms: 3.0017
+  ...
+# Subtest: deleting multiple selected backups confirms once and cancellation deletes nothing
+ok 379 - deleting multiple selected backups confirms once and cancellation deletes nothing
+  ---
+  duration_ms: 2.8405
+  ...
+# Subtest: partial delete failure keeps unremoved backups selected for retry
+ok 380 - partial delete failure keeps unremoved backups selected for retry
+  ---
+  duration_ms: 3.0612
+  ...
+# Subtest: Delete key confirms and deletes the current multiple selection
+ok 381 - Delete key confirms and deletes the current multiple selection
+  ---
+  duration_ms: 4.3034
+  ...
+# Subtest: Delete cancellation preserves selection and repeated, modified or composing keys do nothing
+ok 382 - Delete cancellation preserves selection and repeated, modified or composing keys do nothing
+  ---
+  duration_ms: 2.149
+  ...
+# Subtest: Delete never handles editing, another page, readonly mode, hidden pages or empty selection
+ok 383 - Delete never handles editing, another page, readonly mode, hidden pages or empty selection
+  ---
+  duration_ms: 2.988
+  ...
+1..383
+# tests 383
+# suites 0
+# pass 383
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5333.3979

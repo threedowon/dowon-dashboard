@@ -35,7 +35,7 @@ test('local positions survive save/reload, project filtering and reordering',()=
  assert.equal(M.move(p,id,target.index,model).changed,true);assert.equal(p[1].milestones[0].flowProjectColumn,2);
  for(const projects of [JSON.parse(JSON.stringify(p)),[p[1]],[p[1],p[0]]]){
   model=layout(projects);const m=model.items.find(m=>m.id===id),lane=model.lanes.find(l=>l.id==='b');
-  assert.equal(m.localColumn,2);assert.equal(m.x-lane.x,12+2*M.columnPitch);
+  assert.equal(m.localColumn,2);assert.equal(m.x-lane.x,M.regionPadding+12+2*M.columnPitch);
  }
 });
 

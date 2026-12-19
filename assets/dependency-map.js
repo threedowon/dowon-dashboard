@@ -1,6 +1,6 @@
 /* A date-led dependency map shared by the page and static exports. */
 globalThis.DependencyMap = (() => {
-  const cardInset = 18, cardWidth = 116, columnPitch = 150;
+  const cardInset = 18, cardWidth = 116, columnPitch = 150, regionPadding = 24;
   const DAY = 86400000, key = (projectId, milestoneId) => JSON.stringify([projectId, milestoneId]);
   const esc = value => Roadmap.escape(value);
   const sides = ['top','right','bottom','left'];
@@ -13,7 +13,7 @@ globalThis.DependencyMap = (() => {
       if (ref && typeof ref.projectId === 'string' && typeof ref.milestoneId === 'string') {
         const clean = { projectId: ref.projectId, milestoneId: ref.milestoneId };
         for (const field of ['fromSide','toSide']) if (sides.includes(ref[field])) clean[field] = ref[field];
-        for(const field of ['fromOffset','toOffset'])if(Number.isFinite(ref[field]))clean[field]=Math.max(0,Math.min(1,ref[field]));
+        for(const field of ['fromOffset','toOffset'])if(Number.isFinite(ref[field]))clean[field]=.5;
         if(Array.isArray(ref.route)&&ref.route.length<=100&&ref.route.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))clean.route=ref.route.map(p=>p.slice());
         refs.set(key(ref.projectId, ref.milestoneId), clean);
       }
@@ -81,7 +81,9 @@ globalThis.DependencyMap = (() => {
     if(next.length===before.length)return {...target,changed:false};
     target.milestone.dependsOn=next;return {...target,changed:true};
   }
-  function anchor(m,side,top=0,offset=.5) {
+  // Every connection uses the same side midpoint as the visible card handle.
+  function anchor(m,side,top=0) {
+    const offset=.5;
     return {top:[m.x+m.width*offset,top+m.y],right:[m.x+m.width,top+m.y+m.height*offset],bottom:[m.x+m.width*offset,top+m.y+m.height],left:[m.x,top+m.y+m.height*offset]}[side];
   }
   const directions={top:[0,-1],right:[1,0],bottom:[0,1],left:[-1,0]},routeCaches=new WeakMap(),EPS=1e-7;
@@ -107,18 +109,19 @@ globalThis.DependencyMap = (() => {
     }
     return result;
   }
-  function routingGrid(items,pad){
+  function routingGrid(items,pad,bounds){
     const boxes=items.map(m=>box(m,pad));
     const xs=[...new Set(items.flatMap(m=>[m.x-pad,m.x+m.width/2,m.x+m.width+pad]))].sort((a,b)=>a-b);
     const ys=[...new Set(items.flatMap(m=>[m.y-pad,m.y+m.height/2,m.y+m.height+pad]))].sort((a,b)=>a-b);
     xs.unshift(xs[0]-18);xs.push(xs.at(-1)+18);ys.unshift(ys[0]-18);ys.push(ys.at(-1)+18);
+    if(bounds){xs.push(bounds.left,bounds.right);xs.sort((a,b)=>a-b);const unique=[...new Set(xs)];xs.splice(0,xs.length,...unique);}
     const nx=xs.length,ny=ys.length,flags=new Uint8Array(nx*ny);
     const blocked=(start,end,intervals)=>intervals.some(([lo,hi])=>start<hi-EPS&&end>lo+EPS);
     for(let y=0;y<ny;y++){
       const intervals=boxes.filter(r=>ys[y]>r.top+EPS&&ys[y]<r.bottom-EPS).map(r=>[r.left,r.right]);
       for(let x=0;x<nx;x++){
         const node=y*nx+x;
-        if(!intervals.some(([lo,hi])=>xs[x]>lo+EPS&&xs[x]<hi-EPS))flags[node]|=1;
+        if((!bounds||(xs[x]>=bounds.left-EPS&&xs[x]<=bounds.right+EPS))&&!intervals.some(([lo,hi])=>xs[x]>lo+EPS&&xs[x]<hi-EPS))flags[node]|=1;
         if(x<nx-1&&!blocked(xs[x],xs[x+1],intervals))flags[node]|=2;
       }
     }
@@ -161,14 +164,17 @@ globalThis.DependencyMap = (() => {
   }
   function routeEdge(model,edge){
     const a=edge.from,b=edge.to,fromSide=edge.fromSide||'bottom',toSide=edge.toSide||'top';
-    const start=anchor(a,fromSide,0,edge.fromOffset),end=anchor(b,toSide,0,edge.toOffset),sd=directions[fromSide],td=directions[toSide];
+    const start=anchor(a,fromSide),end=anchor(b,toSide),sd=directions[fromSide],td=directions[toSide];
+    // Keep internal connectors away from the project border, including old hand-edited paths.
+    const lane=a.projectId===b.projectId?model.lanes?.find(l=>l.id===a.projectId):null;
+    const bounds=lane?{left:lane.x+regionPadding,right:lane.x+lane.width-regionPadding}:null;
     if(edge.route){
       const points=[start,...edge.route.map(([x,y])=>[a.x+x,a.y+y]),end];
-      if(clearRoute(model,points))return {points,path:routePath(model,points),blocked:false};
+      if(clearRoute(model,points,bounds))return {points,path:routePath(model,points),blocked:false};
     }
     const v=[end[0]-start[0],end[1]-start[1]];
     let cache=routeCaches.get(model);if(!cache){cache={grids:new Map(),routes:new Map()};routeCaches.set(model,cache);}
-    const key=JSON.stringify([a.id,b.id,fromSide,toSide,edge.fromOffset,edge.toOffset]);let points=cache.routes.get(key);
+    const key=JSON.stringify([a.id,b.id,fromSide,toSide]);let points=cache.routes.get(key);
     if(!points){
       const facing=v[0]*sd[0]+v[1]*sd[1]>EPS&&-v[0]*td[0]-v[1]*td[1]>EPS;
       if(facing&&(Math.abs(v[0])<EPS||Math.abs(v[1])<EPS)&&!model.items.some(m=>crosses(start,end,box(m,m===a||m===b?0:6))))points=[start,end];
@@ -176,12 +182,13 @@ globalThis.DependencyMap = (() => {
         const midX=(start[0]+end[0])/2,midY=(start[1]+end[1])/2;
         const candidate=sd[1]&&td[1]?[start,[start[0],midY],[end[0],midY],end]:sd[0]&&td[0]?[start,[midX,start[1]],[midX,end[1]],end]:[start,sd[1]?[start[0],end[1]]:[end[0],start[1]],end];
         const clean=simplify(candidate),first=clean[1],last=clean.at(-2);
-        if(first&&last&&(first[0]-start[0])*sd[0]+(first[1]-start[1])*sd[1]>EPS&&(last[0]-end[0])*td[0]+(last[1]-end[1])*td[1]>EPS&&clearRoute(model,clean))points=clean;
+        if(first&&last&&(first[0]-start[0])*sd[0]+(first[1]-start[1])*sd[1]>EPS&&(last[0]-end[0])*td[0]+(last[1]-end[1])*td[1]>EPS&&clearRoute(model,clean,bounds))points=clean;
       }
       if(!points)for(const pad of [8,2,.75]){
         const exit=[start[0]+sd[0]*pad,start[1]+sd[1]*pad],entry=[end[0]+td[0]*pad,end[1]+td[1]*pad];
         if(model.items.some(m=>(m!==a&&crosses(start,exit,box(m,pad)))||(m!==b&&crosses(entry,end,box(m,pad)))))continue;
-        let grid=cache.grids.get(pad);if(!grid){grid=routingGrid(model.items,pad);cache.grids.set(pad,grid);}
+        const gridKey=JSON.stringify([pad,bounds]);
+        let grid=cache.grids.get(gridKey);if(!grid){grid=routingGrid(model.items,pad,bounds);cache.grids.set(gridKey,grid);}
         const middle=orthogonal(grid,exit,entry,sd[0]?0:1,td[0]?0:1);
         if(middle){points=simplify([start,...middle,end]);break;}
       }
@@ -189,8 +196,8 @@ globalThis.DependencyMap = (() => {
     }
     return {points,path:points.map(([x,y],i)=>`${i?'L':'M'}${x} ${y+(model.top||0)}`).join(''),blocked:!points.length};
   }
-  function clearRoute(model,points){
-    return points.length>=2&&points.slice(1).every((p,i)=>{
+  function clearRoute(model,points,bounds){
+    return points.length>=2&&(!bounds||points.every(([x])=>x>=bounds.left-EPS&&x<=bounds.right+EPS))&&points.slice(1).every((p,i)=>{
       const a=points[i];
       return (Math.abs(a[0]-p[0])<EPS||Math.abs(a[1]-p[1])<EPS)&&!model.items.some(m=>crosses(a,p,box(m)));
     });
@@ -200,15 +207,14 @@ globalThis.DependencyMap = (() => {
     const next=points.map(p=>p.slice()),updates={};
     if(index==='start'||index==='end'){
       const node=index==='start'?edge.from:edge.to,prefix=index==='start'?'from':'to';
-      const x=Math.max(node.x,Math.min(node.x+node.width,point[0])),y=Math.max(node.y,Math.min(node.y+node.height,point[1]));
       const side=sides.reduce((best,side)=>{
         const distance={top:Math.abs(point[1]-node.y),bottom:Math.abs(point[1]-node.y-node.height),left:Math.abs(point[0]-node.x),right:Math.abs(point[0]-node.x-node.width)};
         return distance[side]<distance[best]?side:best;
       },'top');
-      const offset=side==='top'||side==='bottom'?(x-node.x)/node.width:(y-node.y)/node.height;
+      const offset=.5;
       updates[prefix+'Side']=side;updates[prefix+'Offset']=offset;
       const endpoint=index==='start'?0:next.length-1,neighbor=index==='start'?1:next.length-2;
-      const previous=next[endpoint],position=anchor(node,side,0,offset);
+      const previous=next[endpoint],position=anchor(node,side);
       if(next.length>2){
         if(next[neighbor][0]===previous[0])next[neighbor][0]=position[0];
         else if(next[neighbor][1]===previous[1])next[neighbor][1]=position[1];
@@ -382,19 +388,21 @@ globalThis.DependencyMap = (() => {
       lane.columnCount=Math.max(1,used,Number.isInteger(lane.flowColumns)&&column(lane.flowColumns-1)!==null?lane.flowColumns:0);
     }
     // Region widths use their own cards and explicit columns, never the legacy whole-map count.
+    let regionX=160;
     for(const lane of lanes.values()){
       const offset=columns.length;
-      lane.startColumn=offset;lane.x=160+offset*columnPitch;lane.width=lane.columnCount*columnPitch-10;
-      for(const m of lane.items){m.column=offset+m.localColumn;m.x=172+m.column*columnPitch;}
-      for(let local=0;local<lane.columnCount;local++)columns.push({index:offset+local,localIndex:local,projectId:lane.id,x:160+(offset+local)*columnPitch,width:columnPitch-10});
+      lane.startColumn=offset;lane.x=regionX;lane.width=lane.columnCount*columnPitch-10+regionPadding*2;
+      const contentX=lane.x+regionPadding;
+      for(const m of lane.items){m.column=offset+m.localColumn;m.x=contentX+12+m.localColumn*columnPitch;}
+      for(let local=0;local<lane.columnCount;local++)columns.push({index:offset+local,localIndex:local,projectId:lane.id,x:contentX+local*columnPitch,width:columnPitch-10});
+      regionX+=lane.width+10;
     }
-    const count=columns.length;
     const edges = items.flatMap(to => to.parents.map(id => {
       const from = byId.get(id), start = Roadmap.date(to.start) ?? Roadmap.date(to.due), end = Roadmap.date(from.due);
       const ref=normalize(to.dependsOn).find(r=>key(r.projectId,r.milestoneId)===id);
       return { from, to, fromSide:ref?.fromSide, toSide:ref?.toSide, fromOffset:ref?.fromOffset, toOffset:ref?.toOffset, route:ref?.route, conflict: start !== null && end !== null && end > start, cycle: !!(from.cycle && to.cycle) };
     }));
-    return { items, weeks, days, lanes:[...lanes.values()], columns, edges, width:Math.max(900,160+count*columnPitch+28), height:y, hiddenRefs:items.reduce((n,m)=>n+m.hiddenRefs,0) };
+    return { items, weeks, days, lanes:[...lanes.values()], columns, edges, width:Math.max(900,regionX+28), height:y, hiddenRefs:items.reduce((n,m)=>n+m.hiddenRefs,0) };
   }
   function svg(project, today, { interactive = false, report = false } = {}) {
     const model = layout(project, today), width = model.width;
@@ -474,5 +482,5 @@ globalThis.DependencyMap = (() => {
     }
     return { markup:out+'</svg>',width,height,model };
   }
-  return { cardInset, cardWidth, columnPitch, key, normalize, validate, unlink, layout, svg, find, connect, disconnect, anchor, routeEdge, routePath, adjustRoute, setRoute, column, columnCount, creationColumn, createLinked, placement, move, statuses, resize, setStatus, dateAt, dayPosition };
+  return { cardInset, cardWidth, columnPitch, regionPadding, key, normalize, validate, unlink, layout, svg, find, connect, disconnect, anchor, routeEdge, routePath, adjustRoute, setRoute, column, columnCount, creationColumn, createLinked, placement, move, statuses, resize, setStatus, dateAt, dayPosition };
 })();

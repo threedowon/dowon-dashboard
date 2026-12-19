@@ -1,0 +1,13 @@
+Generated with the built-in image_gen tool. No API CLI used.
+
+Common prompt (each asset used this prefix):
+Use case: stylized-concept. Asset type: isolated vintage newspaper engraving for a narrow editorial website column. Authentic 1880s black ink wood engraving, extraordinarily detailed fine crosshatching and stippling, distressed letterpress and coarse halftone dithering in shadows. Pure monochrome black ink on plain white, no color, no text, no border, no logos, no vector icon look, no simplistic outlines. Strong readable silhouette with large areas of delicate engraved texture. Centered full object with modest white margins. Square composition.
+
+press-ship.png
+Subject: A magnificent antique three-masted sailing clipper ship under full sail, oblique side view, intricate rigging and finely engraved waves beneath the hull. Like a genuine archival maritime illustration.
+
+press-books.png
+Subject: A small still life of three old leatherbound books stacked with one open book propped diagonally on top, wonderfully detailed page edges, worn bindings and engraved shadows. No readable lettering.
+
+press-botanical.png
+Subject: A Victorian botanical engraving of a flowering pear branch with three leaves and two hanging pears, one cut fruit nearby. Elaborate delicate leaf veins, stippled fruit skin, antique scientific plate detail.

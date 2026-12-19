@@ -1,0 +1,17 @@
+<section id="inboxPage" data-screen="inbox" aria-labelledby="inboxTitle" hidden>
+  <header class="inbox-heading"><div><h1 id="inboxTitle" tabindex="-1">Inbox</h1><p class="inbox-eyebrow">COLLECT NOW. SORT LATER.</p><h2>일단, 여기에 담아두세요.</h2><p>링크도, 사진도, 떠오른 생각도. 고르는 건 나중에.</p></div><span class="inbox-stamp" aria-hidden="true">IN<br>BOX ↙</span></header>
+  <form id="inboxForm" class="inbox-composer">
+    <fieldset id="inboxFields" disabled>
+      <label class="sr-only" for="inboxText">담아둘 내용</label><textarea id="inboxText" maxlength="20000" rows="4" placeholder="무엇이든 붙여넣거나 적어보세요.&#10;이미지를 끌어다 놓아도 좋아요."></textarea>
+      <div id="inboxAttachments" class="inbox-attachments"></div>
+      <div class="inbox-compose-tools"><div class="inbox-input-tools"><button type="button" class="btn" id="inboxUpload">＋ 이미지</button><button type="button" class="btn" id="inboxCamera">↗ 사진 촬영</button><label class="sr-only" for="inboxKind">자료 종류</label><select id="inboxKind"><option value="note">자동 분류</option><option value="idea">아이디어</option><option value="task">할 일</option></select></div><button class="btn primary" id="inboxSubmit" type="submit">담아두기 ↙</button></div>
+      <input id="inboxFiles" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" multiple hidden><input id="inboxCapture" type="file" accept="image/*" capture="environment" hidden>
+    </fieldset>
+  </form>
+  <div class="inbox-caption"><span id="inboxDraft">Ctrl / ⌘ + Enter로 빠르게 담기</span><span>이미지 4장 · 장당 8MB</span></div>
+  <div class="inbox-feedback"><p id="inboxStatus" role="status" aria-live="polite"></p><button class="btn" id="inboxLogin" hidden>로그인하고 연결</button></div>
+  <div class="inbox-toolbar"><nav id="inboxTabs" aria-label="보관 위치"><button type="button" data-inbox-state="inbox" aria-pressed="true">담긴 것 <span>0</span></button><button type="button" data-inbox-state="saved" aria-pressed="false">보관함 <span>0</span></button><button type="button" data-inbox-state="trash" aria-pressed="false">휴지통 <span>0</span></button></nav><div class="inbox-search"><label class="sr-only" for="inboxSearch">불러온 자료 검색</label><input id="inboxSearch" type="search" placeholder="불러온 자료 검색"><button class="btn" id="inboxRefresh">새로고침</button></div></div>
+  <div class="inbox-list-heading"><span id="inboxListLabel">아직 고르지 않은 것들</span><label>종류 <select id="inboxFilter"><option value="all">전체</option><option value="link">링크</option><option value="image">이미지</option><option value="note">텍스트</option><option value="task">할 일</option><option value="idea">아이디어</option></select></label></div>
+  <div id="inboxList" class="inbox-grid"></div><button class="btn inbox-more" id="inboxMore" hidden>이전 자료 더 불러오기</button>
+  <dialog id="inboxImageDialog"><form method="dialog"><button class="btn" autofocus>닫기 ×</button></form><img alt="선택한 이미지 원본"></dialog>
+</section>

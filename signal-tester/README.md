@@ -12,6 +12,10 @@ Serial·UDP 송수신, 숫자/JSON 센서 그래프, HTTP Signal, 자동 규칙�
 
 같은 EXE를 다시 실행하면 기존 프로그램의 Serial·UDP 연결을 정리하고 새 화면을 엽니다. 여러 번 실행해도 마지막 실행 하나만 남습니다. 재시작 후 연결은 닫힌 상태이며 자동 규칙도 일시 정지됩니다. 브라우저의 이전 탭 대신 새로 열린 화면을 사용하세요. 다른 경로에 둔 EXE나 소스로 실행한 Tester는 종료하지 않습니다.
 
+### 화면이 자동으로 열리지 않을 때
+
+[Open-Signal-Tester.cmd 다운로드](Open-Signal-Tester.cmd)를 SignalTester.exe와 같은 폴더에 저장하고 실행하세요. Python이나 소스 없이 로컬 서버를 실행하고 브라우저를 엽니다. 브라우저가 열리지 않으면 http://127.0.0.1:6699/ 에 접속하세요. PC 재시작 후에는 CMD를 다시 실행하세요. 브라우저 탭을 닫아도 통신은 계속됩니다. 시작 실패 시 포트 6699와 %LOCALAPPDATA%/SignalTester/logs 를 확인하세요.
+
 ## 설정과 데이터
 
 - EXE와 Windows CMD의 설정은 `%LOCALAPPDATA%/SignalTester/dashboard-workspace.json`에 저장합니다. 기존 대시보드 모드의 설정을 그대로 사용합니다. 이전 로컬 `workspace.json`의 설정은 Export → Import로 옮길 수 있습니다. `--config`로 다른 파일을 지정할 수도 있습니다.

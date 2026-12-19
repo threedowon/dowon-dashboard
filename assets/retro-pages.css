@@ -1,0 +1,347 @@
+/* Functional subpages share the desktop shell. Reference canvas is deliberately excluded. */
+@media screen {
+html:not([data-active-page="home"]){--paper:#faf8ef;--ink:#111;--muted:#555;--rule:#808080;--accent:#000080;background:#119d98}
+html:not([data-active-page="home"]) body{background:#119d98;color:#111}
+html:not([data-active-page="home"]) .app{max-width:1600px;padding:24px 28px 28px;min-height:calc(100dvh - var(--retro-bar-height));margin:auto;background:transparent}
+html:not([data-active-page="home"]) .side{display:none}
+html:not([data-active-page="home"]) .main{max-width:none;padding:0;margin:0}
+.retro-page{min-width:0;padding:4px!important;background:#c0c0c0;border:2px solid;border-color:#fff #171717 #171717 #fff;box-shadow:inset -1px -1px #808080,inset 1px 1px #dfdfdf;color:#111;font:16px/1.45 Tahoma,"Pretendard Variable",sans-serif;letter-spacing:0}
+.retro-page>.retro-titlebar{min-height:38px;margin:0}
+.retro-page>.retro-titlebar h2{font:22px/1.2 "Lucida Console","Pretendard Variable",monospace;margin:0;color:#fff}
+.retro-page-body{padding:18px;background:#faf8ef;border:2px solid;border-color:#808080 #fff #fff #808080;min-height:calc(100dvh - 218px)}
+.retro-page.is-maximized{position:relative;margin:-18px -22px 0;min-height:calc(100dvh - var(--retro-bar-height) - 12px)}
+.retro-page .page-top,.retro-page .availability{display:none}
+.retro-page h1{font-size:28px;line-height:1.25;letter-spacing:0;margin:0 0 8px;font-weight:600;color:#111}
+.retro-page h2:not(.retro-titlebar h2){font-size:18px;color:#111}
+.retro-page .page-intro{font-size:15px;line-height:1.6;color:#555;margin:0}
+.retro-page .small:not(#ideasViewport *){font-size:14px;color:#555}
+.retro-page :is(.head,.placeholder-heading,.ideas-heading){margin:0 0 18px;gap:18px}
+.retro-page :is(.tools,.sectionhead){gap:8px}
+.retro-page :is(.btn,.tab):not(#ideasViewport *),.retro-menu-button{border:2px solid;border-color:#fff #222 #222 #fff;box-shadow:inset -1px -1px #808080;border-radius:0;background:#c0c0c0;color:#111;font:14px/1.3 Tahoma,"Pretendard Variable",sans-serif;letter-spacing:0;padding:8px 12px;text-decoration:none}
+.retro-page :is(.btn,.tab):not(#ideasViewport *):hover,.retro-menu-button:hover{background:#d4d4d4;color:#111}
+.retro-page :is(.btn,.tab):not(#ideasViewport *):active,.retro-page :is(.tab.active,.btn[aria-pressed="true"]):not(#ideasViewport *){border-color:#555 #fff #fff #555;box-shadow:inset 1px 1px #808080;background:#ddd;color:#111}
+.retro-page .btn.primary:not(#ideasViewport *){font-weight:700;outline:1px solid #333;outline-offset:-5px}
+.retro-page .btn.danger{color:#900}
+.retro-page :is(input,select,textarea):not(#ideasViewport *):not([type="checkbox"]){border:2px solid;border-color:#808080 #fff #fff #808080;border-radius:0;background:#fff;color:#111;font:14px/1.4 Tahoma,"Pretendard Variable",sans-serif;padding:8px 10px;min-height:36px}
+.retro-page input[type="checkbox"]{accent-color:#000080}
+.retro-page label:not(#ideasViewport *){font:14px Tahoma,"Pretendard Variable",sans-serif;color:#111}
+.retro-page .pdf-dropzone{font-family:Tahoma,"Pretendard Variable",sans-serif}
+.retro-page :is(.empty,.stat,.item,.log,.calendar,.daydetails,.library-card,.pdf-card,.pdf-dropzone,.signal-setup,.signal-download,.signal-advanced,.signal-pair,.project-backup){border-radius:0;box-shadow:none;border:1px solid #808080;background:#faf8ef;color:#111}
+.retro-page .empty{padding:36px 18px;border-style:dashed;color:#555}
+.retro-page .bar{height:18px;border-radius:0;border:2px solid;border-color:#808080 #fff #fff #808080;background:#c0c0c0;padding:1px}
+.retro-page .bar i{background:repeating-linear-gradient(90deg,#000080 0 13px,#c0c0c0 13px 16px)}
+.retro-page .tag{border-radius:0;border:1px solid #aaa;padding:3px 7px;font-size:13px}
+.retro-page .tag.doing{background:#fff37c;color:#111}.retro-page .tag.done{background:#bbdfbb;color:#111}
+.retro-page .stats{gap:0;border:1px solid #808080;background:#eee;margin:14px 0}
+.retro-page .stat{border:0;border-right:1px solid #aaa;background:transparent;padding:12px 18px}.retro-page .stat:last-child{border-right:0}
+.retro-page .stat b{font-size:24px;color:#111}
+.retro-page .tabs{gap:5px;margin:20px 0 0;padding:0 6px;border-bottom:2px solid #808080;overflow:auto}
+.retro-page .tabs .tab{padding:10px 20px;min-width:110px;border-bottom:0}
+.retro-page .tabs .tab.active{background:#faf8ef;font-weight:bold;border-color:#fff #222 #222 #fff;box-shadow:none}
+.retro-page .calendar{padding:12px}.retro-page .calgrid{gap:0;border-top:1px solid #808080;border-left:1px solid #808080}
+.retro-page .weekday{background:#c0c0c0;font-size:14px;color:#111;border-right:1px solid #808080;border-bottom:1px solid #808080}
+.retro-page .day{border:0;border-right:1px solid #999;border-bottom:1px solid #999;border-radius:0;background:#faf8ef;color:#111;min-height:100px}
+.retro-page .day.selected{outline:2px solid #000080;outline-offset:-2px;background:#e4e8fa}.retro-page .day.today .num{border-radius:0;background:#000080}
+.retro-page .num{font-size:14px}.retro-page .event{border-radius:0;font-size:13px;background:#c5d9f4;color:#111}
+.retro-page .daydetails{margin-top:12px}.retro-page .item,.retro-page .log{padding:14px}.retro-page .item p,.retro-page .log p{font-size:14px;color:#555}
+.retro-page .project-list{border:2px solid;border-color:#808080 #fff #fff #808080;background:#faf8ef}
+.retro-page .project-list-row{padding:14px 12px;border-bottom:1px solid #aaa;gap:16px}.retro-page .project-list-row.is-selected{background:#e6e7f2}
+.retro-page .project-summary h3{font-size:17px;margin:0 0 4px}.retro-page .project-summary p{font-size:14px}.retro-page .project-check{font-size:13px;flex-basis:90px}
+.retro-page .project-detail-link{grid-template-columns:minmax(0,1fr) 145px 155px 85px;gap:18px}.retro-page .project-next span,.retro-page .project-list-progress span{font-size:13px}
+.retro-page .roadmap-heading{margin:22px 0 12px}.retro-page .roadmap-heading h2{margin:0 0 5px}.retro-page .eyebrow{display:none}
+.retro-page .roadmap-controls{background:#c0c0c0;border:2px solid;border-color:#fff #808080 #808080 #fff;padding:12px}
+.retro-page .map-view-switch{margin-bottom:12px}.retro-page .roadmap-toolbar{margin-bottom:10px}.retro-page .map-zoom{margin-bottom:0}
+.retro-page .roadmap-board,.retro-page .roadmap-board[data-view="connections"]{border:2px solid;border-color:#808080 #fff #fff #808080;border-radius:0;background:#faf8ef}
+.retro-page .flow-status-control select{border-radius:0;font-size:14px;color:#111;background:#eee}
+.retro-page .project-backup{margin:18px 0 0;padding:12px;background:#c0c0c0}
+.retro-page .library-toolbar{padding:12px;background:#c0c0c0;border:1px solid #808080;gap:12px;margin:14px 0}
+.retro-page .library-grid{gap:12px}.retro-page .pdf-card,.retro-page .library-card{padding:16px;border:1px solid #999}
+.retro-page .pdf-card:has(.pdf-select:checked){background:#e2e5f4;outline:2px solid #000080}
+.retro-page .pdf-emblem{font:14px "Lucida Console",monospace;background:#c0c0c0;border:1px solid #888;padding:8px;color:#111;border-radius:0}
+.retro-page .pdf-card h2,.retro-page .library-card h2{font-size:17px;margin:12px 0;overflow-wrap:anywhere}
+#pdfPage .library-heading>div:first-child{display:none}
+#pdfPage .library-heading{justify-content:flex-end;margin-bottom:10px}
+#pdfPage .pdf-dropzone{min-height:76px;margin-bottom:10px;padding:12px;grid-template-columns:auto 1fr;gap:3px 14px;text-align:left;justify-items:start}
+#pdfPage .pdf-dropzone:before{content:"";grid-row:span 3;width:48px;height:55px;background:url("dashboard-objects/retro-v1/library.png") center/contain no-repeat;image-rendering:pixelated}
+#pdfPage .pdf-dropzone strong{font-size:16px}
+#pdfPage .pdf-dropzone span{font-size:13px}
+#pdfPage .library-toolbar{padding:8px;margin:10px 0;align-items:center}
+#pdfPage .library-toolbar label{display:flex;align-items:center;gap:10px;max-width:none}
+#pdfPage .library-toolbar input{flex:1;min-width:0}
+.retro-library-layout{display:grid;grid-template-columns:185px minmax(0,1fr);gap:14px;margin-top:14px}
+.retro-library-sidebar{background:#faf8ef;border:2px solid;border-color:#808080 #fff #fff #808080;padding:8px}
+.retro-library-sidebar h2{background:#000080;color:#fff!important;padding:5px 8px;margin:0;font-size:17px!important}
+.retro-library-sidebar .library-tags{display:flex;flex-direction:column;margin:10px 0;gap:6px;align-items:stretch}
+.retro-library-sidebar .library-tags button{text-align:left;border:0;background:transparent;box-shadow:none;border-radius:0;padding:6px 8px;font-size:14px}
+.retro-library-sidebar .library-tags button[aria-pressed="true"]{background:#000080;color:#fff}
+.retro-library-sidebar .library-tags button:before{content:'▰';color:#d3ad00;margin-right:8px}
+.retro-library-main{min-width:0}
+#pdfPage .pdf-emblem{display:flex;align-items:center;gap:8px;background:transparent;border:0;padding:0;font-size:13px}
+#pdfPage .pdf-emblem:before{content:'';display:block;flex:0 0 55px;width:55px;height:66px;background:url('dashboard-objects/retro-v1/library.png') center/contain no-repeat;image-rendering:pixelated}
+#pdfPage .pdf-card.is-selected{background:#e2e5f4;outline:2px solid #000080}
+.retro-page .pdf-dropzone{background:#f6f5f0;border:1px dashed #555;padding:24px 18px;min-height:110px;border-radius:0;color:#111}
+.retro-page .pdf-dropzone strong{font-size:18px}.retro-page .pdf-dropzone span{font-size:14px;color:#555}
+.retro-page .pdf-bulkbar{background:#ddd;border:1px solid #999;border-radius:0;font-size:14px;padding:10px}
+.retro-page .library-tags button,.retro-page .library-tag{border:1px solid #808080;border-radius:0;background:#ddd;color:#111;padding:5px 9px;font-size:14px}
+.retro-page .library-tags button.active{background:#000080;color:#fff}
+.retro-page progress{accent-color:#000080;width:100%;height:20px}
+#wirenestPage .library-grid,#transfersPage .library-grid{grid-template-columns:1fr}
+#wirenestPage .pdf-card,#transfersPage .library-card{display:grid;grid-template-columns:minmax(160px,1fr) minmax(120px,.6fr) auto;align-items:center;gap:12px}
+#wirenestPage .pdf-card .pdf-emblem{grid-column:1/-1;width:max-content;padding:3px 7px;font-size:12px}
+#wirenestPage .pdf-card h2,#transfersPage .library-card h2{margin:0}
+.retro-heading-icon{width:52px;height:48px;object-fit:contain;image-rendering:pixelated;flex-shrink:0}
+.retro-page .signal-setup{background:#faf8ef;padding:20px;gap:24px}.retro-page .signal-download{background:#c0c0c0;border:2px solid;border-color:#fff #444 #444 #fff;padding:20px}
+.retro-page .signal-setup h2{font-size:22px}.retro-page .signal-setup p,.retro-page .signal-setup li,.retro-page .signal-note{font-size:14px;color:#444;line-height:1.7}
+.retro-page .signal-advanced{margin-top:18px;padding:0}.retro-page .signal-advanced>summary{background:#000080;color:white;padding:9px 14px;font:17px "Lucida Console",monospace;cursor:pointer}
+.retro-page .signal-advanced>p,.retro-page .signal-advanced>form{margin:14px}.retro-page .signal-pair{padding:12px;background:#eee}
+.retro-page .hardware-frame{border:0;border-radius:0;background:#c0c0c0;height:max(720px,calc(100dvh - 260px))}
+.retro-page .hardware-projects{margin:0}.retro-page .hardware-projects strong{font-size:14px}.retro-page #hardwareHelp{margin:8px 0;font-size:13px}
+#hardwarePage .placeholder-heading h1,#ideasPage .ideas-heading{display:none}
+#ideasPage .retro-page-body{padding:0}
+#ideasPage .ideas-project-row{margin:0;padding:12px;background:#c0c0c0;align-items:center}
+#ideasPage .ideas-project-row label{display:flex;align-items:center;font-size:14px;gap:10px;min-width:240px;max-width:500px}
+#ideasPage .ideas-project-row select{width:auto;flex:1;min-width:0}
+#ideasPage .ideas-toolbar{border:0;border-top:1px solid #eee;border-bottom:1px solid #808080;border-radius:0;background:#c0c0c0;padding:8px 12px}
+#ideasPage .ideas-help,#ideasPage .ideas-sync-strip,#ideasPage .ideas-save-row{padding:8px 12px;margin:0}
+/* Preserve the original canvas and every card's own presentation and content. */
+#ideasViewport{--ink:#492f20;--muted:#79634f;--paper:#eee5d3;--rule:#d49c73;font-family:"Pretendard Variable",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:16px;font-weight:400;letter-spacing:-.015em}
+.retro-page-menu{position:relative;display:flex;gap:4px;padding:4px 6px;background:#c0c0c0}
+.retro-page-menu>details{position:relative}.retro-page-menu summary{list-style:none;padding:4px 10px;cursor:pointer;font-size:16px}.retro-page-menu summary::-webkit-details-marker{display:none}.retro-page-menu details[open]>summary{background:#000080;color:#fff}
+.retro-menu-popup{position:absolute;top:100%;left:0;z-index:80;min-width:210px;background:#c0c0c0;border:2px solid;border-color:#fff #222 #222 #fff;box-shadow:2px 2px #777;padding:4px}
+.retro-menu-popup button,.retro-menu-popup a{display:block;width:100%;text-align:left;border:0;border-radius:0;background:none;box-shadow:none;padding:8px 12px;text-decoration:none;color:#111;font:14px Tahoma,sans-serif;white-space:nowrap}.retro-menu-popup button:hover,.retro-menu-popup a:hover{background:#000080;color:white}
+.retro-page-status{padding:5px 9px;margin-top:4px;border:1px solid;border-color:#808080 #fff #fff #808080;font-size:13px;color:#333;display:flex;justify-content:space-between;gap:12px}
+html:not([data-active-page="home"]) dialog{border:2px solid;border-color:#fff #222 #222 #fff;border-radius:0;background:#c0c0c0;color:#111;box-shadow:3px 3px #333;padding:20px}
+html:not([data-active-page="home"]) dialog h2{background:#000080;color:white;padding:8px;margin:-16px -16px 20px;font-size:20px}
+html:not([data-active-page="home"]) dialog :is(input,select,textarea){border-radius:0;background:white;color:#111}
+.retro-page :focus-visible:not(#ideasViewport *){outline:2px dotted #111;outline-offset:2px}
+@media(max-width:1000px){.retro-library-layout{grid-template-columns:150px minmax(0,1fr)}#pdfPage .library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.retro-page .project-detail-link{grid-template-columns:minmax(0,1fr) 130px}.retro-page .project-next{grid-column:1}.retro-page .project-open{grid-column:2}.retro-page .signal-setup{grid-template-columns:1fr}#wirenestPage .pdf-card,#transfersPage .library-card{grid-template-columns:1fr 1fr}#wirenestPage .pdf-card .tools,#transfersPage .library-card .tools{grid-column:1/-1;justify-content:flex-start}}
+@media(max-width:700px){.retro-library-layout{grid-template-columns:1fr}.retro-library-sidebar .library-tags{flex-direction:row;flex-wrap:wrap}#pdfPage .library-grid{grid-template-columns:1fr}}
+@media(max-width:700px){html:not([data-active-page="home"]) .app{padding:8px 6px 16px}.retro-page-body{padding:12px 8px}.retro-page>.retro-titlebar h2{font-size:18px}.retro-page .head{margin-bottom:12px}.retro-page .stats{grid-template-columns:1fr 1fr}.retro-page .stat{padding:10px}.retro-page .project-list-row{padding:12px 8px;gap:8px}.retro-page .project-check{flex-basis:28px}.retro-page .project-check span{display:none}.retro-page .project-detail-link{grid-template-columns:1fr}.retro-page .project-next,.retro-page .project-open{grid-column:auto}.retro-page .calgrid{min-width:560px}.retro-page .calendar{overflow:auto}.retro-page .signal-setup{padding:12px}.retro-page .btn:not(#ideasViewport *){font-size:14px}.retro-page .hardware-frame{height:78dvh;min-height:600px}#ideasPage .ideas-project-row{flex-wrap:wrap}#ideasPage .ideas-project-row label{max-width:none;width:100%;flex-basis:100%}.retro-page .is-maximized{margin:0}.retro-page.is-maximized{margin:0}.retro-page-status{flex-wrap:wrap}}
+/* Page-specific hierarchy follows the approved desktop mockups. */
+.retro-icon-heading{position:relative;padding-left:105px;min-height:80px;display:flex;flex-direction:column;justify-content:center}
+.retro-icon-heading .retro-heading-icon{position:absolute;left:0;top:5px;width:85px;height:75px}
+#transfersPage .library-note{border:2px dashed #808080;padding:20px;background:#faf8ef;text-align:center}
+#transfersPage .library-note:before{content:'Drop files here';display:block;margin-bottom:10px;font:bold 21px Tahoma,sans-serif;color:#111}
+#transfersPage .library-card{grid-template-columns:minmax(160px,1fr) minmax(120px,.6fr) minmax(140px,.7fr) auto}
+#signaltesterPage .signal-setup{background:transparent;border:0;padding:0;gap:24px}
+#signaltesterPage .signal-setup>div:first-child{border:1px solid #808080;padding:16px;background:#faf8ef}
+#signaltesterPage .signal-setup h2{background:#c0c0c0;margin:-16px -16px 18px;padding:7px 12px;border-bottom:1px solid #808080;font-size:20px}
+#signaltesterPage .signal-setup ol{list-style:none;padding:0;counter-reset:step}
+#signaltesterPage .signal-setup li{position:relative;min-height:66px;padding:8px 0 8px 90px;display:flex;align-items:center;counter-increment:step}
+#signaltesterPage .retro-step-icon{position:absolute;left:0;width:65px;height:60px;object-fit:contain;image-rendering:pixelated}
+#signaltesterPage .signal-download{border:2px solid;border-color:#fff #333 #333 #fff;background:#faf8ef;padding:16px;justify-items:center;align-content:start;text-align:center}
+#signaltesterPage .signal-download>strong{background:#000080;color:#fff;display:block;width:calc(100% + 24px);margin:-12px -12px 8px;padding:7px 10px;font:18px 'Lucida Console',monospace}
+#signaltesterPage .retro-signal-icon{width:180px;height:135px;object-fit:contain;image-rendering:pixelated;margin:8px 0}
+#signaltesterPage a.btn.primary{color:#111;font-size:18px;padding:12px 24px}
+#signaltesterPage .signal-advanced{padding:0;background:#faf8ef;border:1px solid #808080}
+#signaltesterPage .signal-cloud{background:#faf8ef;border:1px solid #808080;border-radius:0}
+.retro-page :is(.stat b,.project-check,.pdf-select-label,.library-toolbar label){font-family:Tahoma,'Pretendard Variable',sans-serif}
+@media(max-width:1000px){#signaltesterPage .signal-setup{grid-template-columns:1fr}#transfersPage .library-card{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.retro-icon-heading{padding-left:75px}.retro-icon-heading .retro-heading-icon{width:60px;height:60px}#transfersPage .library-card{grid-template-columns:1fr}#signaltesterPage .signal-download>strong{font-size:16px}}
+
+}
+@media print{.retro-page>.retro-titlebar,.retro-page-menu,.retro-page-status{display:none!important}.retro-page,.retro-page-body{border:0;box-shadow:none;padding:0;background:white}}
+
+/* Reference toolbar: the canvas remains unchanged; secondary actions live in menus. */
+@media screen {
+#ideasPage .ideas-toolbar{gap:10px;padding:10px 14px;align-items:center}
+#ideasPage .ideas-project-row{padding:0;gap:10px;flex-wrap:nowrap;flex:0 0 auto}
+#ideasPage .ideas-project-row label{gap:8px;min-width:0;width:auto;max-width:none;flex-basis:auto;white-space:nowrap;font:15px Tahoma,sans-serif}
+#ideasPage .ideas-project-row select{width:160px;max-width:200px;min-height:32px;padding:4px 6px;font-size:15px}
+#ideasPage .ideas-toolbar .btn{min-height:38px;padding:6px 10px;font:15px Tahoma,sans-serif;white-space:nowrap}
+#ideasPage .reference-tool-group,#ideasPage .ideas-zoom-tools{display:flex;align-items:center;gap:8px;border-left:1px solid #808080;box-shadow:-1px 0 #fff;padding-left:12px;margin:0;flex:0 0 auto;width:auto}
+#ideasPage .ideas-zoom-tools{margin-left:auto}
+#ideasPage #ideasZoomLevel{width:88px;min-height:32px;padding:4px;font:15px Tahoma,sans-serif}
+#ideasPage .reference-icon-button{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+#ideasPage .reference-icon-button:before{content:'';display:block;width:22px;height:22px;flex-shrink:0;background:center/contain no-repeat}
+#ideasPage .reference-icon-button:disabled:before{filter:grayscale(1);opacity:.45}
+#ideasPage .retro-menu-popup hr{border:0;border-top:1px solid #808080;border-bottom:1px solid #fff;margin:4px 0}
+#ideasPage .retro-menu-popup .ideas-snap-tools{display:block;border:0;padding:0}
+#ideasPage .retro-menu-popup .ideas-snap-tools button{outline:0;background:transparent}
+#ideasPage .retro-menu-popup .ideas-snap-tools button:before{content:'';display:inline-block;width:20px}
+#ideasPage .retro-menu-popup .ideas-snap-tools button[aria-pressed="true"]:before{content:'✓'}
+#ideasPage .retro-menu-popup button:hover:not(:disabled){background:#000080;color:#fff}
+#ideasPage .retro-menu-popup button:disabled{color:#777;background:transparent;cursor:default}
+#ideasPage .retro-menu-popup .ideas-snap-tools label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;font:14px Tahoma,sans-serif}
+#ideasPage .retro-menu-popup #ideasSpacing{width:86px;min-height:30px;padding:3px;font:14px Tahoma,sans-serif}
+#ideasPage .reference-count{font:13px Tahoma,sans-serif;color:#333}
+@media(max-width:1250px){#ideasPage .ideas-toolbar{gap:8px;padding:8px}#ideasPage .ideas-toolbar .btn{font-size:14px;padding:6px 8px}#ideasPage .ideas-project-row select{width:135px}#ideasPage .reference-tool-group,#ideasPage .ideas-zoom-tools{gap:6px;padding-left:9px}}
+@media(max-width:700px){#ideasPage .ideas-project-row{width:100%;flex-wrap:wrap}#ideasPage .ideas-project-row label{flex:1}#ideasPage .ideas-project-row select{flex:1;width:120px}#ideasPage .reference-insert{border:0;box-shadow:none;padding:0}#ideasPage .ideas-zoom-tools{margin-left:0}#ideasPage .retro-menu-popup{min-width:200px}}
+}
+
+#ideasPage #ideasNewProject:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2026%2026%22%20stroke%3D%22%23161616%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20fill%3D%22%23fff6a1%22%20d%3D%22M2%206h7l3-3h8v5h2v13H2z%22/%3E%3Cpath%20fill%3D%22%23ffe354%22%20d%3D%22M2%2010h20v11H2z%22/%3E%3Cpath%20fill%3D%22white%22%20stroke%3D%22none%22%20d%3D%22M4%2011h16v2H4z%22/%3E%3C/svg%3E")}
+
+#ideasPage #ideasImage:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2026%2026%22%20stroke%3D%22%23161616%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M2%203h20v18H2z%22/%3E%3Cpath%20fill%3D%22%23258dc6%22%20stroke%3D%22none%22%20d%3D%22M5%206h14v12H5z%22/%3E%3Cpath%20fill%3D%22%23328a35%22%20d%3D%22m4%2017%205-7%204%204%203-5%204%208z%22/%3E%3Cpath%20fill%3D%22%23fce54d%22%20stroke%3D%22none%22%20d%3D%22M6%207h3v3H6z%22/%3E%3C/svg%3E")}
+
+#ideasPage #ideasLink:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2026%2026%22%20stroke%3D%22%23161616%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%232527ab%22%20stroke-width%3D%223%22%3E%3Cpath%20d%3D%22m9%2015-2%202a4%204%200%200%201-5-5l5-5a4%204%200%200%201%205%200%22/%3E%3Cpath%20d%3D%22m15%209%202-2a4%204%200%200%201%205%205l-5%205a4%204%200%200%201-5%200%22/%3E%3Cpath%20d%3D%22m8%2014%208-4%22/%3E%3C/g%3E%3C/svg%3E")}
+
+#ideasPage #ideasNote:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2026%2026%22%20stroke%3D%22%23161616%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20fill%3D%22%23fffac0%22%20d%3D%22M2%203h16v18H2z%22/%3E%3Cpath%20stroke%3D%22%23777%22%20d%3D%22M5%207h9M5%2011h6M5%2016h8%22/%3E%3Cpath%20fill%3D%22%23ffd844%22%20d%3D%22m10%2015%202-6%208-7%203%203-8%208z%22/%3E%3Cpath%20fill%3D%22%23222%22%20d%3D%22m10%2015%202-3%201%202z%22/%3E%3C/svg%3E")}
+
+#ideasPage #ideasUndo:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2026%2026%22%20stroke%3D%22%23161616%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20fill%3D%22none%22%20stroke-width%3D%222.5%22%20d%3D%22M3%2010h9a7%207%200%201%201%200%2012M3%2010l5-6M3%2010l6%204%22/%3E%3C/svg%3E")}
+
+#ideasPage #ideasRedo:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2026%2026%22%20stroke%3D%22%23161616%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20fill%3D%22none%22%20stroke-width%3D%222.5%22%20d%3D%22M21%2010h-9a7%207%200%201%200%200%2012M21%2010l-5-6M21%2010l-6%204%22/%3E%3C/svg%3E")}
+
+#ideasPage #ideasFit:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2026%2026%22%20stroke%3D%22%23161616%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20fill%3D%22none%22%20stroke-width%3D%222.5%22%20d%3D%22M3%209V3h6M15%203h6v6M21%2015v6h-6M9%2021H3v-6M3%203l6%206M21%203l-6%206M21%2021l-6-6M3%2021l6-6%22/%3E%3C/svg%3E")}
+
+#ideasPage .retro-menu-popup .btn{border:0;box-shadow:none;border-radius:0;text-align:left;min-height:34px}
+
+/* Temporary transfers use a classic file table, with live expiry labels. */
+@media screen {
+#transfersPage .retro-page-body{padding:24px}
+#transfersPage .placeholder-heading{margin-bottom:20px;gap:20px;align-items:center}
+#transfersPage .retro-icon-heading{padding-left:170px;min-height:86px}
+#transfersPage .retro-icon-heading .retro-heading-icon{width:145px;height:80px;top:0;object-fit:contain;padding-right:20px;border-right:1px solid #666}
+#transfersPage #transfersTitle{font:700 36px/1.15 'Lucida Console',monospace;margin:0 0 8px}
+#transfersPage .page-intro{font:18px/1.45 'Lucida Console',monospace;margin:0;color:#111}
+#transfersPage .library-toolbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 22px;padding:0;border:0;background:none}
+#transfersPage .library-toolbar>label{order:2;margin-left:auto;display:flex;align-items:center;gap:12px;max-width:none;font-size:18px;white-space:nowrap}
+#transfersPage #transferMinutes{width:185px;font-size:18px;padding:5px 8px;min-height:37px}
+#transfersPage #transferUpload,#transfersPage #transferRefresh{display:inline-flex;align-items:center;gap:12px;font-size:18px;padding:10px 18px;min-height:48px}
+#transfersPage #transferUpload:before,#transfersPage #transferRefresh:before{content:'';width:30px;height:30px;background:center/contain no-repeat;display:block}
+#transfersPage #transferConnect{font-size:14px;white-space:nowrap}
+#transfersPage .transfer-dropzone{border:2px dashed #666;text-align:center;padding:22px 16px;margin-bottom:22px;background:#faf8ef}
+#transfersPage .transfer-dropzone>div{display:flex;align-items:center;justify-content:center;gap:18px}
+#transfersPage .transfer-dropzone strong{font:700 24px/1.3 'Lucida Console',monospace}
+#transfersPage .transfer-dropzone p{margin:8px 0 0;color:#555;font-size:15px}
+#transfersPage .transfer-folder-icon{width:46px;height:42px;background:center/contain no-repeat;display:inline-block}
+#transfersPage #transferStatus{font-size:14px;margin:10px 0;color:#555;overflow-wrap:anywhere}
+#transfersPage #transferStatus:empty{display:none}
+#transfersPage .transfer-list{overflow-x:auto;border:2px solid;border-color:#808080 #fff #fff #808080;background:#faf8ef}
+#transfersPage .transfer-table{width:100%;border-collapse:collapse;table-layout:fixed;font:16px/1.35 Tahoma,'Pretendard Variable',sans-serif;min-width:660px}
+#transfersPage .transfer-table th{background:#c0c0c0;border:1px solid #808080;box-shadow:inset 1px 1px #fff;text-align:left;padding:9px 12px;font-size:17px;color:#111}
+#transfersPage .transfer-table th:nth-child(1){width:34%}#transfersPage .transfer-table th:nth-child(2){width:14%}#transfersPage .transfer-table th:nth-child(3){width:31%}#transfersPage .transfer-table th:nth-child(4){width:21%}
+#transfersPage .transfer-table td{border:1px solid #aaa;padding:12px;vertical-align:middle;color:#111}
+#transfersPage .transfer-file{display:flex;align-items:center;gap:14px;min-width:0}
+#transfersPage .transfer-file>span:last-child{overflow-wrap:anywhere;font-size:17px}
+#transfersPage .transfer-file-icon{display:block;flex:0 0 38px;width:38px;height:46px;background:center/contain no-repeat}
+#transfersPage .transfer-countdown{display:block;font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap}
+#transfersPage .transfer-table .is-uploading{background:#000080}
+#transfersPage .transfer-table .is-uploading td{color:white}
+#transfersPage .transfer-table progress{appearance:none;display:block;width:100%;max-width:290px;height:22px;border:2px solid;border-color:#808080 #fff #fff #808080;background:#c0c0c0;margin-top:5px}
+#transfersPage .transfer-table progress::-webkit-progress-bar{background:repeating-linear-gradient(90deg,transparent 0 19px,#fff 19px 22px),#c0c0c0}
+#transfersPage .transfer-table progress::-webkit-progress-value{background:repeating-linear-gradient(90deg,#0000ad 0 19px,#fff 19px 22px)}
+#transfersPage .transfer-table progress::-moz-progress-bar{background:repeating-linear-gradient(90deg,#0000ad 0 19px,#fff 19px 22px)}
+#transfersPage .transfer-actions{text-align:center}
+#transfersPage .transfer-actions .btn{padding:6px 14px;min-height:34px;min-width:110px;font-size:15px}
+#transfersPage .transfer-actions .transfer-delete{display:block;min-width:0;min-height:0;padding:2px 5px;margin:4px auto 0;border:0;box-shadow:none;background:transparent;text-decoration:underline;color:#666;font-size:13px}
+#transfersPage .transfer-actions>span{font-size:14px}
+#transfersPage .transfer-error{display:block;color:#a31313;margin-top:4px;overflow-wrap:anywhere}
+#transfersPage .transfer-empty{text-align:center;padding:32px;color:#555}
+#transfersPage .transfer-footnote{display:flex;gap:12px;align-items:center;border-top:1px solid #aaa;margin:24px 0 0;padding-top:16px;font-size:16px}
+#transfersPage .transfer-footnote>span{display:inline-flex;align-items:center;justify-content:center;background:#0000aa;color:#fff;font:bold 24px Georgia,serif;border:1px solid #000080;box-shadow:inset 2px 2px #9292ff;border-radius:50%;width:30px;height:30px;flex:0 0 30px}
+@media(max-width:900px){#transfersPage .retro-page-body{padding:18px}#transfersPage .placeholder-heading{flex-wrap:wrap}#transfersPage #transfersTitle{font-size:30px}#transfersPage .page-intro{font-size:16px}#transfersPage .library-toolbar>label{font-size:16px}#transfersPage #transferMinutes{width:140px;font-size:16px}}
+@media(max-width:600px){#transfersPage .retro-page-body{padding:14px 10px}#transfersPage .retro-icon-heading{padding-left:95px;min-height:65px}#transfersPage .retro-icon-heading .retro-heading-icon{width:80px;height:65px;padding-right:12px}#transfersPage #transfersTitle{font-size:24px}#transfersPage .page-intro{font-size:14px}#transfersPage .library-toolbar{gap:10px}#transfersPage #transferUpload,#transfersPage #transferRefresh{font-size:16px;padding:8px 12px}#transfersPage .library-toolbar>label{margin-left:0;width:100%}#transfersPage .transfer-dropzone strong{font-size:20px}}
+}
+
+#transfersPage .transfer-icon-file{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2046%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M4%201h18l9%209v33H4z%22/%3E%3Cpath%20fill%3D%22%23ccc%22%20d%3D%22M22%201v9h9%22/%3E%3Cpath%20stroke%3D%22%23777%22%20stroke-width%3D%222%22%20d%3D%22M9%2018h16M9%2023h16M9%2028h16%22/%3E%3C/svg%3E")}
+
+#transfersPage .transfer-icon-pdf{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2046%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M4%201h18l9%209v33H4z%22/%3E%3Cpath%20fill%3D%22%23ccc%22%20d%3D%22M22%201v9h9%22/%3E%3Cpath%20fill%3D%22%23e00000%22%20d%3D%22M4%2025h27v18H4z%22/%3E%3Ctext%20x%3D%226%22%20y%3D%2238%22%20fill%3D%22white%22%20stroke%3D%22none%22%20font-family%3D%22Arial%22%20font-weight%3D%22bold%22%20font-size%3D%2212%22%3EPDF%3C/text%3E%3C/svg%3E")}
+
+#transfersPage .transfer-icon-image{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2046%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M4%201h18l9%209v33H4z%22/%3E%3Cpath%20fill%3D%22%23ccc%22%20d%3D%22M22%201v9h9%22/%3E%3Cpath%20fill%3D%22%2358bcff%22%20stroke%3D%22none%22%20d%3D%22M7%2018h21v21H7z%22/%3E%3Cpath%20fill%3D%22%23258c35%22%20stroke%3D%22none%22%20d%3D%22m7%2034%208-11%206%208%203-4%204%206v6H7z%22/%3E%3Cpath%20fill%3D%22white%22%20stroke%3D%22none%22%20d%3D%22M9%2020h6v4H9z%22/%3E%3C/svg%3E")}
+
+#transfersPage .transfer-icon-archive{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2046%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22%23ffe569%22%20d%3D%22M2%209h13l4%204h15v29H2z%22/%3E%3Cpath%20fill%3D%22%23fff7a6%22%20d%3D%22M3%2013h29v4H3z%22/%3E%3Cpath%20fill%3D%22%23aaa%22%20d%3D%22M15%209h5v25h-5z%22/%3E%3Cpath%20stroke%3D%22white%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%222%202%22%20d%3D%22M17%2010v22%22/%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M14%2032h7v7h-7z%22/%3E%3C/svg%3E")}
+
+#transfersPage .transfer-folder-icon, #transfersPage #transferUpload:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2046%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22%23ffe35e%22%20d%3D%22M2%209h13l4%204h15v29H2z%22/%3E%3Cpath%20fill%3D%22%23fff7a6%22%20d%3D%22M3%2013h29v4H3z%22/%3E%3C/svg%3E")}
+
+#transfersPage #transferRefresh:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2046%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%230935bb%22%20stroke-width%3D%224%22%20d%3D%22M29%2016a12%2012%200%200%200-23%202M5%2028a12%2012%200%200%200%2023-2%22/%3E%3Cpath%20fill%3D%22%230935bb%22%20stroke%3D%22none%22%20d%3D%22m23%2016%209%205-1-11zM11%2028l-9-5%201%2011z%22/%3E%3C/svg%3E")}
+
+@media screen{#transfersPage .library-toolbar>label{flex:0 0 auto;margin-left:auto}#transfersPage .retro-icon-heading .retro-heading-icon{object-fit:contain}#transfersPage .retro-page-body .transfer-actions .btn:disabled{color:#888}@media(max-width:600px){#transfersPage .library-toolbar>label{margin-left:0}}}
+
+/* PDF Library mirrors a compact desktop file explorer. */
+@media screen {
+#pdfPage .retro-page-body{padding:0;background:#c0c0c0}
+#pdfPage .library-heading,#pdfPage .retro-page-body>.library-note{display:none}
+#pdfPage .library-toolbar{display:flex;gap:12px;align-items:center;margin:0;padding:12px;border:0;border-bottom:2px solid;border-color:#fff;background:#c0c0c0;flex-wrap:wrap}
+#pdfPage .library-toolbar>.btn{display:inline-flex;align-items:center;gap:12px;font:18px Tahoma,sans-serif;padding:10px 18px;min-height:48px}
+#pdfPage .library-toolbar>.btn:before{content:'';display:block;width:30px;height:32px;background:center/contain no-repeat;flex-shrink:0}
+#pdfPage .library-toolbar>.btn:disabled:before{filter:grayscale(1);opacity:.5}
+#pdfPage .library-toolbar .pdf-search-control{display:flex;align-items:center;gap:0;flex:0 1 400px;width:400px;margin-left:auto;padding-left:20px;border-left:2px groove #fff}
+#pdfPage #pdfSearch{font:18px Tahoma,sans-serif;min-width:0;width:100%;min-height:38px;padding:6px 9px}
+#pdfPage .pdf-search-button{flex:0 0 40px;width:40px;height:40px;padding:4px;background:#c0c0c0}
+#pdfPage .pdf-search-button:before{content:'';display:block;width:28px;height:28px;background:center/contain no-repeat}
+#pdfPage .retro-library-layout{grid-template-columns:235px minmax(0,1fr);gap:4px;margin:0;align-items:stretch}
+#pdfPage .retro-library-sidebar{padding:5px;background:#faf8ef;border:2px solid;border-color:#fff #808080 #808080 #fff;min-height:550px}
+#pdfPage .retro-library-sidebar h2{font-size:22px!important;padding:4px 8px}
+#pdfPage .retro-library-sidebar .library-tags{margin:10px 0;gap:3px;flex-direction:column}
+#pdfPage .retro-library-sidebar .library-tags button{display:flex;align-items:center;gap:8px;position:relative;margin:0 0 0 25px;padding:6px 5px;text-align:left;font:16px Tahoma,sans-serif;color:#111;background:transparent;white-space:normal;overflow-wrap:anywhere}
+#pdfPage .retro-library-sidebar .library-tags button:first-child{margin-left:0}
+#pdfPage .retro-library-sidebar .library-tags button:before{content:'';background:center/contain no-repeat;width:26px;height:24px;flex:0 0 26px;margin:0}
+#pdfPage .retro-library-sidebar .library-tags button:not(:first-child):after{content:'';position:absolute;left:-14px;top:-10px;width:12px;height:calc(50% + 10px);border-left:1px dotted #222;border-bottom:1px dotted #222}
+#pdfPage .retro-library-sidebar .library-tags button[aria-pressed="true"]{background:#000080;color:white}
+#pdfPage .retro-library-sidebar .library-tags button>span{font-size:12px;margin-left:auto;opacity:.7}
+#pdfPage .retro-library-main{background:#faf8ef;border:2px solid;border-color:#fff #808080 #808080 #fff;min-width:0;padding:0 12px 12px}
+#pdfPage .pdf-bulkbar{display:flex;align-items:center;flex-wrap:wrap;gap:14px;background:#c0c0c0;border:0;border-bottom:1px solid #808080;margin:0 -12px 12px;padding:8px 12px;min-height:52px}
+#pdfPage .pdf-bulkbar>.pdf-select-label{display:flex;align-items:center;gap:10px;font:17px Tahoma,sans-serif;margin:0;white-space:nowrap;padding-right:18px;border-right:2px groove #fff}
+#pdfPage input[type="checkbox"]{appearance:auto;accent-color:#000080;width:22px;height:22px;margin:0;cursor:pointer}
+#pdfPage #pdfBulkTags{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:5px 14px;font-size:16px}
+#pdfPage #pdfBulkTags:before{content:'';width:22px;height:22px;display:block;background:center/contain no-repeat}
+#pdfPage .pdf-view-switch{display:flex;gap:0;margin-left:auto}
+#pdfPage .pdf-view-switch button{font:26px/1 Tahoma,sans-serif;width:46px;height:38px;padding:2px}
+#pdfPage .pdf-view-switch button[aria-pressed="true"]{border-color:#333 #fff #fff #333;box-shadow:inset 1px 1px #808080;background:#dfdfdf;color:#000080}
+#pdfPage #pdfDropzone{display:grid;grid-template-columns:54px auto;justify-content:center;align-content:center;align-items:center;gap:3px 16px;text-align:left;min-height:90px;margin:0 0 14px;padding:10px;border:2px dashed #555;background:#faf8ef;width:100%;color:#111}
+#pdfPage #pdfDropzone:before{grid-column:1;grid-row:1/3;width:48px;height:60px;background:url('pdf-file.svg') center/contain no-repeat}
+#pdfPage #pdfDropzone strong{font:20px 'Lucida Console',monospace}
+#pdfPage #pdfDropzone span{font-size:13px;grid-column:2;color:#555}
+#pdfPage #pdfDropzone span:last-child{display:none}
+#pdfPage #pdfList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;align-items:stretch}
+#pdfPage #pdfList .pdf-card{display:flex;flex-direction:column;position:relative;border:1px solid #777;border-radius:2px;background:#faf8ef;padding:10px;gap:0;min-height:195px;box-shadow:inset 1px 1px #fff;min-width:0;color:#111}
+#pdfPage #pdfList .pdf-card.is-selected{background:#000080;color:white;outline:2px solid #fff;outline-offset:-4px}
+#pdfPage .pdf-card>.pdf-select-label{position:absolute;left:10px;top:10px;z-index:1;display:block;padding:0;margin:0;width:22px;height:22px}
+#pdfPage .pdf-select-text{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+#pdfPage .pdf-detail-button{position:absolute;right:8px;top:7px;z-index:1;border:0;background:transparent;color:inherit;font:bold 20px/1 Tahoma,sans-serif;width:24px;height:24px;cursor:pointer}
+#pdfPage .pdf-document-open{display:block;text-align:left;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;box-shadow:none;cursor:pointer;min-width:0}
+#pdfPage .pdf-cover-art{display:flex;align-items:center;justify-content:center;gap:20px;height:112px;padding:10px 12px 4px}
+#pdfPage .pdf-file-symbol{display:block;width:54px;height:70px;flex-shrink:0;background:url('pdf-file.svg') center/contain no-repeat;image-rendering:pixelated}
+#pdfPage .pdf-paper-symbol{display:flex;flex-direction:column;gap:7px;transform:rotate(-1deg);width:76px;height:90px;border:2px solid #222;background:#fffdf5;padding:7px;box-shadow:1px 1px #555;color:#333}
+#pdfPage .pdf-paper-symbol>span{display:block;max-height:28px;overflow:hidden;font:bold 9px/1.25 Tahoma,sans-serif;overflow-wrap:anywhere}
+#pdfPage .pdf-paper-symbol i{height:3px;flex-shrink:0;background:#8c9399;display:block}
+#pdfPage .pdf-paper-symbol i:nth-last-child(2){width:70%}
+#pdfPage .pdf-document-title{display:block;font:700 18px/1.2 Tahoma,'Pretendard Variable',sans-serif;overflow-wrap:anywhere;margin:6px 2px 8px}
+#pdfPage .pdf-card-meta{display:flex;align-items:flex-end;justify-content:space-between;gap:7px;margin-top:auto}
+#pdfPage .pdf-card-tags{display:flex;flex-wrap:wrap;gap:4px;margin:0;min-width:0}
+#pdfPage .pdf-card-tags .tag{display:inline-flex;align-items:center;gap:5px;border:1px solid #777;border-radius:4px;box-shadow:inset 1px 1px #fff;background:#f1efe5;color:#111;font-size:14px;padding:2px 6px;max-width:100%;overflow-wrap:anywhere}
+#pdfPage .pdf-card-tags .tag:before{content:'';display:block;width:15px;height:15px;flex:0 0 15px;background:center/contain no-repeat}
+#pdfPage .pdf-file-size{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums;padding-bottom:2px}
+#pdfPage .pdf-untagged{font-size:13px;opacity:.7}
+#pdfPage #pdfList.is-list-view{grid-template-columns:1fr;gap:0}
+#pdfPage #pdfList.is-list-view .pdf-card{min-height:70px;display:grid;grid-template-columns:minmax(180px,1fr) minmax(140px,.65fr);gap:14px;padding:8px 35px 8px 44px;border-radius:0}
+#pdfPage #pdfList.is-list-view .pdf-select-label{top:24px}
+#pdfPage #pdfList.is-list-view .pdf-detail-button{top:24px}
+#pdfPage #pdfList.is-list-view .pdf-document-open{display:flex;gap:12px;align-items:center}
+#pdfPage #pdfList.is-list-view .pdf-cover-art{height:52px;padding:0;flex:0 0 38px}
+#pdfPage #pdfList.is-list-view .pdf-file-symbol{width:35px;height:46px}
+#pdfPage #pdfList.is-list-view .pdf-paper-symbol{display:none}
+#pdfPage #pdfList.is-list-view .pdf-document-title{font-size:16px;margin:0}
+#pdfPage #pdfList.is-list-view .pdf-card-meta{margin:0;align-items:center}
+#pdfPage .retro-page-status{justify-content:flex-start;align-items:center;gap:6px;margin-top:4px;font-size:16px}
+#pdfPage #pdfCount,#pdfPage #pdfSelectionCount{margin:0;color:#111;font-size:16px}
+#pdfPage #pdfStatus{padding:5px 12px;margin:0;font-size:13px;background:#faf8ef}
+#pdfPage #pdfStatus:empty{display:none}
+#pdfPage .pdf-upload-card .pdf-emblem{margin-top:20px}
+@media(max-width:1000px){#pdfPage .retro-library-layout{grid-template-columns:190px minmax(0,1fr)}#pdfPage #pdfList{grid-template-columns:repeat(2,minmax(0,1fr))}#pdfPage .library-toolbar>.btn{font-size:16px;padding:8px 12px}#pdfPage .library-toolbar .pdf-search-control{flex:1 1 220px;width:auto}}
+@media(max-width:650px){#pdfPage .retro-library-layout{grid-template-columns:1fr}#pdfPage .retro-library-sidebar{min-height:0}#pdfPage .retro-library-sidebar .library-tags{flex-direction:row;flex-wrap:wrap;margin:6px 0}#pdfPage .retro-library-sidebar .library-tags button{margin:0!important;font-size:14px}#pdfPage .retro-library-sidebar .library-tags button:after{display:none}#pdfPage .library-toolbar .pdf-search-control{flex-basis:100%;padding:0;border:0}#pdfPage .pdf-bulkbar{gap:8px}#pdfPage .pdf-bulkbar>.pdf-select-label{font-size:15px;padding-right:8px}#pdfPage .pdf-view-switch button{width:34px}#pdfPage .pdf-cover-art{gap:10px}#pdfPage .pdf-document-title{font-size:16px}#pdfPage .pdf-paper-symbol{width:64px}#pdfPage #pdfList.is-list-view .pdf-card{grid-template-columns:1fr;gap:5px}#pdfPage #pdfList.is-list-view .pdf-card-meta{padding-left:50px}}
+@media(max-width:430px){#pdfPage #pdfList{grid-template-columns:1fr}#pdfPage .pdf-card{min-height:180px}#pdfPage .library-toolbar{gap:6px;padding:8px}#pdfPage .library-toolbar>.btn{padding:6px 8px;font-size:14px;gap:6px}}
+}
+
+#pdfPage #pdfAdd:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2034%2034%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M5%202h16l7%207v20H5z%22/%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23777%22%20d%3D%22M8%207h10M8%2012h15M8%2017h12%22/%3E%3Cpath%20fill%3D%22%2325bc19%22%20d%3D%22m16%2023%208-10%208%2010h-5v9h-6v-9z%22/%3E%3C/svg%3E")}
+
+#pdfPage #pdfRefresh:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2034%2034%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23248adb%22%20stroke-width%3D%224%22%20d%3D%22M27%2012A11%2011%200%200%200%206%2013M5%2022a11%2011%200%200%200%2021-1%22/%3E%3Cpath%20fill%3D%22%23248adb%22%20d%3D%22m21%2012%209%205-1-10zM11%2022l-9-5%201%2010z%22/%3E%3C/svg%3E")}
+
+#pdfPage #pdfBulkDelete:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2034%2034%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22%23d51d12%22%20d%3D%22m6%202%2010%2010L26%202l5%205-10%2010%2010%2010-5%205-10-10L6%2032l-5-5%2010-10L1%207z%22/%3E%3C/svg%3E")}
+
+#pdfPage .pdf-search-button:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2034%2034%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Ccircle%20fill%3D%22%239bd8ff%22%20cx%3D%2213%22%20cy%3D%2212%22%20r%3D%229%22/%3E%3Cpath%20stroke-width%3D%225%22%20d%3D%22m20%2020%2010%2010%22/%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22white%22%20d%3D%22M6%2011a7%207%200%200%201%207-6%22/%3E%3C/svg%3E")}
+
+#pdfPage .retro-library-sidebar .library-tags button:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2034%2034%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22%23fff7ac%22%20d%3D%22M2%205h10l4%204h14v20H2z%22/%3E%3Cpath%20fill%3D%22%23ffe671%22%20d%3D%22M2%2010h28v19H2z%22/%3E%3C/svg%3E")}
+
+#pdfPage #pdfBulkTags:before, #pdfPage .pdf-card-tags .tag:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2034%2034%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22%23ffe56a%22%20d%3D%22m3%2017%2014-14h12v12L15%2029z%22/%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%228%22%20r%3D%222%22%20fill%3D%22%23111%22/%3E%3C/svg%3E")}
+
+@media screen{#pdfPage .retro-library-sidebar .library-tags button{border:0;box-shadow:none}#pdfPage .pdf-view-switch .btn{font-size:26px}#pdfPage .pdf-card.is-selected input[type="checkbox"]{accent-color:#fff}}
+
+@media screen {
+#pdfPage .pdf-cover-art{height:190px;padding:20px 12px 6px}
+#pdfPage .pdf-thumbnail{display:flex;width:100%;height:100%;align-items:center;justify-content:center;color:inherit;font:13px/1.4 Tahoma,sans-serif;text-align:center;overflow:hidden}
+#pdfPage .pdf-thumbnail img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;background:white;border:1px solid #555;box-shadow:1px 2px 3px #0003}
+#pdfPage .pdf-thumbnail.preview-unavailable{padding:12px;background:#7771;border:1px dashed #999}
+#pdfPage #pdfList.is-list-view .pdf-cover-art{height:58px;flex:0 0 45px;width:45px;padding:0}
+#pdfPage #pdfList.is-list-view .pdf-thumbnail{font-size:10px}
+}

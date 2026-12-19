@@ -1,0 +1,121 @@
+html[data-active-page="home"] {
+  --index-paper:#dededc;
+  --index-ink:#151614;
+  background:var(--index-paper);
+  scroll-behavior:auto;
+}
+html[data-active-page="home"] body, html[data-active-page="home"] .main { padding:0; background:var(--index-paper); }
+html[data-active-page="home"] .app { display:block; max-width:none; padding:0; }
+html[data-active-page="home"] :is(.retro-taskbar,.side) { display:none; }
+#homePage:not([hidden]) { display:block; padding:0; color:var(--index-ink); font-family:Arial,Helvetica,sans-serif; }
+#homePage [hidden] { display:none; }
+#homePage *,#homePage ::before,#homePage ::after { transition:none; animation:none; }
+
+.index-home {
+  min-height:100svh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  position:relative; padding:clamp(28px,6svh,72px) 0 65px;
+}
+.index-stack {
+  width:min(94%,920px);
+  --pitch:max(25px,calc(var(--tab-height) - 2px));
+  --tab-height:clamp(25px,4.15svh,36px);
+  --stroke:1.4px;
+}
+.index-group { margin:0; padding:0; }
+.index-row {
+  --tab-left:4%; --tab-width:24%;
+  position:relative; display:block; height:var(--pitch);
+  margin-inline:calc(11% - var(--layer) * .48%);
+  color:inherit; text-decoration:none;
+}
+.index-row::before {
+  content:""; position:absolute; pointer-events:none; inset:var(--tab-height) 0 auto; height:calc(var(--pitch) + var(--tab-height) + 6px);
+  border:var(--stroke) solid var(--index-ink); border-radius:9px 9px 0 0; background:var(--index-paper);
+}
+.index-row.slot-middle { --tab-left:34%; --tab-width:29%; }
+.index-row.slot-right { --tab-left:63%; --tab-width:32%; }
+.index-tab {
+  display:flex; align-items:center; justify-content:space-between; gap:.7em;
+  height:calc(var(--tab-height) + 2px); position:absolute; top:0; left:var(--tab-left);
+  width:var(--tab-width); padding:5px clamp(14px,1.55vw,22px) 0;
+  isolation:isolate; color:inherit; font:500 clamp(14px,1.55vw,19px)/1 Arial,Helvetica,sans-serif;
+  letter-spacing:-.045em; white-space:nowrap;
+}
+.index-tab::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  border:var(--stroke) solid var(--index-ink); border-bottom:0; border-radius:7px 7px 0 0;
+  background:var(--index-paper); transform:perspective(75px) rotateX(20deg); transform-origin:bottom;
+}
+.index-tab small { font:inherit; font-variant-numeric:tabular-nums; }
+h2.index-row { margin-block:0; --tab-left:5%; --tab-width:26%; }
+h2.index-row .index-tab { color:#f7f7f4; }
+h2.index-row .index-tab::before { background:var(--index-ink); }
+a.index-row:hover .index-tab::before,a.index-row:focus-visible .index-tab::before { background:#fff17a; }
+a.index-row:focus-visible { outline:none; }
+a.index-row:focus-visible .index-tab { text-decoration:underline; text-underline-offset:3px; }
+.index-front {
+  position:relative; margin-top:calc(var(--tab-height) + 3px);
+  min-height:clamp(70px,10svh,95px); display:grid; place-items:center; padding-top:10px;
+  isolation:isolate; background:var(--index-ink); clip-path:polygon(.4% 0,99.6% 0,100% 13%,97% 100%,3% 100%,0 13%);
+}
+.index-front::before {
+  content:""; position:absolute; z-index:-1; inset:var(--stroke);
+  background:var(--index-paper); clip-path:inherit;
+}
+.index-front::after { content:""; position:absolute; left:0; right:0; top:13%; border-top:var(--stroke) solid var(--index-ink); }
+#homePage .index-front h1 {
+  position:relative; margin:0; padding:6px 16px; font:600 clamp(15px,1.55vw,20px)/1.1 Arial,Helvetica,sans-serif;
+  letter-spacing:-.045em; color:var(--index-ink); isolation:isolate;
+}
+.index-front h1::before { content:""; position:absolute; inset:0; z-index:-1; border:var(--stroke) solid currentColor;
+  border-radius:6px; background:#fff172; transform:perspective(60px) rotateX(-13deg); }
+.index-tools {
+  position:absolute; bottom:14px; left:4%; right:4%; display:flex; flex-wrap:wrap;
+  align-items:center; justify-content:flex-end; gap:12px;
+}
+.index-tools button,#retroNote button { border:0; border-bottom:1px solid currentColor; background:transparent; border-radius:0; padding:4px 0; color:inherit; font:13px Arial,sans-serif; }
+#retroHomeStatus { flex:1; font-size:12px; }
+#retroNote { position:absolute; z-index:2; right:4%; bottom:55px; width:min(320px,92%); padding:16px; border:1px solid; background:#f4f3ec; }
+#retroNote header { display:flex; align-items:center; justify-content:space-between; }
+#retroNote h2 { font-size:18px; margin:0; }
+#retroNote textarea { width:100%; margin-top:10px; }
+@media(max-width:620px) {
+  .index-stack { width:96%; --pitch:calc(var(--tab-height) + 2px); --tab-height:29px; }
+  .index-row { margin-inline:calc(7% - var(--layer) * .32%); }
+  h2.index-row { --tab-left:3%; --tab-width:42%; }
+  .index-row.slot-middle { --tab-left:17%; --tab-width:55%; }
+  .index-row.slot-right { --tab-left:40%; --tab-width:56%; }
+  .index-tab { padding-inline:14px; gap:4px; font-size:clamp(13px,3.5vw,16px); }
+}
+@media(forced-colors:active) { .index-front { clip-path:none; border:1px solid; } .index-tab::before { border-bottom:1px solid; } }
+
+/* Pull the sheet without shifting the pointer targets in the stack. */
+.index-row .index-preview {
+  position:absolute; left:3%; top:calc(var(--tab-height) + 4px);
+  opacity:0; pointer-events:none; color:var(--index-ink);
+  font:400 clamp(12px,1.25vw,15px)/1.2 Arial,Helvetica,sans-serif;
+}
+.index-row::before,.index-row .index-tab,.index-preview { transform:translateY(var(--lift,0px)); }
+#homePage a.index-row::before,#homePage a.index-row .index-tab,#homePage .index-preview {
+  transition:transform 170ms cubic-bezier(.2,.75,.25,1),opacity 130ms;
+}
+@media (hover:hover) and (pointer:fine) {
+  a.index-row:hover { --lift:calc(-.85 * var(--tab-height)); }
+  a.index-row:hover .index-preview { opacity:1; }
+}
+a.index-row:focus-visible { --lift:calc(-.85 * var(--tab-height)); }
+a.index-row:focus-visible .index-preview { opacity:1; }
+.index-curtain {
+  position:fixed; z-index:2147483000; pointer-events:none;
+  background:#dededc; border:1.4px solid #151614; border-radius:8px 8px 0 0;
+}
+.index-curtain .index-tab { --stroke:1.4px; --index-ink:#151614; color:#151614; }
+.index-curtain .index-tab::before { background:#fff17a; border-color:#151614; border-width:1.4px; }
+@media(prefers-reduced-motion:reduce) {
+  #homePage a.index-row::before,#homePage a.index-row .index-tab,#homePage .index-preview { transition:none; }
+}
+
+/* Keep the landing slot still while its detached sheet slides back into place. */
+#homePage a.is-refiling { --lift:0px; }
+#homePage a.is-refiling::before,#homePage a.is-refiling .index-tab { transition:none; }
+.index-curtain-return .index-tab::before { background:#dededc; }

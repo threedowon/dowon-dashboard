@@ -69,12 +69,12 @@ test('segment dragging retains endpoints and stores a movable orthogonal detour'
  assert.match(routed.path,/M281 148/);
 });
 
-test('endpoint dragging snaps to the card perimeter and survives normalization',()=>{
+test('endpoint dragging snaps to the side midpoint and survives normalization',()=>{
  const a=card('a',172,0),b=card('b',424,400),edge={from:a,to:b},model={items:[a,b]};
  const updates=M.adjustRoute(edge,M.routeEdge(model,edge).points,'end',[500,398]);
- assert.equal(updates.toSide,'top');assert.equal(updates.toOffset,76/218);
+ assert.equal(updates.toSide,'top');assert.equal(updates.toOffset,.5);
  const ref=M.normalize([{projectId:'p',milestoneId:'a',...updates}])[0];
- assert.deepEqual(M.routeEdge(model,{...edge,...ref}).points.at(-1),[500,400]);
+ assert.deepEqual(M.routeEdge(model,{...edge,...ref}).points.at(-1),[533,400]);
  assert.deepEqual(M.normalize([{projectId:'p',milestoneId:'a',route:[[NaN,2]],fromOffset:Infinity}]),[{projectId:'p',milestoneId:'a'}]);
 });
 
@@ -113,4 +113,45 @@ test('stored manual paths are repaired after their target moves',()=>{
  const a=card('a',172,0),b=card('b',424,400),model={items:[a,b]},edge={from:a,to:b};
  const points=verify(model,edge).points,route=points.slice(1,-1).map(([x,y])=>[x-a.x,y-a.y]);
  const moved={...b,y:240,x:676};verify({items:[a,moved]},{...edge,to:moved,route});
+});
+
+
+test('legacy offsets and manual paths use all four center ports, including obstacle detours',()=>{
+ const a=card('a',172,0),b=card('b',424,400),blocker=card('blocker',172,160,218,180),model={items:[a,b,blocker]};
+ const centers=m=>({top:[m.x+m.width/2,m.y],right:[m.x+m.width,m.y+m.height/2],bottom:[m.x+m.width/2,m.y+m.height],left:[m.x,m.y+m.height/2]});
+ for(const fromSide of ['top','right','bottom','left'])for(const toSide of ['top','right','bottom','left']){
+  const edge={from:a,to:b,fromSide,toSide,fromOffset:.15,toOffset:.85,route:[[30,140],[430,140]]};
+  const original=JSON.stringify(edge),r=verify(model,edge);
+  assert.deepEqual(r.points[0],centers(a)[fromSide]);
+  assert.deepEqual(r.points.at(-1),centers(b)[toSide]);
+  assert.equal(JSON.stringify(edge),original);
+  for(const [endpoint,node,prefix] of [['start',a,'from'],['end',b,'to']]){
+   const updates=M.adjustRoute(edge,r.points,endpoint,[node.x+10,node.y+node.height-1]);
+   assert.equal(updates[prefix+'Offset'],.5);
+   const adjusted=verify(model,{...edge,...updates});
+   assert.deepEqual(endpoint==='start'?adjusted.points[0]:adjusted.points.at(-1),centers(node)[updates[prefix+'Side']]);
+  }
+ }
+ const ref=M.normalize([{projectId:'p',milestoneId:'a',fromOffset:.1,toOffset:.9}])[0];
+ assert.equal(ref.fromOffset,.5);assert.equal(ref.toOffset,.5);
+});
+
+
+test('old border-hugging connectors are routed with equal project-side clearance',()=>{
+ const a={...card('a',196,0,116,100),projectId:'p'},b={...card('b',196,400,116,100),projectId:'p'};
+ const blocker={...card('block',196,160,116,180),projectId:'p'};
+ const lane={id:'p',x:160,width:188},model={items:[a,b,blocker],lanes:[lane]};
+ for(const side of ['left','right']){
+  const x=side==='left'?lane.x+2:lane.x+lane.width-2;
+  const edge={from:a,to:b,fromSide:side,toSide:side,route:[[x-a.x,50],[x-a.x,450]]};
+  const old=JSON.stringify(edge),r=verify(model,edge);
+  assert.ok(r.points.every(([px])=>px>=lane.x+24&&px<=lane.x+lane.width-24));
+  assert.equal(JSON.stringify(edge),old);
+ }
+ for(const fromSide of ['top','right','bottom','left'])for(const toSide of ['top','right','bottom','left']){
+  const r=verify(model,{from:a,to:b,fromSide,toSide});
+  assert.ok(r.points.every(([x])=>x>=184&&x<=324));
+ }
+ const c={...b,id:'c',x:394,projectId:'q'},crossModel={items:[a,c],lanes:[lane,{id:'q',x:358,width:188}]};
+ assert.equal(verify(crossModel,{from:a,to:c,fromSide:'right',toSide:'left'}).blocked,false);
 });

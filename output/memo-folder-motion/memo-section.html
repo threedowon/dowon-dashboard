@@ -1,0 +1,20 @@
+<section id="memoPage" data-screen="memo" aria-labelledby="memoTitle" hidden>
+  <div class="memo-top"><a class="memo-home" href="#home">← Home</a></div>
+  <div class="memo-folder">
+    <div class="memo-cover" aria-hidden="true"></div>
+    <div class="memo-sheet">
+      <div class="memo-punches" aria-hidden="true"><i></i><i></i><i></i></div>
+      <header class="memo-heading"><span class="memo-index" aria-hidden="true">11</span><h1 id="memoTitle" tabindex="-1">Memo</h1></header>
+      <div class="memo-paper">
+        <div class="memo-slip" aria-hidden="true"><span>QUICK MEMO</span><i></i><i></i><i></i></div>
+        <div class="memo-paper-heading"><label for="memoText">Quick note<span class="sr-only"> · 전달할 텍스트</span></label></div>
+        <textarea id="memoText" placeholder="여기에 텍스트를 붙여넣으세요.&#10;다른 기기에서 열어 복사할 수 있어요." spellcheck="false" autocomplete="off"></textarea>
+        <div class="memo-actions"><button class="btn" id="memoCopy" disabled>전체 복사</button><button class="btn editable" id="memoSave" disabled>저장</button></div>
+        <div class="memo-paper-footer"><span id="memoDraft"></span><span id="memoCount">0자</span></div>
+      </div>
+      <div class="memo-bottom"><p id="memoStatus" role="status" aria-live="polite"></p><div class="memo-tools"><button class="btn editable" id="memoConnect" hidden>로그인</button><button class="btn" id="memoRefresh">최신 메모 불러오기</button></div></div>
+      <p class="memo-hint">Ctrl / ⌘ + S로 저장</p>
+    </div>
+    <nav class="memo-tabs" aria-label="파일 탐색"><a class="memo-home memo-tab" href="#home">Home</a><a class="memo-tab memo-tab-active" href="#memo" aria-current="page">Memo</a></nav>
+  </div>
+</section>
