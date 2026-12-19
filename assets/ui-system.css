@@ -19,6 +19,9 @@
     --ui-radius: var(--ui-space-1);
     --ui-card-radius: 12px;
     --ui-inset: var(--ui-space-2);
+    --ui-label-icon: var(--ui-space-2);
+    --ui-icon-gap: var(--ui-space-1);
+    --ui-arrow-inset: var(--ui-space-2);
     --ui-ink: #262628;
     --ui-paper: #fff;
     --ui-line: #dedee1;
@@ -35,6 +38,7 @@
       --ui-space-row: 12px;
       --ui-control: 36px;
       --ui-inset: var(--ui-space-1);
+      --ui-arrow-inset: var(--ui-space-row);
       --ui-title: var(--ui-section);
     }
   }
@@ -290,16 +294,32 @@
     &:focus-visible {outline:2px solid var(--ui-purple)!important;outline-offset:2px}
     &:disabled {opacity:.6}
   }
-  /* Match the center of a trailing arrow to a square close button.
+  /* Text actions use the same icon box for SVGs and theme illustrations.
+     The glyphs in window chrome, icon-only tools and drop zones stay independent. */
+  :is(.ui-icon-label,.reference-icon-button,#pdfPage .library-toolbar>.btn,#pdfBulkTags,
+      #milestonesPage :is(#newProject,#cloudSave,#editProject,#addDetailMilestone,#mapFitAll,#exportPng,.map-view-switch .btn,.tabs .tab),
+      #arduinoPage .sketch-file-tabs .btn,#signaltesterPage .signal-download a.btn,
+      #opsEditProgram,#opsLatest,.ops-pc-archive,.pc-connect .ui-button) {
+    &:not([hidden]){display:inline-flex;align-items:center!important;justify-content:center}
+    column-gap:var(--ui-icon-gap)!important;
+    padding-inline:var(--ui-inset)!important;
+    &::before,& > :is(svg,img){
+      flex:0 0 var(--ui-label-icon)!important;
+      width:var(--ui-label-icon)!important;height:var(--ui-label-icon)!important;
+      margin:0!important;object-fit:contain;
+    }
+    &::before{font-size:var(--ui-label-icon)!important;line-height:1!important}
+  }
+  /* Leave room for the text, a clear gap, and the dropdown arrow.
      List boxes and spreadsheet cells keep their native selection affordances. */
   select:not([multiple],[size]:not([size="1"],[size="0"]),.gridwrap select) {
     appearance:none!important;
     background-image:var(--ui-chevron)!important;
-    background-origin:border-box!important;
+    background-origin:padding-box!important;
     background-repeat:no-repeat!important;
-    background-position:right calc((var(--ui-control) - var(--ui-space-2)) / 2) center!important;
-    background-size:var(--ui-space-2) var(--ui-space-2)!important;
-    padding-inline-end:var(--ui-control)!important;
+    background-position:right var(--ui-arrow-inset) center!important;
+    background-size:var(--ui-label-icon) var(--ui-label-icon)!important;
+    padding-inline-end:calc(var(--ui-arrow-inset) + var(--ui-label-icon) + var(--ui-icon-gap))!important;
     text-overflow:ellipsis;
     @media (forced-colors:active) {
       appearance:auto!important;

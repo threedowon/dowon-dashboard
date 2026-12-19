@@ -64,6 +64,20 @@ try {
         await panel.waitFor({ state: 'visible' });
         assert.equal(await panel.locator('.session-badge:visible').count(), Number(signedIn), mode + ' ' + screen + ' ' + width);
         if (screen === 'transfers') {
+          const inset = width <= 760 ? 8 : 16;
+          const arrow = width <= 760 ? 12 : 16;
+          for (const id of ['transferUpload','transferRefresh']) {
+            const geometry = await panel.locator('#' + id).evaluate(button => {
+              const style = getComputedStyle(button), icon = getComputedStyle(button, '::before');
+              return [icon.width,icon.height,style.columnGap,style.paddingLeft,style.paddingRight,style.alignItems];
+            });
+            assert.deepEqual(geometry,['16px','16px','8px',inset+'px',inset+'px','center'],mode+' '+id+' '+width);
+          }
+          const select = await panel.locator('#transferMinutes').evaluate(field => {
+            const style = getComputedStyle(field);
+            return [style.backgroundPositionX,style.backgroundPositionY,style.backgroundSize,style.paddingRight];
+          });
+          assert.deepEqual(select,['calc(100% - '+arrow+'px)','50%','16px 16px',(arrow+24)+'px'],mode+' dropdown '+width);
           assert.equal(await panel.locator('.library-toolbar').evaluate(n => getComputedStyle(n).backgroundColor), 'rgba(0, 0, 0, 0)');
           assert.equal(await panel.locator('.page-intro,.transfer-footnote,.retro-page-status').count(), 0);
           if (signedIn) {
