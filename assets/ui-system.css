@@ -256,8 +256,8 @@
         border-color:var(--ui-ink)!important;
       }
       &:is([aria-pressed=true],[aria-selected=true],[aria-current=page],.selected,.active,.is-active) {
-        background:var(--ui-lime)!important;color:var(--ui-ink)!important;
-        border-color:var(--ui-lime)!important;
+        background:var(--ui-selected,var(--ui-lime))!important;color:var(--ui-ink)!important;
+        border-color:var(--ui-selected,var(--ui-lime))!important;
       }
       &:hover:not(:disabled,[aria-pressed=true],[aria-selected=true],[aria-current=page],.selected,.active,.is-active) {
         background-color:var(--ui-lilac)!important;color:var(--ui-ink)!important;
@@ -269,7 +269,7 @@
   /* Integrated search glyphs and disclosure arrows need their own inset. */
   :is(.ops-search,.inbox-search,.milestone-search) input {padding-inline-start:var(--ui-control)!important}
   :is(#opsContentScope,#opsRegister select) {padding-inline-end:var(--ui-control)!important}
-  #opsContentScope {background-color:var(--ui-lime)!important;border-color:var(--ui-lime)!important}
+  #opsContentScope {background-color:var(--ui-selected,var(--ui-lime))!important;border-color:var(--ui-selected,var(--ui-lime))!important}
   :is(#opsRefresh,#pdfGridView,#pdfListView,#ideasZoomIn,#ideasZoomOut,#mapZoomIn,#mapZoomOut,.ui-icon-button) {
     width:var(--ui-control)!important;padding-inline:0!important;
   }
@@ -285,7 +285,7 @@
   #opsScheduleForm .ops-hours-row :is(input[type=time],input[type=date]) {padding-inline:var(--ui-space-half)!important}
   :is(.ops-segments,#opsSettingsTabs,#opsAlertSamples,.ops-tabs,.ops-live-toolbar) button {padding-inline:var(--ui-space-1)!important}
   :is(#opsSettingsTabs,#opsAlertSamples) button {padding-inline:0!important}
-  :is(#opsSettingsPage,#opsPcGroups) input[role=switch] {accent-color:var(--ui-lime)!important}
+  :is(#opsSettingsPage,#opsPcGroups) input[role=switch] {accent-color:var(--ui-selected,var(--ui-lime))!important}
   .ops-display-toggle.btn {background:none!important;border:0!important}
   :where(.retro-titlebar,#root .app>header,.sw-window>header,.retro-library-sidebar h2,.signal-advanced>summary,dialog>h2) {
     background:var(--ui-ink)!important;color:var(--ui-paper)!important;
@@ -341,8 +341,11 @@
   :where(.ui-button,.ui-card) {box-sizing:border-box}
   .ui-card {background:var(--ui-paper);border:1px solid var(--ui-line)}
   :where(input[type=checkbox],input[type=radio]) {accent-color:var(--ui-ink)!important}
-  :where(.card-page-tabs [aria-current=page],.home-graphic-picker input:checked+span) {
-    background:var(--ui-lime)!important;color:var(--ui-ink)!important;
+  :where(.card-page-tabs [aria-current=page]) {
+    background:var(--ui-bookmark,var(--ui-selected,var(--ui-lime)))!important;color:var(--ui-ink)!important;
+  }
+  :where(.home-graphic-picker input:checked+span) {
+    background:var(--ui-selected,var(--ui-lime))!important;color:var(--ui-ink)!important;
   }
  }
 }
