@@ -59,6 +59,9 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  await wait("document.querySelectorAll('#opsProjects .ops-project-card').length===1");await page('projects');
  assert.equal(await run("document.getElementById('opsSidebar').hidden"),true);
  assert.equal(await run("document.getElementById('opsChart').checkVisibility()"),false);
+ assert.equal(await run("document.querySelectorAll('#opsProjectMetrics>div').length"),3);
+ assert.equal(await run("document.querySelectorAll('#opsProjects details,#opsProjects .project-program').length"),0);
+ assert.doesNotMatch(await run("document.querySelector('#opsProjectsPage').textContent"),/체험/);
  await click('#opsProjects a');await page('programs');
  assert.equal(await run("document.getElementById('opsPageTitle').textContent"),'PC · 프로그램 현황');
  assert.equal(await run("document.getElementById('opsStatsPage').checkVisibility()"),false);
@@ -184,7 +187,7 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  const monitorId=sql.prepare("SELECT id FROM operation_projects WHERE name='Monitoring Lab'").get().id;
  await win.loadURL(address+'/?opsProject='+monitorId+'&opsPage=stats#operations');await page('programs');
  assert.equal(await run("new URL(location.href).searchParams.get('opsPage')"),'programs','disabled stats deep links return to overview');
- await click('#opsBackToList');await page('projects');assert.equal(await run("document.querySelectorAll('#opsProjects a').length"),2);
+ await click('#opsBackToList');await page('projects');assert.equal(await run("document.querySelectorAll('#opsProjects .ops-project-card').length"),2);
  await run("document.getElementById('opsProjectSearch').value='missing';document.getElementById('opsProjectSearch').dispatchEvent(new Event('input'))");assert.match(await run("document.getElementById('opsProjects').textContent"),/일치하는 프로젝트/);
  await run("document.getElementById('opsProjectSearch').value='';document.getElementById('opsProjectSearch').dispatchEvent(new Event('input'))");
 

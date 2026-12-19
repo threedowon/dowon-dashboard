@@ -265,3 +265,55 @@ html[data-active-page=operations] .main{max-width:none;padding:0!important;margi
   & .ops-pc-member button{padding:5px 7px;font-size:13px}
  }
 }
+/* Project directory: reuse the workspace palette and the active theme's controls. */
+#operationsPage[data-ops-view=projects] {
+ & .ops-appbar { gap:var(--ui-space-1); border-bottom:0; }
+ & .ops-appbar #opsPrimaryAction { font-size:var(--ui-body); padding-inline:var(--ui-space-2); min-height:var(--ui-control); }
+ & #opsProjects { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr)); }
+ & #opsProjects .project-notice { align-self:end; }
+ & #opsProjectsPage:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--ui-page); }
+ & #opsProjectsPage svg { width:1.3em; height:1.3em; flex:none; }
+ & .project-summary, & #opsProjects .ops-project-card {
+   background:var(--ops-paper); border:1px solid var(--ops-line); border-radius:var(--ui-space-2);
+   min-height:0; padding:var(--ui-page); margin:0; gap:var(--ui-space-2);
+ }
+ & .project-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; padding-inline:0; }
+ & .project-summary>div {
+   display:grid; grid-template-columns:auto 1fr; align-items:center; column-gap:var(--ui-space-2);
+   padding-inline:var(--ui-page); font-size:var(--ui-body); font-weight:600;
+ }
+ & .project-summary>div+div { border-left:1px solid var(--ops-line); }
+ & #opsProjectMetrics svg { grid-row:span 2; background:rgba(75,82,59,.07); padding:var(--ui-space-1); width:var(--ui-control); height:var(--ui-control); border-radius:var(--ui-space-1); }
+ & .project-summary strong { font-size:var(--ui-title); line-height:1.3; }
+ & .project-summary small { color:var(--ops-muted); font-size:var(--ui-section); }
+ & #opsProjectsPage .ops-list-tools { margin:0; gap:var(--ui-space-2); }
+ & #opsProjectFilters { background:none; padding:0; border:0; }
+ & #opsProjectFilters button { font-size:var(--ui-body); padding-inline:var(--ui-space-2); }
+ & .ops-search { position:relative; display:flex; align-items:center; }
+ & .ops-search svg { position:absolute; left:var(--ui-space-2); color:var(--ops-muted); pointer-events:none; }
+ & #opsProjectSearch { padding-left:calc(var(--ui-space-3) * 2); width:100%; }
+ & #opsProjects .ops-project-card { display:grid; grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
+ & .project-heading, & .project-heading h3, & .project-notice, & .project-notice a {
+   display:flex; align-items:center; gap:var(--ui-space-1); min-width:0;
+ }
+ & .project-heading { justify-content:space-between; flex-wrap:wrap; }
+ & #opsProjects .project-heading h3 { font-size:var(--ui-section); flex-wrap:wrap; margin:0; }
+ & .project-heading h3>span { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+ & .project-heading .ops-button { font-size:var(--ui-body); }
+ & .project-tags { color:var(--ops-muted); font-size:var(--ui-body); }
+ & .project-tags a { color:var(--ops-ink); white-space:normal; max-width:100%; }
+ & .project-notice { color:#376348; }
+ & .project-notice { padding:var(--ui-space-2); border-radius:var(--ui-space-1); background:rgba(65,132,88,.09); }
+ & .project-notice.has-issues { color:#9a4523; }
+ & .project-notice.has-issues { display:grid; background:rgba(220,128,44,.1); }
+ & .project-notice a { color:inherit; }
+ @media(max-width:760px){
+   & .project-summary>div { display:flex; flex-direction:column; gap:var(--ui-space-1); padding-inline:var(--ui-space-1); text-align:center; font-size:var(--ui-caption); word-break:keep-all; }
+   & .project-summary span { flex:1; }
+   & #opsProjectMetrics svg { display:none; }
+   & .project-summary small { font-size:var(--ui-body); }
+   & #opsProjectFilters button { padding-inline:var(--ui-space-1); }
+   & .project-heading .ops-button { flex:auto; }
+   & #opsProjectsPage .ops-search { max-width:none; flex-basis:100%; }
+ }
+}

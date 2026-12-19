@@ -153,7 +153,7 @@ html[data-active-page="home"] .side{display:none}
 <link rel="stylesheet" href="assets/retro-pages.css?v=20261122-pdf-previews-v1">
 <link rel="stylesheet" href="assets/retro-milestones.css?v=20261122-map-tools-v2">
 <link rel="stylesheet" href="assets/arduino-sketchbook.css?v=20261125-sketch-explorer-v1">
-<link rel="stylesheet" href="assets/operations-workspace.css?v=pc-settings-2">
+<link rel="stylesheet" href="assets/operations-workspace.css?v=projects-1">
 <link rel="stylesheet" href="assets/operations-mobile.css?v=20261217-compact-v1">
 <link rel="stylesheet" href="assets/archive.css?v=20261126-large">
 <link rel="stylesheet" href="assets/folio-home.css?v=classic-desktop">
@@ -321,7 +321,7 @@ html[data-active-page="home"] .side{display:none}
 </form></dialog>
 </section>
 <section id="operationsPage" data-screen="operations" aria-labelledby="operationsTitle" hidden>
-<header class="ops-appbar"><div><img src="assets/tab-icons/operations.svg" alt=""><a href="#home" class="ops-home"><span aria-hidden="true">←</span> 대시보드 홈</a><h1 id="operationsTitle"><a id="opsAllProjects" href="#operations">프로젝트 현황</a></h1><label class="ops-project-switch"><span class="sr-only">프로젝트</span><select id="opsProjectSwitch" aria-label="프로젝트 전환"></select></label></div><div class="ops-app-actions"><span id="opsSyncStatus" role="status">연결 확인 중</span><button id="opsRefresh" type="button" aria-label="새로고침">↻ 새로고침</button><button id="opsLogin" type="button">로그인</button></div></header>
+<header class="ops-appbar"><div><h1 id="operationsTitle"><a id="opsAllProjects" href="#operations">Operations</a></h1><label class="ops-project-switch"><span class="sr-only">프로젝트</span><select id="opsProjectSwitch" aria-label="프로젝트 전환"></select></label></div><div class="ops-app-actions"><span id="opsSyncStatus" role="status">연결 확인 중</span><button id="opsRefresh" type="button" aria-label="새로고침">↻ 새로고침</button><button id="opsLogin" type="button">로그인</button></div></header>
 <div class="ops-shell" id="opsShell">
 <div class="ops-workspace"><a id="opsBackToList" class="ops-back" href="#operations">← 모든 프로젝트</a><nav id="opsBreadcrumb" class="ops-breadcrumb" aria-label="현재 위치"></nav>
 <header class="ops-page-heading"><div><h2 id="opsPageTitle" tabindex="-1">전체 프로젝트</h2><p id="opsPageDescription"></p></div><button id="opsMobileAddToggle" type="button" aria-expanded="false" aria-controls="opsRegistrationActions" hidden>+ 등록</button><a id="opsPrimaryAction" href="#operations" class="ops-button ops-primary">+ 새 프로젝트</a></header>
@@ -331,7 +331,7 @@ html[data-active-page="home"] .side{display:none}
 <section data-ops-screen="live" hidden>
 <div class="ops-live-toolbar"><div id="opsLiveFilters" class="ops-segments" role="group" aria-label="기록에 포함된 단계"><button type="button" aria-pressed="true" data-type="">전체</button><button type="button" aria-pressed="false" data-type="send">전송</button><button type="button" aria-pressed="false" data-type="receive">수신</button><button type="button" aria-pressed="false" data-type="executed">실행 확인</button><button type="button" aria-pressed="false" data-type="exception">예외</button></div><small id="opsLiveState"></small></div>
 <div id="opsLiveRows"></div></section>
-<section data-ops-screen="projects" id="opsProjectsPage"><div id="opsProjectMetrics" class="ops-health-strip"></div><div class="ops-list-tools"><div id="opsProjectFilters" class="ops-segments"><button type="button" data-project-state="active" aria-pressed="true">운영 중</button><button type="button" data-project-state="all">전체</button><button type="button" data-project-state="archived">운영 종료</button></div><label class="ops-search"><span class="sr-only">프로젝트 검색</span><input id="opsProjectSearch" type="search" placeholder="프로젝트 이름으로 검색"></label></div><p id="opsProjectCount" class="ops-footnote"></p><div id="opsProjects" class="ops-project-grid"></div><section class="ops-panel"><header><h3>프로젝트별 확인할 문제</h3><span>현재 운영 중인 프로그램</span></header><div id="opsProjectIssues"></div></section></section>
+<section data-ops-screen="projects" id="opsProjectsPage" tabindex="-1" aria-label="프로젝트 목록"><div id="opsProjectMetrics" class="project-summary"></div><div class="ops-list-tools"><div id="opsProjectFilters" class="ops-segments"><button type="button" data-project-state="active" aria-pressed="true">운영 중</button><button type="button" data-project-state="all">전체</button><button type="button" data-project-state="archived">운영 종료</button></div><label class="ops-search"><span class="sr-only">프로젝트 검색</span><input id="opsProjectSearch" type="search" placeholder="프로젝트 검색"></label></div><div id="opsProjects" class="ui-stack"></div></section>
 <section data-ops-screen="stats" id="opsStatsPage" hidden><div class="ops-metric-strip"><article><span id="opsDailyLabel">체험 시작</span><strong id="opsStarted">—</strong><small>고유 인원이 아닌 체험 횟수</small></article><article><span>정상 완료</span><strong id="opsCompleted">—</strong><small id="opsCompletionRate"></small></article><article><span>중도 종료</span><strong id="opsAbandoned">—</strong><small>종료 신호가 확인된 체험</small></article><article><span>미종료</span><strong id="opsUnfinished">—</strong><small>종료 기록이 아직 도착하지 않음</small></article></div><div class="ops-stats-layout"><section class="ops-panel" id="opsChart"><header><h3>시간대별 체험 횟수</h3><span>체험 시작 시각 · UTC+09</span></header><div id="opsHours" class="ops-hours" role="img"></div><p id="opsChartNote" class="ops-footnote"></p></section><section class="ops-panel"><header><h3>체험 완료 현황</h3></header><div id="opsOutcomeSummary"></div></section></div><section class="ops-panel"><header><h3>콘텐츠별 집계</h3></header><div class="ops-scroll"><table><thead><tr><th>콘텐츠</th><th>시작</th><th>완료</th><th>완료율</th><th>집계 프로그램</th></tr></thead><tbody id="opsStatsContents"></tbody></table></div></section><p id="opsOutcomes" class="ops-footnote"></p></section>
 <section data-ops-screen="programs" id="opsProgramsPage" hidden>
 <div id="opsDeviceMetrics" class="ops-health-strip"></div>
@@ -473,7 +473,7 @@ html[data-active-page="home"] .side{display:none}
 <link rel="stylesheet" href="assets/software.css?v=1">
 <link rel="stylesheet" href="assets/ui-system.css?v=2">
 <script src="assets/software.js?v=1" defer></script>
-<script src="assets/operations.js?v=pc-monitor-60690115" defer></script>
+<script src="assets/operations.js?v=projects-1" defer></script>
 <script src="assets/archive.js?v=20261126-large" defer></script>
 <script src="assets/transfers.js?v=20261122-transfer-table-v1" defer></script>
 <script src="library.js?v=20261122-pdf-previews-v1" defer></script>
