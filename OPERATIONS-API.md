@@ -159,4 +159,4 @@ PC 응답 감시와 개장 전 요약에도 공통 서식을 적용하며 요약
 
 기존 heartbeat에 선택 필드 `appId`, `appVersion`을 추가합니다. 예를 들어 Player는 `"appId":"scenecast-player","appVersion":"1.1.35"`를 전송합니다. 버전은 v 접두어 없이 점으로 구분한 숫자 2~4구간이며 각 구간은 최대 9자리입니다. 수신 서버는 등록된 source가 player이면 scenecast-player, signal-tester이면 signal-tester로 고정합니다. custom 프로그램은 Software Center의 등록 ID를 사용합니다. 버전이 없거나 잘못되면 기존 로그 처리를 유지하고 버전을 미보고로 표시합니다.
 
-운영 순서는 [DFESTA 배포 연동 요청](DFESTA-SOFTWARE-PROMPT.md)을 참고하세요. Software Center는 로그인한 사용자에게만 threedowon 소유 저장소에서 등록한 태그의 EXE를 제공합니다. GitHub App으로 조회할 수 없는 DFESTA 릴리스는 비공개 R2 동기화본을 사용합니다. 릴리스 후 `python -B scripts/sync-windows-tools.py`를 실행하세요. 과거 파일은 동기화 시점부터 보관합니다. 다른 저장소를 등록할 때는 GitHub App 설치 범위에 해당 저장소가 있어야 서버가 메타데이터를 조회할 수 있습니다. 없으면 GitHub 계정으로 직접 다운로드합니다.
+운영 순서는 [DFESTA 배포 연동 요청](DFESTA-SOFTWARE-PROMPT.md)을 참고하세요. Software Center는 로그인한 사용자에게만 threedowon 소유 저장소에서 등록한 태그의 EXE를 제공합니다. GitHub App으로 조회할 수 없는 DFESTA 릴리스는 비공개 R2 동기화본을 사용합니다. 릴리스 후 [Software Center Actions](SOFTWARE-CENTER.md)가 정기 또는 수동·배포 요청으로 파일을 확인합니다. 이전 버전은 기존 동기화본 및 GitHub의 버전별 EXE에서 가져옵니다. 다른 저장소를 등록할 때는 GitHub App 설치 범위에 해당 저장소가 있어야 서버가 메타데이터를 조회할 수 있습니다. 없으면 GitHub 계정으로 직접 다운로드합니다.
