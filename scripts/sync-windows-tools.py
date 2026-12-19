@@ -1,5 +1,7 @@
 """Mirror verified private GitHub assets to the dashboard's private Software Center."""
 import hashlib
+import functools
+import uuid
 import json
 import shutil
 import subprocess
@@ -72,11 +74,53 @@ def fetch(asset, dest):
     if digest != asset['digest'] or dest.stat().st_size != asset['size']:
         raise RuntimeError('Release integrity check failed')
 
+@functools.cache
+def r2_credentials():
+    account=os.environ['CLOUDFLARE_ACCOUNT_ID']
+    if not re.fullmatch('[a-f0-9]{32}',account):
+        raise RuntimeError('Invalid account ID')
+    token=os.environ['CLOUDFLARE_API_TOKEN']
+    request=urllib.request.Request(f'https://api.cloudflare.com/client/v4/accounts/{account}/tokens/verify',
+        headers={'Authorization':'Bearer '+token})
+    with urllib.request.build_opener(AssetRedirect()).open(request,timeout=30) as response:
+        info=json.load(response)['result']
+    if info['status']!='active':
+        raise RuntimeError('Inactive R2 account token')
+    # https://developers.cloudflare.com/r2/api/tokens/
+    return account,info['id'],hashlib.sha256(token.encode()).hexdigest()
+
 def storage(action,key,path):
-    result=subprocess.run(WRANGLER+[action,PREFIX+key,'--remote','--file',str(path)],
-        cwd=ROOT,capture_output=True,env={k:v for k,v in os.environ.items() if k!='DFESTA_RELEASE_TOKEN'})
+    env={k:v for k,v in os.environ.items() if k not in ('DFESTA_RELEASE_TOKEN','CLOUDFLARE_API_TOKEN')}
+    if os.environ.get('CLOUDFLARE_API_TOKEN'):
+        account,access,secret=r2_credentials()
+        env.update(AWS_ACCESS_KEY_ID=access,AWS_SECRET_ACCESS_KEY=secret,AWS_DEFAULT_REGION='auto',
+                   AWS_REQUEST_CHECKSUM_CALCULATION='when_required',AWS_RESPONSE_CHECKSUM_VALIDATION='when_required')
+        bucket,prefix=PREFIX.split('/',1)
+        args=['aws','--endpoint-url','https://'+account+'.r2.cloudflarestorage.com',
+              's3api',action+'-object','--bucket',bucket,'--key',prefix+key]
+        if action=='put':
+            args+=['--body',str(path)]
+        elif action=='get':
+            args.append(str(path))
+    else:
+        args=WRANGLER+[action,PREFIX+key,'--remote','--file',str(path)]
+    result=subprocess.run(args,cwd=ROOT,capture_output=True,env=env)
     if result.returncode:
-        raise RuntimeError('Private R2 '+action+' failed. Check access and the existing index.')
+        code=re.search(rb'error \(([A-Za-z0-9]+)\)',result.stderr)
+        raise RuntimeError('Private R2 '+action+' failed: '+(code[1].decode() if code else 'check credentials and index'))
+
+def verify_write(tmp):
+    key='checks/'+uuid.uuid4().hex
+    sample=tmp/'probe'
+    sample.write_text(key,encoding='utf8')
+    storage('put',key,sample)
+    try:
+        storage('get',key,tmp/'check')
+        if sample.read_bytes()!=(tmp/'check').read_bytes():
+            raise RuntimeError('R2 round trip mismatch')
+    finally:
+        storage('delete',key,None)
+    print('Private R2 write, read and cleanup verified.')
 
 def sync(tmp):
     repo=metadata('')
@@ -130,4 +174,6 @@ def sync(tmp):
 
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as directory:
+        if os.environ.get('VERIFY_R2_WRITE')=='true':
+            verify_write(Path(directory))
         sync(Path(directory))
