@@ -16,6 +16,8 @@ sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0011_live_logs.sql'),
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0012_software.sql'),'utf8'));
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0013_pc_content.sql'),'utf8'));
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0014_pc_pairing.sql'),'utf8'));
+sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0015_operation_history.sql'),'utf8'));
+sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0016_pc_maintenance.sql'),'utf8'));
 const wrap=(q,p=[])=>({bind:(...v)=>wrap(q,v),first:async()=>sql.prepare(q).get(...p)||null,all:async()=>({results:sql.prepare(q).all(...p)}),run:async()=>({meta:sql.prepare(q).run(...p)})});
 const db={prepare:wrap,batch:async statements=>{sql.exec('BEGIN');try{const r=[];for(const s of statements)r.push(await s.all());sql.exec('COMMIT');return r;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -57,40 +59,35 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  const page=async name=>{await wait(`document.querySelector('[data-ops-screen="${name}"]').checkVisibility()`);assert.equal(await run("document.querySelectorAll('[data-ops-screen]:not([hidden])').length"),1);};
  assert.doesNotMatch(await run('document.title'),/프로젝트 현황/,'operations must not replace another page title');await run("location.hash='operations'");
  await wait("document.querySelectorAll('#opsProjects .ops-project-card').length===1");await page('projects');
- assert.equal(await run("document.getElementById('opsSidebar').hidden"),true);
+ assert.equal(await run("document.querySelector('#opsPageNav,#opsDeviceMetrics,#opsDeviceFilterMenu')"),null);
  assert.equal(await run("document.getElementById('opsChart').checkVisibility()"),false);
- assert.equal(await run("document.querySelectorAll('#opsProjectMetrics>div').length"),3);
+ assert.equal(await run("document.querySelector('.ops-appbar').checkVisibility()"),false);
+ assert.equal(await run("document.querySelector('#opsProjectFilters + #opsPrimaryAction').checkVisibility()"),true);
+ assert.match(await run("document.querySelector('#opsProjectsPage #opsSyncStatus[data-state=ok]').textContent"),/서버 갱신 \d{2}:\d{2}:\d{2}/);
  assert.equal(await run("document.querySelectorAll('#opsProjects details,#opsProjects .project-program').length"),0);
  assert.doesNotMatch(await run("document.querySelector('#opsProjectsPage').textContent"),/체험/);
- await click('#opsProjects a');await page('programs');
- assert.equal(await run("document.getElementById('opsPageTitle').textContent"),'PC · 프로그램 현황');
- assert.equal(await run("document.getElementById('opsStatsPage').checkVisibility()"),false);
+ await click('#opsProjects .project-foot .ops-button');await page('programs');
+ assert.equal(await run("document.getElementById('opsPageTitle').textContent"),'기기 현황');
+ assert.equal(await run("document.getElementById('opsStatsPage').checkVisibility()"),true);
  assert.equal(await run("document.getElementById('opsLogsPage').checkVisibility()"),false);
- await click('#opsContentChips a:nth-child(2)');await wait("new URL(location.href).searchParams.get('opsContent')==='SKZ' && !document.getElementById('opsScreens').hidden");
- await click('#opsPageNav [data-ops-page=stats]');await page('stats');
+ await run("document.getElementById('opsContentScope').value='SKZ';document.getElementById('opsContentScope').dispatchEvent(new Event('change'))");await wait("new URL(location.href).searchParams.get('opsContent')==='SKZ' && !document.getElementById('opsScreens').hidden");
  assert.equal(await run("document.getElementById('opsStarted').textContent"),'1회');assert.equal(await run("document.getElementById('opsCompleted').textContent"),'1회');
- await click('#opsPageNav [data-ops-page=programs]');await page('programs');
  assert.equal(await run("document.querySelectorAll('.ops-device').length"),2);await shot('-devices-issue');
- await run("document.getElementById('opsProgramSearch').value='COM9';document.getElementById('opsProgramSearch').dispatchEvent(new Event('input'))");assert.equal(await run("document.querySelectorAll('.ops-device').length"),1);await run("document.getElementById('opsProgramSearch').value='';document.getElementById('opsProgramSearch').dispatchEvent(new Event('input'))");
- await click('#opsContentChips a:last-child');await wait("new URL(location.href).searchParams.get('opsContent')==='__common__' && !document.getElementById('opsScreens').hidden");assert.equal(await run("document.querySelectorAll('.ops-device').length"),0);
- await click('#opsPageNav [data-ops-page=stats]');await page('stats');assert.equal(await run("document.getElementById('opsStarted').textContent"),'0회');
- await click('#opsPageNav [data-ops-page=programs]');await page('programs');await click('#opsContentChips a:nth-child(2)');await wait("new URL(location.href).searchParams.get('opsContent')==='SKZ' && !document.getElementById('opsScreens').hidden");
+ assert.equal(await run("document.querySelector('#opsContentScope option[value=__common__]')"),null);
+ await run("document.getElementById('opsContentScope').value='';document.getElementById('opsContentScope').dispatchEvent(new Event('change'))");await page('programs');
+await page('programs');await run("document.getElementById('opsContentScope').value='SKZ';document.getElementById('opsContentScope').dispatchEvent(new Event('change'))");await wait("new URL(location.href).searchParams.get('opsContent')==='SKZ' && !document.getElementById('opsScreens').hidden");
  assert.match(await run("Array.from(document.querySelectorAll('.ops-device')).find(row=>row.textContent.includes('Player')).textContent"),/1회/);
- await click('#opsPageNav [data-ops-page=stats]');await page('stats');await click('#opsPageNav [data-ops-page=programs]');await page('programs');
- await click('#opsProgramFilters [data-state=issues]');assert.equal(await run("document.querySelectorAll('.ops-device').length"),1);
- await run('history.back()');await wait("new URL(location.href).searchParams.get('opsState')===null");assert.equal(await run("document.querySelectorAll('.ops-device').length"),2);
- await run('history.back()');await page('stats');
- await run('history.forward()');await page('programs');
- await click('#opsPageNav [data-ops-page=logs]');await page('logs');
+ assert.equal(await run("document.querySelectorAll('#opsPreviewRows tr').length"),3);
+ await run('history.back()');await wait("document.getElementById('opsContentScope').value==='' && !document.getElementById('opsScreens').hidden");
+ await run('history.forward()');await wait("document.getElementById('opsContentScope').value==='SKZ' && !document.getElementById('opsScreens').hidden");
+ await click('#opsAllLogs');await page('logs');
  assert.equal(await run("document.querySelectorAll('#opsRecent .ops-log-row').length"),3);
- await run("document.getElementById('opsLogKind').value='error';document.getElementById('opsLogKind').dispatchEvent(new Event('change'))");assert.equal(await run("document.querySelectorAll('#opsRecent .ops-log-row').length"),1);
+ await click('#opsKinds [data-kind=error]');assert.equal(await run("document.querySelectorAll('#opsRecent .ops-log-row').length"),1);
  await click('#opsRecent .ops-log-expand');assert.match(await run("document.getElementById('opsLogDetail').textContent"),/연결 이름FSR 입구COM 포트COM9연결 IDsensor/);
- await run("document.getElementById('opsLogSearch').value='COM9';document.getElementById('opsLogSearch').dispatchEvent(new Event('input'))");assert.equal(await run("document.querySelectorAll('#opsRecent .ops-log-row').length"),1);
- await run("document.getElementById('opsLogSearch').value='COM99';document.getElementById('opsLogSearch').dispatchEvent(new Event('input'))");assert.match(await run("document.getElementById('opsRecent').textContent"),/조건에 맞는 기록/);
- await run("document.getElementById('opsLogSearch').value='';document.getElementById('opsLogSearch').dispatchEvent(new Event('input'))");
  const deepLink=await run('location.href');await win.loadURL(deepLink);await page('logs');
  assert.equal(await run("document.querySelectorAll('#opsRecent .ops-log-row').length"),1);assert.equal(await run("document.getElementById('opsContentScope').value"),'SKZ');
  win.setSize(390,844);await delay(150);
+ await click('.ops-display-toggle');
  // A previously acknowledged issue remains unresolved and directly recoverable.
  sql.prepare(`INSERT INTO operation_incident_reviews(device_id,episode_id,acknowledged_at,note,revision) SELECT device_id,episode_id,?,'',1 FROM operation_current_incidents WHERE device_id=?`).run(Date.now(),sensor.deviceId);
  await click('#opsRefresh');await wait("!document.getElementById('opsRefresh').disabled");
@@ -117,14 +114,14 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  const beforeManual=sql.prepare("SELECT count(*) AS n FROM operation_events WHERE json_extract(body,'$.resolution.method')='manual'").get().n;
  await click('#opsLogDetail [data-resolve-incident]');await wait("document.querySelectorAll('#opsRecent .ops-log-row').length===1 && !document.querySelector('#opsRecent [data-resolve-action]').disabled");
  assert.equal(sql.prepare("SELECT count(*) AS n FROM operation_events WHERE json_extract(body,'$.resolution.method')='manual'").get().n,beforeManual+1);
- await click('#opsReviewFilters [data-review=resolved]');await run("document.getElementById('opsLogKind').value='recovered';document.getElementById('opsLogKind').dispatchEvent(new Event('change'))");
+ await click('#opsReviewFilters [data-review=resolved]');await click('#opsKinds [data-kind=recovered]');
  await wait("document.getElementById('opsRecent').textContent.includes('수동 복구')");await click('#opsRecent .ops-log-expand');assert.match(await run("document.getElementById('opsLogDetail').textContent"),/관리자가 수동으로/);await shot('-manually-resolved');
- assert.equal((await sendExtra('error')).status,200);await run("document.getElementById('opsLogKind').value='error';document.getElementById('opsLogKind').dispatchEvent(new Event('change'))");await click('#opsReviewFilters [data-review=unresolved]');await click('#opsRefresh');await wait("document.querySelectorAll('#opsRecent .ops-log-row').length===2");
+ assert.equal((await sendExtra('error')).status,200);await click('#opsKinds [data-kind=error]');await click('#opsReviewFilters [data-review=unresolved]');await click('#opsRefresh');await wait("document.querySelectorAll('#opsRecent .ops-log-row').length===2");
  assert.equal((await sendExtra('recovered')).status,200);await click('#opsRefresh');await wait("document.querySelectorAll('#opsRecent .ops-log-row').length===1");await click('#opsReviewFilters [data-review=all]');
  await click('#opsRecent .ops-log-expand');await shot('-log-inline');
  win.setSize(1440,1000);await delay(100);
- await click('#opsPageNav [data-ops-page=stats]');await page('stats');await click('#opsPeriodFilters [data-days="7"]');await wait("new URL(location.href).searchParams.get('opsDays')==='7' && !document.getElementById('opsScreens').hidden");assert.match(await run("document.getElementById('opsChartNote').textContent"),/7일/);
- await win.reload();await page('stats');assert.equal(await run("document.querySelector('#opsPeriodFilters [data-days=\"7\"]').getAttribute('aria-pressed')"),'true');
+ await click('#opsBackToList');await page('programs');await click('#opsPeriodFilters [data-days="7"]');await wait("new URL(location.href).searchParams.get('opsDays')==='7' && !document.getElementById('opsScreens').hidden");assert.match(await run("document.getElementById('opsChartNote').textContent"),/7일/);
+ await win.reload();await page('programs');assert.equal(await run("document.querySelector('#opsPeriodFilters [data-days=\"7\"]').getAttribute('aria-pressed')"),'true');
  await click('#opsPeriodFilters [data-days="1"]');await wait("!document.getElementById('opsScreens').hidden");
  await click('#opsBackToList');await page('projects');
  await click('#opsPrimaryAction');await page('new-project');
@@ -132,26 +129,26 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  assert.equal(await run("document.querySelectorAll('#operationsPage dialog[open]').length"),0);
  await run("document.getElementById('opsProjectName').value='Monitoring Lab';document.getElementById('opsNewDescription').value='Monitoring test';document.getElementById('opsFirstContent').value='Lobby';document.getElementById('opsTrackExperiences').checked=false;document.getElementById('opsProjectForm').requestSubmit()");
  await wait("document.getElementById('opsProjectSwitch').selectedOptions[0]?.textContent==='Monitoring Lab' && !document.getElementById('opsScreens').hidden");await page('programs');
- assert.equal(await run("document.querySelector('#opsPageNav [data-ops-page=stats]').hidden"),true);
+ assert.equal(await run("document.querySelector('#opsStatsPage').hidden"),true);
  await click('#opsPrimaryAction');await page('register');
  await shot('-register');
  await run("document.getElementById('opsSource').value='custom';document.getElementById('opsSource').dispatchEvent(new Event('change'));document.getElementById('opsProgramName').value='조명 제어';document.getElementById('opsRegister').requestSubmit()");
  await wait("document.getElementById('opsRegistrationResult').checkVisibility()");
  assert.equal(sql.prepare("SELECT label FROM operation_devices WHERE program_name='조명 제어'").get().label,'조명 제어');
- assert.equal(sql.prepare("SELECT content_id FROM operation_devices WHERE program_name='조명 제어'").get().content_id,null);assert.equal(sql.prepare("SELECT location FROM operation_devices WHERE program_name='조명 제어'").get().location,'');await click('#opsCheckConnection');await wait("document.getElementById('opsConnectionStatus').textContent.includes('아직 신호가 없습니다')");
- assert.equal(await run("document.getElementById('opsDownload').checkVisibility()"),true);await shot('-connection');
- sql.prepare("UPDATE operation_devices SET last_seen=? WHERE program_name='조명 제어'").run(new Date().toISOString());await click('#opsCheckConnection');await wait("document.getElementById('opsConnectionBadge').textContent==='신호 수신 완료'");
+ assert.equal(sql.prepare("SELECT content_id FROM operation_devices WHERE program_name='조명 제어'").get().content_id,null);assert.equal(sql.prepare("SELECT location FROM operation_devices WHERE program_name='조명 제어'").get().location,'');await click('#opsStartCheck');await wait("document.getElementById('opsConnectionStatus').textContent.includes('아직 신호가 없습니다')");
+ assert.equal(await run("document.getElementById('opsConnectionCheck').checkVisibility()"),true);await shot('-connection');
+ sql.prepare("UPDATE operation_devices SET last_seen=? WHERE program_name='조명 제어'").run(new Date().toISOString());await click('#opsCheckConnection');await wait("document.getElementById('opsConnectionBadge').textContent==='첫 신호를 받았습니다.'");
  await click('#opsRegistrationDone');await page('programs');await wait("document.querySelectorAll('.ops-device').length===1");
  assert.match(await run("document.getElementById('opsDevices').textContent"),/조명 제어/);
- await click('#opsPageNav [data-ops-page=settings]');await page('settings');
+ await click('#opsProjectGear');await page('settings');
  await click('[data-setting=schedule]');await click('#opsScheduleEnabled');await click('#opsAddException');
  await run("document.querySelector('#opsExceptions input[type=date]').value='2026-12-25';document.getElementById('opsScheduleForm').requestSubmit()");
  await wait("document.getElementById('opsScheduleStatus').textContent.includes('저장했습니다')");
  assert.equal(JSON.parse(sql.prepare('SELECT schedule FROM operation_projects WHERE id=?').get(new URL(await win.webContents.getURL()).searchParams.get('opsProject')).schedule).exceptions[0].hours,null);
  await click('[data-setting=basic]');await run("document.getElementById('opsDisplayExperiences').checked=true;document.getElementById('opsDisplayExperiences').dispatchEvent(new Event('change'));document.getElementById('opsRefresh').click()");
  await wait("document.getElementById('opsRefresh').disabled===false");assert.equal(await run("document.getElementById('opsDisplayExperiences').checked"),true,'refresh preserves an unsaved setting');
- await run("document.getElementById('opsProjectSettings').requestSubmit()");await wait("document.querySelector('#opsPageNav [data-ops-page=stats]').hidden===false");
- await run("document.getElementById('opsDisplayExperiences').checked=false;document.getElementById('opsProjectSettings').requestSubmit()");await wait("document.querySelector('#opsPageNav [data-ops-page=stats]').hidden===true");
+ await run("document.getElementById('opsProjectSettings').requestSubmit()");await wait("document.querySelector('#opsStatsPage').hidden===false");
+ await run("document.getElementById('opsDisplayExperiences').checked=false;document.getElementById('opsProjectSettings').requestSubmit()");await wait("document.querySelector('#opsStatsPage').hidden===true");
  await click('[data-setting=contents]');await run("document.getElementById('opsContentName').value='Entrance';document.getElementById('opsContentForm').requestSubmit()");await wait("document.getElementById('opsSettingsContents').textContent.includes('Entrance')");
  await run("Array.from(document.querySelectorAll('#opsSettingsContents>div')).find(row=>row.textContent.includes('Entrance')).querySelector('a').click()");await page('programs');
  await click('#opsPrimaryAction');await page('register');
@@ -162,25 +159,15 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  await click('#opsRegistrationDone');await page('programs');await wait("document.querySelectorAll('.ops-device').length===1");
  // Detail management never calls external services: all changes use the local in-memory API.
  await click('.ops-device a');await page('program');await wait("document.getElementById('opsDetailState').textContent==='연결 전'");
- assert.equal(await run("document.getElementById('opsCancelEnrollment').hidden"),false);
- await run("window.confirm=()=>true;true");await click('#opsCancelEnrollment');await page('programs');await wait("document.querySelectorAll('.ops-device').length===0");
- await click('#opsBackToList');await page('projects');await click('#opsProjects a');await page('programs');
- await click('#opsDeviceAttention a');await page('program');await wait("document.querySelectorAll('#opsDetailIncidents .ops-incident').length===1");
+ await run("window.confirm=()=>true;true");await click('#opsArchive');await wait("document.getElementById('opsDetailState').textContent==='운영 종료'");await click('#opsBackToList');await page('programs');
+ await click('#opsBackToList');await page('projects');await click('#opsProjects .project-foot .ops-button');await page('programs');
+ await click('.ops-device.has-issue a');await page('program');await wait("document.querySelector('#opsDetailRecent tr')");
+ assert.equal(await run("!!document.querySelector('#opsMaintenanceForm,#opsEditToggle,#opsDetailIncidents')"),false);
  await shot('-detail');
- await run("document.querySelector('#opsDetailIncidents .ops-incident textarea').value='현장 확인';document.querySelector('#opsDetailIncidents .ops-incident textarea').dispatchEvent(new Event('input'));document.querySelector('#opsDetailIncidents .ops-incident').requestSubmit()");
- await wait("document.getElementById('opsDetailResolutionStatus').textContent.includes('메모를 저장') && !document.querySelector('#opsDetailIncidents button[type=submit]').disabled");
- assert.match(await run("document.getElementById('opsDetailIncidentCount').textContent"),/미복구 1건/);
- await click('#opsEditToggle');await run("document.getElementById('opsEditName').value='Sensor renamed';document.getElementById('opsProgramEdit').dispatchEvent(new Event('input'));document.getElementById('opsProgramEdit').requestSubmit()");
- await wait("document.getElementById('opsEditStatus').textContent==='정보를 저장했습니다.' && !document.querySelector('#opsProgramEdit button[type=submit]').disabled");
- await run("document.getElementById('opsMaintenanceForm').requestSubmit()");await wait("document.getElementById('opsDetailState').textContent==='점검 중'");
- const detailUrl=await run('location.href');await win.loadURL(detailUrl);await page('program');await run("window.confirm=()=>true;true");
- assert.equal(await run("document.getElementById('opsEditName').value"),'Sensor renamed');
- await click('#opsMaintenanceEnd');await wait("document.getElementById('opsDetailState').textContent==='실행 중'");
- await click('#opsDetailIncidents [data-resolve-incident]');await wait("document.getElementById('opsDetailIncidentCount').textContent.includes('미복구 0건')");assert.match(await run("document.getElementById('opsDetailRecent').textContent"),/수동 복구/);
  await click('#opsArchive');await wait("document.getElementById('opsDetailState').textContent==='운영 종료'");
- assert.equal(await run("document.querySelectorAll('#opsDetailRecent tr').length"),sql.prepare('SELECT count(*) AS n FROM operation_events WHERE device_id=?').get(sensor.deviceId).n);
- await click('#opsDetailBack');await page('programs');await wait("document.querySelectorAll('.ops-device').length===1");
- await run("document.getElementById('opsMoreStates').value='revoked';document.getElementById('opsMoreStates').dispatchEvent(new Event('change'))");await wait("document.querySelectorAll('.ops-device').length===1");assert.match(await run("document.getElementById('opsDevices').textContent"),/Sensor renamed/);
+ assert.ok(await run("document.querySelectorAll('#opsDetailRecent tr').length>0"));
+ await click('#opsBackToList');await page('programs');await wait("document.querySelectorAll('.ops-device').length===1");
+ assert.equal(sql.prepare('SELECT revoked FROM operation_devices WHERE id=?').get(sensor.deviceId).revoked,1);
  await click('.ops-device a');await page('program');win.setSize(390,844);await delay(150);assert.equal(await run('document.documentElement.scrollWidth<=window.innerWidth'),true,'mobile detail must not overflow');
  await shot('-detail-mobile');
  win.setSize(1440,1000);
@@ -188,30 +175,15 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  await win.loadURL(address+'/?opsProject='+monitorId+'&opsPage=stats#operations');await page('programs');
  assert.equal(await run("new URL(location.href).searchParams.get('opsPage')"),'programs','disabled stats deep links return to overview');
  await click('#opsBackToList');await page('projects');assert.equal(await run("document.querySelectorAll('#opsProjects .ops-project-card').length"),2);
- await run("document.getElementById('opsProjectSearch').value='missing';document.getElementById('opsProjectSearch').dispatchEvent(new Event('input'))");assert.match(await run("document.getElementById('opsProjects').textContent"),/일치하는 프로젝트/);
- await run("document.getElementById('opsProjectSearch').value='';document.getElementById('opsProjectSearch').dispatchEvent(new Event('input'))");
 
- await shot('-projects');await click('#opsProjects a');await page('programs');await shot('-overview');
- await click('#opsPageNav [data-ops-page=stats]');await page('stats');await shot('-stats');
- await click('#opsPageNav [data-ops-page=programs]');await page('programs');await shot('-programs');
- await click('#opsPageNav [data-ops-page=logs]');await page('logs');await shot('-logs');
- await click('#opsPageNav [data-ops-page=settings]');await page('settings');await shot('-settings');for(const tab of ['contents','alerts','schedule']){await click('[data-setting='+tab+']');await shot('-settings-'+tab);}
- win.setSize(390,844);await delay(100);await click('#opsPageNav [data-ops-page=programs]');await page('programs');
- await click('#opsPageNav [data-ops-page=live]');await page('live');
- await wait("document.querySelector('#opsLiveRows details')");await click('#opsLiveRows summary');
- assert.match(await run("document.querySelector('#opsLiveRows details').innerText"),/수신 확인 · 재생 미확인/);
- sql.prepare('INSERT INTO operation_live_steps VALUES(?,?,?,?,?,?,?,?,?)').run('dfesta-japan','SKZ',player.deviceId,crypto.randomUUID(),liveTrace,'video.playing',new Date().toISOString(),'scene-a','재생 시작');
- await wait("document.querySelector('#opsLiveRows details[open] summary').textContent.includes('재생 확인')");
- assert.equal(await run("document.documentElement.scrollWidth<=window.innerWidth"),true,'mobile live log must fit');
- for(const phase of ['send','receive','executed']){
-  await click('#opsLiveFilters [data-type='+phase+']');
-  assert.match(await run("document.querySelector('#opsLiveRows details[open] summary').textContent"),/재생 확인/);
- }
- await click('#opsLiveFilters [data-type=exception]');await wait("!document.querySelector('#opsLiveRows details')");
- await click('#opsPageNav [data-ops-page=programs]');await page('programs');
+ await shot('-projects');await click('#opsProjects .project-foot .ops-button');await page('programs');await shot('-overview');
+ await page('programs');await shot('-stats');
+ await click('#opsAllLogs');await page('logs');await shot('-logs');
+ await click('#opsProjectGear');await page('settings');await shot('-settings');for(const tab of ['contents','alerts','schedule']){await click('[data-setting='+tab+']');await shot('-settings-'+tab);}
+ win.setSize(390,844);await delay(100);await click('#opsBackToList');await page('programs');
  await shot('-mobile');assert.equal(await run("document.documentElement.scrollWidth<=window.innerWidth"),true,'mobile overview must not overflow');
- await click('#opsPageNav [data-ops-page=logs]');await page('logs');assert.equal(await run("document.documentElement.scrollWidth<=window.innerWidth"),true,'mobile logs must not overflow');
- win.setSize(1440,1000);await click('#opsPageNav [data-ops-page=programs]');await page('programs');
+ await click('#opsAllLogs');await page('logs');assert.equal(await run("document.documentElement.scrollWidth<=window.innerWidth"),true,'mobile logs must not overflow');
+ win.setSize(1440,1000);await click('#opsBackToList');await page('programs');
  await click('#opsAddPc');await wait("document.querySelector('.ops-pc-dialog').open");
  await run("document.querySelector('.ops-pc-dialog input').value='PC-01 · 테스트';document.querySelector('.ops-pc-dialog form').requestSubmit()");
  await wait("document.querySelector('.pc-connect')?.textContent.includes('PC-01')");
@@ -222,40 +194,63 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  const pc=sql.prepare('SELECT id FROM operation_pcs').get();
  sql.prepare('UPDATE operation_devices SET pc_id=? WHERE id=?').run(pc.id,player.deviceId);
  sql.prepare('UPDATE operation_pcs SET last_seen=?,cpu_percent=24,memory_total=?,memory_available=?,disks=? WHERE id=?').run(new Date().toISOString(),32*2**30,20*2**30,JSON.stringify([{name:'C:',total:512*2**30,free:180*2**30}]),pc.id);
- await click('.ops-pc-dialog header button');await click('#opsRefresh');await wait("document.querySelector('.ops-pc-card')?.textContent.includes('응답 정상')");
- assert.equal(await run("document.querySelectorAll('.ops-pc-program').length"),1);assert.match(await run("document.querySelector('.ops-pc-card').textContent"),/24%/);await shot('-pc-live');
- await click('.ops-pc-header button');await delay(300);await shot('-pc-settings');assert.equal(await run("document.querySelector('.pc-count').textContent"),'1');
+ await click('.ops-pc-dialog header button');if(await run("document.querySelector('#opsPcPage').checkVisibility()")){await click('#opsBackToList');await page('programs');}await click('#opsRefresh');await wait("document.querySelector('.ops-pc-card')?.textContent.includes('응답 정상')");
+ assert.doesNotMatch(await run("document.querySelector('.ops-pc-card').textContent"),/24%|디스크/);await shot('-pc-live');
+ assert.equal(await run("document.querySelectorAll('#opsPcGroups .pc-members tbody tr').length"),1);
+ assert.match(await run("document.querySelector('.pc-more').textContent"),/실시간 로그 보기/);
+ await click('.pc-more');await page('live');
+ assert.equal(await run("document.querySelector('#opsPcStream').checkVisibility()"),true);
+ assert.doesNotMatch(await run("document.querySelector('#opsPcPage').innerText"),/기본 정보|등록된 프로그램/);
+ await click('.ops-live-toolbar summary');
+ await wait("document.querySelector('#opsLiveRows details')");await click('#opsLiveRows summary');
+ assert.match(await run("document.querySelector('#opsLiveRows details').innerText"),/수신 확인 · 재생 미확인/);
+ sql.prepare('INSERT INTO operation_live_steps VALUES(?,?,?,?,?,?,?,?,?)').run('dfesta-japan','SKZ',player.deviceId,crypto.randomUUID(),liveTrace,'video.playing',new Date().toISOString(),'scene-a','재생 시작');
+ await wait("document.querySelector('#opsLiveRows details[open] summary').textContent.includes('재생 확인')");
+ assert.equal(await run("document.documentElement.scrollWidth<=window.innerWidth"),true,'mobile live log must fit');
+ for(const phase of ['receive','executed']){
+  await click('#opsLiveFilters [data-type='+phase+']');
+  assert.match(await run("document.querySelector('#opsLiveRows details[open] summary').textContent"),/재생 확인/);
+ }
+ await click('#opsLiveFilters [data-type=exception]');await wait("!document.querySelector('#opsLiveRows details')");
+ await click('#opsPause');assert.equal(await run("document.querySelector('#opsPause').textContent"),'다시 시작');
+ await click('#opsBackToList');await page('programs');
+ await click('.pc-settings');await delay(300);await shot('-pc-settings');assert.equal(await run("document.querySelector('.pc-count').textContent"),'1');
+ await click('.ops-maint [role=switch]');
+ await wait("!!document.querySelector('.pc-state.maintenance') && !document.querySelector('.ops-maint [role=switch]').disabled");
+ assert.equal(sql.prepare('SELECT maintenance FROM operation_pcs WHERE id=?').get(pc.id).maintenance,1);
+ await click('.ops-pc-dialog header button');await click('.pc-settings');
+ assert.equal(await run("document.querySelector('.ops-maint [role=switch]').checked"),true);
+ await click('.ops-maint [role=switch]');
+ await wait("!document.querySelector('.pc-state.maintenance') && !document.querySelector('.ops-maint [role=switch]').disabled");
+ assert.equal(sql.prepare('SELECT maintenance FROM operation_pcs WHERE id=?').get(pc.id).maintenance,0);
  sql.prepare('UPDATE operation_devices SET pc_id=NULL WHERE id=?').run(player.deviceId);
- await click('.ops-pc-dialog header button');await click('#opsRefresh');await wait("!document.getElementById('opsRefresh').disabled");
+ await click('.ops-pc-dialog header button');if(await run("document.querySelector('#opsPcPage').checkVisibility()")){await click('#opsBackToList');await page('programs');}await click('#opsRefresh');await wait("!document.getElementById('opsRefresh').disabled");
  await wait("document.querySelectorAll('.ops-device').length===1");
- await click('.ops-device a');await page('program');await click('#opsEditToggle');await run("document.getElementById('opsEditPc').value="+JSON.stringify(pc.id)+";document.getElementById('opsProgramEdit').dispatchEvent(new Event('input'));document.getElementById('opsProgramEdit').requestSubmit()");await wait("document.getElementById('opsEditStatus').textContent==='정보를 저장했습니다.' && !document.querySelector('#opsProgramEdit button[type=submit]').disabled");
+ await run("const select=document.querySelector('#opsDevices select');select.value="+JSON.stringify(pc.id)+";select.dispatchEvent(new Event('change'));true");
+ await wait("document.querySelectorAll('.ops-device').length===0");
  assert.equal(sql.prepare('SELECT pc_id FROM operation_devices WHERE id=?').get(player.deviceId).pc_id,pc.id);
- await click('#opsDetailBack');await page('programs');
  win.setSize(390,844);await delay(150);assert.equal(await run('document.documentElement.scrollWidth<=window.innerWidth'),true,'PC groups must fit mobile');await shot('-pc-mobile');
+ if(await run("!document.getElementById('operationsPage').classList.contains('monitor-only')"))await click('.ops-display-toggle');
+ assert.equal(await run("document.getElementById('opsAddPc').checkVisibility()"),false);
+ await click('.ops-display-toggle');
  // Audit every Operations screen with real fixtures at common phone widths.
  for(const width of [360,390,430]){
   win.setSize(width,844);await delay(80);
-  const screens=[['projects',''],['programs','dfesta-japan'],['live','dfesta-japan'],['stats','dfesta-japan'],['logs','dfesta-japan'],['settings','dfesta-japan'],['register','dfesta-japan'],['new-project',''],['program','dfesta-japan']];
+  const screens=[['projects',''],['programs','dfesta-japan'],['live','dfesta-japan'],['logs','dfesta-japan'],['settings','dfesta-japan'],['register','dfesta-japan'],['new-project',''],['program','dfesta-japan']];
   for(const [screen,project] of screens){
-   await win.loadURL(address+'/?opsProject='+project+'&opsPage='+screen+(screen==='program'?'&opsDevice='+player.deviceId:'')+'#operations');await page(screen);
+   await win.loadURL(address+'/?opsProject='+project+'&opsPage='+screen+(screen==='live'?'&opsPc='+pc.id:'')+(screen==='program'?'&opsDevice='+player.deviceId:'')+'#operations');await page(screen);
    assert.equal(await run('document.documentElement.scrollWidth<=window.innerWidth'),true,screen+' fits '+width);
    if(['programs','stats','logs','program'].includes(screen))assert.equal(await run("Array.from(document.querySelectorAll('[data-ops-screen]:not([hidden]) .ops-scroll')).every(e=>e.scrollWidth<=e.clientWidth+1)"),true,screen+' cards need no horizontal scrolling at '+width);
    if(screen==='logs')assert.equal(await run("getComputedStyle(document.querySelector('#opsRecent .ops-log-row')).display"),'grid');
-   if(['programs','logs','stats','live'].includes(screen)){
-    assert.equal(await run("document.getElementById('opsMobileFilters').getAttribute('aria-expanded')"),'false');
-    await click('#opsMobileFilters');assert.equal(await run("document.getElementById('opsScopeBar').checkVisibility()"),true);
-    assert.equal(await run('document.documentElement.scrollWidth<=window.innerWidth'),true,'expanded filters fit '+width);
-    await click('#opsMobileFilters');assert.equal(await run("document.getElementById('opsScopeBar').checkVisibility()"),false);
+   if(['programs','stats'].includes(screen)){
+    assert.equal(await run("document.getElementById('opsContentScope').checkVisibility()"),true);
    }
    if(screen==='programs'){
     assert.equal(await run("document.querySelector('.ops-pc-card').getBoundingClientRect().top<400"),true,'first PC visible near the top at '+width);
-    assert.equal(await run("document.querySelector('.ops-pc-resources').getBoundingClientRect().bottom<600"),true,'PC resource status is above the fold at '+width);
-    assert.equal(await run("document.getElementById('opsAddPc').checkVisibility()"),false);
-    await click('#opsMobileAddToggle');assert.equal(await run("document.getElementById('opsAddPc').checkVisibility() && document.getElementById('opsPrimaryAction').checkVisibility()"),true);
-    await click('#opsMobileAddToggle');assert.equal(await run("document.getElementById('opsAddPc').checkVisibility()"),false);
+    assert.equal(await run("document.getElementById('opsAddPc').checkVisibility() && document.getElementById('opsPrimaryAction').checkVisibility()"),true);
    }
-   if(screen==='logs')assert.equal(await run("document.querySelector('#opsRecent .ops-log-row').getBoundingClientRect().top<360"),true,'first error is visible near the top at '+width);
-   assert.equal(await run("document.querySelector('.ops-appbar').getBoundingClientRect().height<=64"),true,'app bar stays one row at '+width);
+   if(screen==='logs')assert.equal(await run("document.querySelector('#opsRecent .ops-log-row').getBoundingClientRect().top<520"),true,'first error is visible near the top at '+width);
+   assert.equal(await run("document.querySelector('.ops-appbar').getBoundingClientRect().height<=(document.querySelector('#opsPcPage').checkVisibility()?160:120)"),true,'app bar stays compact at '+width);
    if(width===390)await shot('-phone-'+screen);
    if(width===390&&['programs','logs','stats','program'].includes(screen)){
     await run("document.querySelector('[data-ops-screen]:not([hidden])').scrollIntoView({block:'start'});new Promise(r=>requestAnimationFrame(r))");await delay(80);
@@ -263,14 +258,14 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
    }
    if(screen==='settings')for(const tab of ['contents','alerts','schedule']){await click('[data-setting='+tab+']');assert.equal(await run('document.documentElement.scrollWidth<=window.innerWidth'),true,'settings '+tab+' fits '+width);if(width===390){await shot('-phone-settings-'+tab);if(tab==='schedule'){await run("document.getElementById('opsWeek').scrollIntoView({block:'start'})");await delay(80);if(process.env.OPERATIONS_SCREENSHOT)fs.writeFileSync(process.env.OPERATIONS_SCREENSHOT.replace('.png','-phone-week.png'),(await win.webContents.capturePage()).toPNG());}}}
    if(screen==='programs'){
-    await click('.ops-pc-header button');assert.equal(await run("document.querySelector('.ops-pc-dialog').scrollWidth<=document.querySelector('.ops-pc-dialog').clientWidth+1"),true,'PC settings fit '+width);if(width===390)await shot('-phone-pc-settings');await click('.ops-pc-dialog header button');
+    await click('.pc-settings');assert.equal(await run("document.querySelector('.ops-pc-dialog').scrollWidth<=document.querySelector('.ops-pc-dialog').clientWidth+1"),true,'PC settings fit '+width);if(width===390)await shot('-phone-pc-settings');await click('.ops-pc-dialog header button');
    }
   }
  }
  await win.loadURL(address+'/?opsProject=dfesta-japan&opsPage=programs#operations');await page('programs');
- sql.prepare('UPDATE operation_pcs SET last_seen=?').run(new Date(Date.now()-100000).toISOString());await click('#opsRefresh');await wait("document.querySelector('.ops-pc-card').textContent.includes('응답 없음')");assert.doesNotMatch(await run("document.querySelector('.ops-pc-resources').textContent"),/24%/);
- await click('#opsPageNav [data-ops-page=logs]');await page('logs');
- fail=true;await click('#opsRefresh');await wait("document.getElementById('opsStatus').textContent.includes('이전 조회 결과')");assert.equal(await run("document.getElementById('opsLogsPage').checkVisibility()"),true);
- await click('#opsBackToList');await wait("document.getElementById('opsStatus').textContent.includes('오프라인')");assert.equal(await run("document.getElementById('opsScreens').hidden"),true,'offline navigation must not display another scope');
+ sql.prepare('UPDATE operation_pcs SET last_seen=?').run(new Date(Date.now()-100000).toISOString());await click('#opsRefresh');await wait("document.querySelector('.ops-pc-card').textContent.includes('응답 없음')");assert.doesNotMatch(await run("document.querySelector('.ops-pc-resources')?.textContent||''"),/24%/);
+ await click('#opsAllLogs');await page('logs');
+ fail=true;await click('#opsRefresh');await wait("document.getElementById('opsSyncStatus').dataset.state==='error'");await wait("document.getElementById('opsStatus').textContent.includes('이전 조회 결과')");assert.equal(await run("document.getElementById('opsLogsPage').checkVisibility()"),true);
+ await click('#opsBackToList');await page('programs');await click('#opsBackToList');await wait("document.getElementById('opsStatus').textContent.includes('오프라인')");assert.equal(await run("document.getElementById('opsScreens').hidden"),true,'offline navigation must not display another scope');
  assert.deepEqual(errors,[]);for(const file of pcDownloads)fs.unlinkSync(file);win.destroy();server.close();sql.close();clearTimeout(timeout);console.log('PASS: separate pages, history, deep links, filters, creation, optional content, settings, read-only scope and responsive layouts');app.exit(0);
 })().catch(e=>{console.error(e);clearTimeout(timeout);app.exit(1);});

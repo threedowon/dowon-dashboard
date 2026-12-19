@@ -1,6 +1,6 @@
 import {validatePcAssignment} from './operation-pcs.js';
 import {withConnection} from './operation-connection.js';
-const fields=`d.pc_id,d.id,d.source,d.app_id,d.app_version,d.project_id,d.content_id,d.label,d.program_name,d.program_role,d.location,d.counts_experiences,d.created_at,d.revoked,d.archived_at,d.last_seen,d.mode,d.boot_id,d.lifecycle_state,d.heartbeat_seq,d.maintenance_until,d.maintenance_reason,d.monitor_ready,d.monitor_planned,d.monitor_runs`;
+const fields=`d.pc_id,d.id IN (SELECT id FROM operation_muted_programs) AS pc_maintenance,d.id,d.source,d.app_id,d.app_version,d.project_id,d.content_id,d.label,d.program_name,d.program_role,d.location,d.counts_experiences,d.created_at,d.revoked,d.archived_at,d.last_seen,d.mode,d.boot_id,d.lifecycle_state,d.heartbeat_seq,d.maintenance_until,d.maintenance_reason,d.monitor_ready,d.monitor_planned,d.monitor_runs`;
 export const programFields=fields;
 export const currentIncidentsSQL=`SELECT i.*,json_extract(e.body,'$.connection') AS connection,r.note,coalesce(r.revision,0) AS revision FROM operation_current_incidents i LEFT JOIN operation_events e ON e.device_id=i.device_id AND e.id=i.id LEFT JOIN operation_incident_reviews r ON r.device_id=i.device_id AND r.episode_id=i.episode_id`;
 export function programStatus(d,now=Date.now()){
@@ -15,7 +15,7 @@ export function describeProgram(d,incidents,now=Date.now()){
  d.open_errors=own.length;
  d.status=programStatus(d,now);
  d.receiving=!d.revoked&&d.lifecycle_state!=='stopped'&&!!d.last_seen&&now-Date.parse(d.last_seen)<90000;
- d.needs_attention=!['archived','maintenance','unconnected','stopped'].includes(d.status)&&(d.status==='disconnected'||d.open_errors>0);
+ d.needs_attention=!d.pc_maintenance&&!['archived','maintenance','unconnected','stopped'].includes(d.status)&&(d.status==='disconnected'||d.open_errors>0);
  return d;
 }
 const bad=(message,status=400)=>{throw Object.assign(Error(message),{status});};
@@ -30,7 +30,8 @@ export async function programAdmin(route,req,db,readBody){
  if(route==='/program'){
   const incidents=(await db.prepare(currentIncidentsSQL+' WHERE i.device_id=? ORDER BY i.at DESC').bind(d.id).all()).results;
   const recent=(await db.prepare(`SELECT id,at,kind,code,target,message,json_extract(body,'$.resolution.method') AS resolution_method,json_extract(body,'$.connection') AS connection FROM operation_events WHERE device_id=? ORDER BY at DESC,rowid DESC LIMIT 50`).bind(d.id).all()).results;
-  return {device:describeProgram(d,incidents),incidents:incidents.map(withConnection),recent:recent.map(withConnection),canCancel:!d.last_seen&&!recent.length,asOf:new Date().toISOString()};
+  const history=(await db.prepare("SELECT id,at,kind,code,message FROM operation_history WHERE device_id=? ORDER BY at DESC LIMIT 50").bind(d.id).all()).results;
+  return {history,device:describeProgram(d,incidents),incidents:incidents.map(withConnection),recent:recent.map(withConnection),canCancel:!d.last_seen&&!recent.length,asOf:new Date().toISOString()};
  }
  if(route==='/program-settings'){
   if(!valid(input.programName,80)||!input.programName.trim()||!valid(input.label,80)||!input.label.trim()||!valid(input.programRole,80)||!valid(input.location,160))bad('이름·역할·설치 위치를 확인하세요.');
@@ -38,6 +39,7 @@ export async function programAdmin(route,req,db,readBody){
   await db.prepare('UPDATE operation_devices SET program_name=?,program_role=?,label=?,location=?,pc_id=? WHERE id=?').bind(input.programName.trim(),input.programRole.trim(),input.label.trim(),input.location.trim(),input.pcId===undefined?d.pc_id:input.pcId,d.id).run();
  }
  if(route==='/program-maintenance'){
+  if(d.pc_id)bad('연결된 PC의 점검 모드를 사용하세요.',409);
   if(d.revoked)bad('운영 종료된 프로그램입니다.');
   if(!Number.isInteger(input.minutes)||input.minutes<0||input.minutes>10080||!valid(input.reason||'',300))bad('점검 시간은 최대 7일까지 지정하세요.');
   await db.batch([db.prepare('UPDATE operation_devices SET maintenance_until=?,maintenance_reason=? WHERE id=? AND revoked=0').bind(input.minutes?Date.now()+input.minutes*60000:0,input.minutes?(input.reason||'').trim():'',d.id),

@@ -30,13 +30,13 @@ export async function runPcWatch(env,send,{clock=()=>Date.now(),transport=fetch,
  }
  const pending=(await db.prepare(`SELECT n.*,parent.state AS parent_state,parent.telegram_id AS parent_telegram_id FROM operation_pc_notices n
   JOIN operation_pcs pc ON pc.id=n.pc_id JOIN operation_projects p ON p.id=pc.project_id LEFT JOIN operation_pc_notices parent ON parent.id=n.parent_id
-  WHERE n.state='pending' AND n.retry<=? AND n.lease<=? AND pc.revoked=0 AND p.archived_at IS NULL AND (? IS NULL OR pc.id=?) ORDER BY n.created,n.rowid LIMIT 10`).bind(now,now,pcId,pcId).all()).results;
+  WHERE pc.maintenance=0 AND n.state='pending' AND n.retry<=? AND n.lease<=? AND pc.revoked=0 AND p.archived_at IS NULL AND (? IS NULL OR pc.id=?) ORDER BY n.created,n.rowid LIMIT 10`).bind(now,now,pcId,pcId).all()).results;
  for(const notice of pending){
   // Re-read the parent: it may have been delivered earlier in this same batch.
   const parent=notice.parent_id?await db.prepare('SELECT state,telegram_id FROM operation_pc_notices WHERE id=?').bind(notice.parent_id).first():null;
-  if(notice.parent_id&&(!parent||parent.state!=='sent'||!parent.telegram_id))continue;
+  if(notice.parent_id&&parent?.state!=='suppressed'&&(!parent||parent.state!=='sent'||!parent.telegram_id))continue;
   const lease=now+60000;
-  if(!await db.prepare("UPDATE operation_pc_notices SET lease=? WHERE id=? AND state='pending' AND lease<=? AND EXISTS(SELECT 1 FROM operation_pcs pc WHERE pc.id=operation_pc_notices.pc_id AND pc.revoked=0) RETURNING id").bind(lease,notice.id,now).first())continue;
+  if(!await db.prepare("UPDATE operation_pc_notices SET lease=? WHERE id=? AND state='pending' AND lease<=? AND EXISTS(SELECT 1 FROM operation_pcs pc WHERE pc.id=operation_pc_notices.pc_id AND pc.revoked=0 AND pc.maintenance=0) RETURNING id").bind(lease,notice.id,now).first())continue;
   try{
    const message=JSON.parse(notice.message);if(now-Date.parse(notice.at)>120000)message.text+='\n\n지연 발송된 알림입니다. 표시된 발생 시각을 확인하세요.';
    const telegramId=await send(env,message,transport,false,parent?.telegram_id||null);

@@ -1,3 +1,4 @@
+import {assembleVisits,counter} from './live-visits.js';
 import {prepareProgram} from './operation-enrollment.js';
 import {operationError} from './operation-errors.js';
 import {runPcWatch} from './operation-pc-watch.js';
@@ -13,7 +14,7 @@ import {heartbeatStatements,validateSchedule} from './operation-watch.js';
 const legacyProject='dfesta-japan';
 const identifier=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(value);
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
-const kinds=new Set(['experience.start','experience.complete','experience.abandoned','experience.interrupted','error','recovered','program.autostart','live.step']);
+const kinds=new Set(['experience.start','experience.complete','experience.abandoned','experience.interrupted','error','recovered','program.autostart','live.step','connection.open']);
 const response=(body,status=200,headers={})=>Response.json(body,{status,headers:{'cache-control':'no-store',...headers}});
 const sha=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),v=>v.toString(16).padStart(2,'0')).join('');
 function requireDB(env){if(!env.OPERATIONS_DB)throw Object.assign(Error('운영 기록 DB 설정이 필요합니다.'),{status:503});return env.OPERATIONS_DB;}
@@ -32,10 +33,13 @@ export function validateEvent(event,device,now=Date.now()){
  if(!event||!uuid.test(event.id)||!uuid.test(event.bootId)||event.deviceId!==device.id||event.source!==device.source||event.contentId!==device.content_id||!kinds.has(event.kind))fail('Invalid event identity or kind');
  if(!text(event.at,30)||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(event.at)||!Number.isFinite(Date.parse(event.at))||new Date(event.at).toISOString()!==event.at||Date.parse(event.at)>now+300000||Date.parse(event.at)<Date.UTC(2020,0,1))fail('Invalid event time; check PC clock');
  if(event.kind==='live.step'){
-   const stages=device.source==='player'?['video.received','video.result','video.playing','video.failed']:device.source==='signal-tester'?['video.request','video.ack','video.unconfirmed','video.blocked','light.command','light.failed','osc.sent','osc.failed']:[];
+   const stages=device.source==='player'?['video.received','video.result','video.playing','video.failed','video.ended','video.interrupted','video.active','osc.rx']:device.source==='signal-tester'?['video.request','video.ack','video.unconfirmed','video.blocked','light.command','light.failed','osc.sent','osc.failed','sensor.start','sensor.end','sensor.active','rule.met','visit.link','osc.tx']:[];
    if(!uuid.test(event.traceId)||!stages.includes(event.code)||!text(event.target,100)||!text(event.message,240))fail('Invalid live step');
+   if(['osc.tx','osc.rx'].includes(event.code)&&!counter({...event,stage:event.code}))fail('Invalid OSC counts');
+   if(event.code==='visit.link'&&!uuid.test(event.target))fail('Invalid visit link');
    return {id:event.id,at:event.at,kind:event.kind,traceId:event.traceId,code:event.code,target:event.target,message:event.message};
  }
+ if(event.kind==='connection.open'&&(device.source!=='signal-tester'||!event.connection))fail('Invalid connection');
  if(event.kind==='program.autostart' &&(device.source!=='signal-tester'||event.id!==event.bootId||event.code!=='windows-login'))fail('Invalid login launch');
  if(event.kind.startsWith('experience.')){
    if(device.source==='signal-tester'||!device.counts_experiences)fail('This program is not authorized to count experiences');
@@ -109,11 +113,26 @@ export async function operationsAdmin(req,env,headers={}){
   if(route==='/live'&&req.method==='GET'){
    const project=url.searchParams.get('projectId'),content=url.searchParams.get('contentId')||'';
    if(!identifier(project)||(content&&!identifier(content)))fail('Invalid project or content');
-   const where="project_id=? AND at>=? AND (?='' OR content_id=? OR (?='__common__' AND content_id IS NULL))";
-   const args=[project,new Date(Date.now()-86400000).toISOString(),content,content,content];
-   const {results}=await db.prepare(`WITH recent AS (SELECT trace_id,MAX(at) AS latest FROM operation_live_steps WHERE ${where} GROUP BY trace_id ORDER BY latest DESC,trace_id LIMIT 100)
-    SELECT s.trace_id,s.at,s.stage,s.target,s.message,d.label,recent.latest FROM (SELECT * FROM operation_live_steps WHERE ${where}) s JOIN recent USING(trace_id) JOIN operation_devices d ON s.device_id=d.id ORDER BY latest DESC,s.trace_id,s.at,s.event_id`).bind(...args,...args).all();
-   return response({steps:results},200,headers);
+   const pc=url.searchParams.get('pcId')||'',device=url.searchParams.get('deviceId')||'';
+   const where="project_id=? AND at>=? AND (?='' OR content_id=? OR (?='__common__' AND content_id IS NULL)) AND (?='' OR device_id IN (SELECT id FROM operation_devices WHERE pc_id=?)) AND (?='' OR device_id=?)";
+   const args=[project,new Date(Date.now()-86400000).toISOString(),content,content,content,pc,pc,device,device];
+   const visits=pc&&url.searchParams.get('visits')==='1';
+   // Reserve space for detections and counters even during a burst of Player results.
+   const recent=visits?`SELECT trace_id,latest FROM (SELECT trace_id,latest,row_number() OVER (PARTITION BY priority ORDER BY latest DESC,trace_id) AS rank FROM
+     (SELECT trace_id,MAX(at) AS latest,MAX(CASE WHEN stage IN ('sensor.start','osc.tx','osc.rx') THEN 2 WHEN stage IN ('video.playing','video.failed','video.ended') THEN 1 ELSE 0 END) AS priority FROM operation_live_steps WHERE ${where} GROUP BY trace_id)) WHERE rank<=100`:
+     `SELECT trace_id,MAX(at) AS latest FROM operation_live_steps WHERE ${where} GROUP BY trace_id ORDER BY latest DESC,trace_id LIMIT 100`;
+   const {results}=await db.prepare(`WITH recent AS (${recent})
+    SELECT s.trace_id,s.device_id,s.content_id,d.source,s.at,s.stage,s.target,s.message,d.label,recent.latest FROM (SELECT * FROM operation_live_steps WHERE ${where}) s JOIN recent USING(trace_id) JOIN operation_devices d ON s.device_id=d.id ORDER BY latest DESC,s.trace_id,s.at,s.event_id`).bind(...args,...args).all();
+   if(!pc)return response({steps:results},200,headers);
+   const records=await db.prepare(`
+    SELECT e.id,e.device_id,e.at,e.kind,e.message,d.program_name AS label,
+     json_extract(e.body,'$.connection.port') AS port
+    FROM operation_events e JOIN operation_devices d ON d.id=e.device_id
+    JOIN operation_event_pc x ON x.device_id=e.device_id AND x.event_id=e.id
+    WHERE d.project_id=? AND x.pc_id=? AND (?='' OR d.id=?) AND e.at>=?
+    ORDER BY e.at DESC LIMIT 100
+   `).bind(project,pc,device,device,args[1]).all();
+   return response({steps:visits?assembleVisits(results):results,records:records.results},200,headers);
   }
   const pc=await pcAdmin(route,req,db,body);if(pc)return response(pc,route==='/pcs'?201:200,headers);
   const program=await programAdmin(route,req,db,body);if(program)return response(program,200,headers);
@@ -205,11 +224,17 @@ export async function operationSummary(db,url){
  }
  const where='(?=\'\' OR d.project_id=?) AND (?=\'\' OR d.content_id=?) AND (?=0 OR d.content_id IS NULL)',scope=[projectId,projectId,contentId,contentId,Number(unassigned)];
  const hours=(await db.prepare(`SELECT strftime('%H',started_at,'+9 hours') AS hour,count(*) AS count FROM operation_sessions s JOIN operation_devices d ON s.device_id=d.id JOIN operation_projects p ON p.id=d.project_id WHERE d.counts_experiences=1 AND p.track_experiences=1 AND ${where} AND started_at>=? AND started_at<? GROUP BY hour ORDER BY hour`).bind(...scope,start,end).all()).results;
- const recent=(await db.prepare(`SELECT e.id,e.device_id,e.at,e.received_at,e.kind,e.code,e.target,e.message,CASE WHEN e.kind='error' THEN EXISTS(SELECT 1 FROM operation_events recovery WHERE recovery.device_id=e.device_id AND recovery.code=e.code AND recovery.target=e.target AND recovery.kind='recovered' AND (recovery.at>e.at OR (recovery.at=e.at AND recovery.rowid>e.rowid))) ELSE 0 END AS resolved,json_extract(e.body,'$.resolution.method') AS resolution_method,json_extract(e.body,'$.connection') AS connection,d.label,d.source,d.program_name,d.program_role,d.project_id,d.content_id,p.name AS project_name,c.name AS content_name FROM operation_events e JOIN operation_devices d ON e.device_id=d.id JOIN operation_projects p ON p.id=d.project_id LEFT JOIN operation_contents c ON c.project_id=d.project_id AND c.id=d.content_id WHERE ${where} AND at>=? AND at<? ORDER BY at DESC,e.rowid DESC LIMIT 200`).bind(...scope,start,end).all()).results;
+ const recent=(await db.prepare(`SELECT x.pc_id,x.pc_name,x.event_id AS snapshot,e.id,e.device_id,e.at,e.received_at,e.kind,e.code,e.target,e.message,CASE WHEN e.kind='error' THEN EXISTS(SELECT 1 FROM operation_events recovery WHERE recovery.device_id=e.device_id AND recovery.code=e.code AND recovery.target=e.target AND recovery.kind='recovered' AND (recovery.at>e.at OR (recovery.at=e.at AND recovery.rowid>e.rowid))) ELSE 0 END AS resolved,json_extract(e.body,'$.resolution.method') AS resolution_method,json_extract(e.body,'$.connection') AS connection,d.label,d.source,d.program_name,d.program_role,d.project_id,d.content_id,p.name AS project_name,c.name AS content_name FROM operation_events e LEFT JOIN operation_event_pc x ON x.device_id=e.device_id AND x.event_id=e.id JOIN operation_devices d ON e.device_id=d.id JOIN operation_projects p ON p.id=d.project_id LEFT JOIN operation_contents c ON c.project_id=d.project_id AND c.id=d.content_id WHERE ${where} AND (?=0 OR e.kind NOT LIKE 'experience.%') AND at>=? AND at<? ORDER BY at DESC,e.rowid DESC LIMIT 200`).bind(...scope,url.searchParams.get('history')==='1'?1:0,start,end).all()).results;
  const activity=(await db.prepare(`SELECT e.id,e.device_id,e.at,e.kind,e.code,e.target,e.message,json_extract(e.body,'$.resolution.method') AS resolution_method,json_extract(e.body,'$.connection') AS connection,d.label,d.program_name FROM operation_events e JOIN operation_devices d ON e.device_id=d.id WHERE ${where} AND e.kind IN ('error','recovered') ORDER BY e.at DESC,e.rowid DESC LIMIT 20`).bind(...scope).all()).results;
  const alerts=await db.prepare(`SELECT count(*) AS pending FROM operation_alerts a JOIN operation_devices d ON d.id=a.device_id WHERE a.state='pending' AND d.revoked=0 AND ${where}`).bind(...scope).first();
  const pcs=await pcSummary(db,projectId,now);
- return {pcs,date,days,timezone:projects.find(p=>p.id===projectId)?.timezone||'Asia/Tokyo',projectId,contentId,projects:projects.map(p=>({...p,schedule:p.schedule?JSON.parse(p.schedule):null,...metrics(p.id)})),contents:contents.map(c=>({...c,...metrics(c.project_id,c.id)})),counts:totals(sessions.filter(selected),keys),incidents:totals(incidents.filter(selected),['errors','recovered']),devices:allDevices.filter(selected),hours,recent:recent.map(withConnection),activity:activity.map(withConnection),alerts,asOf:new Date(now).toISOString()};
+ const history=projectId&&url.searchParams.get('history')==='1'?(await db.prepare(`
+  SELECT d.*,(SELECT value FROM operation_measurements WHERE history_id=d.id) AS measurement,1 AS historical, EXISTS(
+   SELECT 1 FROM operation_history h WHERE h.pc_id IS d.pc_id AND h.device_id IS d.device_id
+   AND h.code=d.code AND h.kind='recovered' AND h.at>=d.at AND h.rowid>d.rowid
+  ) AS resolved FROM operation_history d WHERE ${where} AND d.at>=? AND d.at<? ORDER BY d.at DESC LIMIT 500
+ `).bind(...scope,start,end).all()).results:[];
+ return {history,pcs,date,days,timezone:projects.find(p=>p.id===projectId)?.timezone||'Asia/Tokyo',projectId,contentId,projects:projects.map(p=>({...p,schedule:p.schedule?JSON.parse(p.schedule):null,...metrics(p.id)})),contents:contents.map(c=>({...c,...metrics(c.project_id,c.id)})),counts:totals(sessions.filter(selected),keys),incidents:totals(incidents.filter(selected),['errors','recovered']),devices:allDevices.filter(selected),hours,recent:recent.map(withConnection),activity:activity.map(withConnection),alerts,asOf:new Date(now).toISOString()};
 }
 
 export async function sendTelegram(env,message,transport=fetch,silent=false,replyTo=null){
@@ -228,7 +253,7 @@ export async function deliverOperationAlerts(env,{clock=()=>Date.now(),transport
  const db=env.OPERATIONS_DB,now=clock();
  const rows=(await db.prepare(`SELECT a.*,e.at,e.kind,e.code,e.target,e.message,json_extract(e.body,'$.resolution.method') AS resolution_method,json_extract(e.body,'$.connection') AS connection,d.label,d.source,d.program_name,d.project_id,p.name AS project_name,c.name AS content_name FROM operation_alerts a
   JOIN operation_events e ON e.device_id=a.device_id AND e.id=a.event_id JOIN operation_devices d ON d.id=a.device_id JOIN operation_projects p ON p.id=d.project_id LEFT JOIN operation_contents c ON c.project_id=d.project_id AND c.id=d.content_id
-  WHERE a.state='pending' AND a.retry_at<=? AND a.lease_until<? AND d.revoked=0 AND d.maintenance_until<=? ORDER BY e.received_at LIMIT 3`).bind(now,now,now).all()).results;
+  WHERE d.id NOT IN (SELECT id FROM operation_muted_programs) AND a.state='pending' AND a.retry_at<=? AND a.lease_until<? AND d.revoked=0 AND d.maintenance_until<=? ORDER BY e.received_at LIMIT 3`).bind(now,now,now).all()).results;
  for(const row of rows){
   const incident=row.kind==='error'?await db.prepare(`SELECT i.episode_id,i.first_at FROM operation_current_incidents i WHERE i.device_id=? AND i.code=? AND i.target=? AND i.first_at<=?`).bind(row.device_id,row.code,row.target,row.at).first():null;
   if(row.kind==='error'&&!incident&&await db.prepare(`SELECT 1 FROM operation_events recovered JOIN operation_events original ON original.device_id=recovered.device_id
@@ -249,7 +274,7 @@ export async function deliverOperationAlerts(env,{clock=()=>Date.now(),transport
   }
   if(row.kind==='error'&&episode)row.gate+=':'+episode.episode_id;
   else if(row.kind==='recovered'||row.kind==='program.autostart')row.gate+=':'+row.event_id;
-  const claimed=await db.prepare("UPDATE operation_alerts SET lease_until=? WHERE device_id=? AND event_id=? AND state='pending' AND lease_until<? RETURNING event_id").bind(now+60000,row.device_id,row.event_id,now).first();if(!claimed)continue;
+  const claimed=await db.prepare("UPDATE operation_alerts SET lease_until=? WHERE device_id=? AND event_id=? AND state='pending' AND lease_until<? AND device_id NOT IN (SELECT id FROM operation_muted_programs) RETURNING event_id").bind(now+60000,row.device_id,row.event_id,now).first();if(!claimed)continue;
   const gate=await db.prepare(`INSERT INTO operation_alert_gates(id,last_sent,lease_until) SELECT ?,0,? WHERE EXISTS(SELECT 1 FROM operation_devices WHERE id=? AND revoked=0) ON CONFLICT(id) DO UPDATE SET lease_until=excluded.lease_until WHERE operation_alert_gates.lease_until<? RETURNING last_sent`).bind(row.gate,now+60000,row.device_id,now).first();
   if(!gate){await db.prepare('UPDATE operation_alerts SET lease_until=0,retry_at=? WHERE device_id=? AND event_id=?').bind(now+60000,row.device_id,row.event_id).run();continue;}
   if(gate.last_sent&&(row.kind==='error'||now-gate.last_sent<300000)){
@@ -257,6 +282,10 @@ export async function deliverOperationAlerts(env,{clock=()=>Date.now(),transport
   }
   try{
    const message=incidentNotice(withConnection(row),episode,env,now);
+   if(!await db.prepare("SELECT 1 FROM operation_alerts WHERE device_id=? AND event_id=? AND state='pending' AND device_id NOT IN (SELECT id FROM operation_muted_programs)").bind(row.device_id,row.event_id).first()){
+    await db.prepare('UPDATE operation_alert_gates SET lease_until=0 WHERE id=? AND lease_until=?').bind(row.gate,now+60000).run();
+    continue;
+   }
    const telegramId=await sendTelegram(env,message,transport,row.kind==='program.autostart'||row.kind==='recovered'||(row.source==='signal-tester'&&row.code==='connection'),row.kind==='recovered'?episode?.telegram_id:null);
    await db.batch([db.prepare("UPDATE operation_alerts SET state='sent',lease_until=0,last_error=NULL,telegram_id=? WHERE device_id=? AND event_id=?").bind(telegramId,row.device_id,row.event_id),db.prepare('UPDATE operation_alert_gates SET last_sent=?,lease_until=0 WHERE id=?').bind(now,row.gate)]);
   }catch(e){

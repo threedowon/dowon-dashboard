@@ -120,7 +120,7 @@
   #operationsPage #opsStatsContents td:first-child { font-weight:700; font-size:15px; }
   #operationsPage #opsStatsContents td:nth-child(2)::before { content:'체험 시작'; }
   #operationsPage #opsStatsContents td:nth-child(3)::before { content:'완료'; }
-  #operationsPage #opsStatsContents td:nth-child(4)::before { content:'완료율'; }
+  #operationsPage #opsStatsContents td:nth-child(4)::before { content:'중도 종료'; }
   #operationsPage #opsStatsContents td:nth-child(5)::before { content:'집계 프로그램'; }
   #operationsPage :is(#opsDevices,#opsStatsContents) td::before { display:block; font-size:11px; color:#777a73; margin-bottom:3px; }
   #operationsPage #opsDetailRecent td:nth-child(2) { text-align:right; }

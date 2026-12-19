@@ -117,12 +117,12 @@ async function summary(db,p,s,w,devices,now) {
  const yesterday=Date.parse(w.date)-dayMs;
  const start=new Date(instant(yesterday,s.zone)).toISOString(),end=new Date(instant(yesterday+dayMs,s.zone)).toISOString();
  const recent=devices.filter(d=>fresh(d,now)), measured=recent.filter(d=>d.monitor_planned!==null);
- const counts=await db.prepare('SELECT sum(r.runs) AS runs,count(*) AS samples FROM operation_rule_totals r JOIN operation_devices d ON d.id=r.device_id WHERE d.project_id=? AND r.day=?').bind(p.id,isoDay(yesterday)).first();
+ const counts=await db.prepare('SELECT sum(r.runs) AS runs,count(*) AS samples FROM operation_rule_totals r JOIN operation_devices d ON d.id=r.device_id WHERE d.id NOT IN (SELECT id FROM operation_muted_programs) AND d.project_id=? AND r.day=?').bind(p.id,isoDay(yesterday)).first();
  const outages=await db.prepare(`WITH events AS (
  SELECT e.kind,e.at,lag(e.kind) OVER (PARTITION BY e.device_id,e.target ORDER BY e.at,e.rowid) AS previous,
  min(CASE WHEN e.kind='recovered' THEN e.at END) OVER (PARTITION BY e.device_id,e.target ORDER BY e.at,e.rowid ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING) AS restored
  FROM operation_events e JOIN operation_devices d ON d.id=e.device_id
- WHERE d.project_id=? AND d.source='signal-tester' AND e.code='connection' AND e.kind IN ('error','recovered') AND e.at<=?
+ WHERE d.id NOT IN (SELECT id FROM operation_muted_programs) AND d.project_id=? AND d.source='signal-tester' AND e.code='connection' AND e.kind IN ('error','recovered') AND e.at<=?
  ) SELECT count(*) AS n, max(round((julianday(coalesce(restored,?))-julianday(at))*86400)) AS longest FROM events WHERE kind='error' AND previous IS NOT 'error' AND at>=? AND at<?`).bind(p.id,new Date(now).toISOString(),new Date(now).toISOString(),start,end).first();
  const total=k=>measured.reduce((a,d)=>a+d[k],0);
  const status=devices.length?'PC 응답: '+bold(recent.length+'/'+devices.length):'등록된 Signal Tester 없음';
@@ -142,17 +142,17 @@ export async function runOperationWatch(env,send,{clock=()=>Date.now(),transport
  for (const p of projects) {
   const s=JSON.parse(p.schedule), windows=windowsAt(s,now);
   const w=windows.find(w=>now>=w.prep && now<w.close);
-  const devices=(await db.prepare("SELECT d.id,d.label,d.program_name,d.last_seen,d.lifecycle_state,d.maintenance_until,d.created_at,d.monitor_ready,d.monitor_planned,c.name AS content_name, EXISTS(SELECT 1 FROM operation_watch_notices n WHERE n.device_id=d.id AND n.kind IN ('missing','stopped-late') AND n.resolved IS NULL) AS open_notices FROM operation_devices d LEFT JOIN operation_contents c ON c.project_id=d.project_id AND c.id=d.content_id WHERE d.project_id=? AND d.revoked=0 AND d.source='signal-tester'").bind(p.id).all()).results;
+  const devices=(await db.prepare("SELECT d.id,d.label,d.program_name,d.last_seen,d.lifecycle_state,d.maintenance_until,d.created_at,d.monitor_ready,d.monitor_planned,c.name AS content_name, EXISTS(SELECT 1 FROM operation_watch_notices n WHERE n.device_id=d.id AND n.kind IN ('missing','stopped-late') AND n.resolved IS NULL) AS open_notices FROM operation_devices d LEFT JOIN operation_contents c ON c.project_id=d.project_id AND c.id=d.content_id WHERE d.id NOT IN (SELECT id FROM operation_muted_programs) AND d.project_id=? AND d.revoked=0 AND d.source='signal-tester'").bind(p.id).all()).results;
   // End the operating window without sending old alarms the following morning.
   if (!w) await db.prepare("UPDATE operation_watch_notices SET resolved=? WHERE project_id=? AND resolved IS NULL AND kind IN ('missing','stopped-late')").bind(now,p.id).run();
   for (const d of devices) await checkDevice(db,p,s,w,d,now);
   for (const shift of windows) if (now>=shift.summary && now<shift.open+minute) await summary(db,p,s,shift,devices.filter(d=>d.maintenance_until<=now),now);
  }
  const pending=(await db.prepare(`SELECT n.* FROM operation_watch_notices n JOIN operation_projects p ON p.id=n.project_id LEFT JOIN operation_devices d ON d.id=n.device_id
- WHERE n.sent IS NULL AND n.resolved IS NULL AND n.retry<=? AND n.lease<=? AND (n.expires IS NULL OR n.expires>?) AND json_extract(p.schedule,'$.enabled')=1 AND (n.device_id IS NULL OR (d.revoked=0 AND d.maintenance_until<=?)) ORDER BY n.created,n.rowid LIMIT 10`).bind(now,now,now,now).all()).results;
+ WHERE n.sent IS NULL AND n.resolved IS NULL AND n.retry<=? AND n.lease<=? AND (n.expires IS NULL OR n.expires>?) AND json_extract(p.schedule,'$.enabled')=1 AND (n.device_id IS NULL OR (d.id NOT IN (SELECT id FROM operation_muted_programs) AND d.revoked=0 AND d.maintenance_until<=?)) ORDER BY n.created,n.rowid LIMIT 10`).bind(now,now,now,now).all()).results;
  for (const row of pending) {
   const lease=now+60000;
-  if (!await db.prepare('UPDATE operation_watch_notices SET lease=? WHERE id=? AND sent IS NULL AND resolved IS NULL AND lease<=? RETURNING id').bind(lease,row.id,now).first()) continue;
+  if (!await db.prepare('UPDATE operation_watch_notices SET lease=? WHERE id=? AND sent IS NULL AND resolved IS NULL AND lease<=? AND (device_id IS NULL OR device_id NOT IN (SELECT id FROM operation_muted_programs)) RETURNING id').bind(lease,row.id,now).first()) continue;
   try {
    const id=await send(env,unpackNotice(row.message),transport,!!row.silent,row.reply_to);
    await db.prepare('UPDATE operation_watch_notices SET sent=?,telegram_id=?,lease=0 WHERE id=? AND lease=?').bind(now,id??null,row.id,lease).run();

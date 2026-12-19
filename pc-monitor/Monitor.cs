@@ -19,10 +19,10 @@ internal static class Collector {
     public static string Text(Json j,string k){
         return j!=null&&j.ContainsKey(k)?Convert.ToString(j[k]):"";
     }
-    public static Json Post(string route,object value,string token=null){
+    public static Json Post(string route,object value,string token=null,int timeout=12000){
         var serializer=new JavaScriptSerializer();
         var req=(HttpWebRequest)WebRequest.Create(Endpoint+route);
-        req.Method="POST";req.ContentType="application/json";req.Timeout=12000;req.ReadWriteTimeout=12000;
+        req.Method="POST";req.ContentType="application/json";req.Timeout=timeout;req.ReadWriteTimeout=timeout;
         req.AllowAutoRedirect=false;
         if(token!=null)req.Headers["Authorization"]="Bearer "+token;
         var bytes=Encoding.UTF8.GetBytes(serializer.Serialize(value));
@@ -320,7 +320,24 @@ internal sealed class MonitorForm:Form {
         });
         menu.Items.Add("종료",null,(s,e)=>{if(!pairing){quit=true;Close();}});
         tray.ContextMenuStrip=menu;tray.DoubleClick+=(s,e)=>ShowWindow();
-        FormClosing+=(s,e)=>{if(!quit&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}};
+        FormClosing+=(s,e)=>{
+            if(!quit&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();return;}
+            if(config==null||revoked||pairing)return;
+            // Windows can end the session before delivery. Bound the wait and never block shutdown on retries.
+            var current=config;
+            var sid=session;
+            int n=seq++;
+            string ending=e.CloseReason==CloseReason.WindowsShutDown?"shutdown":"exit";
+            try{
+                Task.Run(()=>{
+                    try{
+                        var sample=Collector.Sample(Collector.Text(current,"pcId"),sid,n);
+                        sample["ending"]=ending;
+                        Collector.Post("pc-heartbeat",sample,Collector.Text(current,"token"),1200);
+                    }catch(Exception){}
+                }).Wait(1500);
+            }catch(Exception){}
+        };
         FormClosed+=(s,e)=>{
             quit=true;tick.Stop();tray.Dispose();Icon=null;
             foreach(var icon in trayIcons)if(icon!=null)icon.Dispose();

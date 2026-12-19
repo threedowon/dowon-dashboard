@@ -19,6 +19,8 @@ export function database(){
  sql.exec(readFileSync(new URL('./migrations/0012_software.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('./migrations/0013_pc_content.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('./migrations/0014_pc_pairing.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('./migrations/0015_operation_history.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('./migrations/0016_pc_maintenance.sql',import.meta.url),'utf8'));
  const wrap=(query,params=[])=>({bind:(...values)=>wrap(query,values),first:async()=>sql.prepare(query).get(...params)||null,all:async()=>({results:sql.prepare(query).all(...params)}),run:async()=>({meta:sql.prepare(query).run(...params)})});
  return {sql,prepare:wrap,batch:async statements=>{sql.exec('BEGIN');try{const result=[];for(const s of statements)result.push(await s.all());sql.exec('COMMIT');return result;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 }
@@ -608,4 +610,109 @@ test('Software Center reports installed versions and ignores stale or spoofed Pl
  assert.equal(row.app_id,'scenecast-player');assert.equal(row.app_version,'1.1.35');
  await report(3,undefined);
  assert.equal((await f.summary()).devices.find(x=>x.id===d.deviceId).app_version,null);
+});
+
+test('PC history stores edges once, catches gaps between watch runs and distinguishes exit', async t=>{
+ const {db:{sql},env}=await fixture(t);
+ sql.exec("INSERT INTO operation_pcs(id,name,project_id,created_at,token_hash) VALUES('pc1','PC-01','dfesta-japan','now','one')");
+ const sample=(seconds,usage,ending=null)=>sql.prepare("UPDATE operation_pcs SET last_seen=?,cpu_percent=?,memory_total=100,memory_available=?,disks=?,ending=?").run(
+  new Date(Date.UTC(2026,9,1,0,0,seconds)).toISOString(),usage,100-usage,JSON.stringify([{name:'C:',total:100,free:100-usage}]),ending);
+ const rows=()=>sql.prepare('SELECT kind,code FROM operation_history ORDER BY rowid').all().map(r=>r.kind+':'+r.code);
+ sample(0,30);sample(15,95);sample(30,95);sample(45,30);
+ assert.deepEqual(rows(),['normal:pc.start','error:pc.cpu','error:pc.ram','error:pc.disk','recovered:pc.cpu','recovered:pc.ram','recovered:pc.disk']);
+ const scan=sql.prepare('INSERT OR IGNORE INTO operation_history SELECT * FROM pending_pc_timeouts WHERE due<=?');
+ assert.equal(scan.run('2026-10-01T00:01:44.999Z').changes,0);
+ assert.equal(scan.run('2026-10-01T00:01:45.000Z').changes,1);
+ assert.equal(scan.run('2026-10-01T00:01:46.000Z').changes,0);
+ sample(110,30);sample(180,30);sample(190,30,'shutdown');sample(300,30);
+ assert.deepEqual(rows().slice(7),['error:pc.timeout','recovered:pc.timeout','error:pc.timeout','recovered:pc.timeout','normal:pc.end','normal:pc.start']);
+ const result=await operationsAdmin(new Request('https://api.3dowon.com/api/operations/summary?projectId=dfesta-japan&history=1&date=2026-10-01'),env);
+ assert.equal(result.status,200);
+ const {history}=await result.json();
+ assert.equal(history.length,13);
+ assert.equal(JSON.parse(history.find(r=>r.code==='pc.disk'&&r.kind==='error').measurement)[0].free,5);
+ assert.equal(Number(history.find(r=>r.code==='pc.cpu'&&r.kind==='error').measurement),95);
+ assert.equal(history.filter(r=>r.measurement).length,3);
+ assert.ok(history.filter(r=>r.kind==='error').every(r=>r.resolved));
+ sql.exec("DELETE FROM operation_pcs WHERE id='pc1'");
+ assert.deepEqual(rows(),[]);
+});
+test('program lifecycle, per-PC and per-program live records',async t=>{
+ const f=await fixture(t),a=await f.register('signal-tester'),b=await f.register(),sql=f.db.sql;
+ sql.exec("INSERT INTO operation_pcs(id,name,project_id,created_at,token_hash) VALUES('one','PC1','dfesta-japan','now','one'),('two','PC2','dfesta-japan','now','two')");
+ const traceId=crypto.randomUUID();
+ for(const [d,pc] of [[a,'one'],[b,'two']]){
+  sql.prepare("UPDATE operation_devices SET pc_id=? WHERE id=?").run(pc,d.deviceId);
+  const events=[f.event(d,{kind:'live.step',traceId,code:d===a?'video.request':'video.received'})];
+  if(d===a)events.push(f.event(a,{kind:'connection.open',code:'connection',connection:{id:'port',name:'sensor',port:'COM5',type:'serial'}}));
+  assert.equal((await f.send(d,events)).status,200);
+ }
+ const live=async suffix=>(await operationsAdmin(new Request('https://api.3dowon.com/api/operations/live?projectId=dfesta-japan&pcId=one'+suffix),f.env)).json();
+ const data=await live('');
+ assert.deepEqual(data.steps.map(s=>s.device_id),[a.deviceId]);
+ assert.equal(data.records[0].port,'COM5');
+ assert.deepEqual((await live('&deviceId='+b.deviceId)).steps,[]);
+ const sample=sql.prepare('UPDATE operation_devices SET last_seen=?,lifecycle_state=?,boot_id=? WHERE id=?');
+ const now=Date.now();
+ for(const [s,state,boot] of [[1,'stopped','a'],[101,'running','b'],[200,'running','c']])sample.run(new Date(now+s*1000).toISOString(),state,boot,a.deviceId);
+ assert.deepEqual(sql.prepare('SELECT code FROM operation_history WHERE device_id=? ORDER BY rowid').all(a.deviceId).map(r=>r.code),['program.start','program.end','program.start','program.timeout','program.timeout','program.restart']);
+});
+
+test('local visit shows cumulative OSC receipts and distinct playbacks without guessing ambiguous senders',async t=>{
+ const f=await fixture(t),sensor=await f.register('signal-tester'),player=await f.register(),sql=f.db.sql;
+ sql.exec("INSERT INTO operation_pcs(id,name,project_id,created_at,token_hash) VALUES('visit','PC1','dfesta-japan','now','one')");
+ sql.exec("UPDATE operation_devices SET pc_id='visit'");
+ const id=crypto.randomUUID(),rx=crypto.randomUUID(),base=Date.now()-5000;
+ const step=(d,traceId,code,ms,message,target='/person')=>f.event(d,{traceId,kind:'live.step',code,at:new Date(base+ms).toISOString(),target,message});
+ const submit=async(d,events)=>assert.equal((await f.send(d,events)).status,200);
+ const get=async()=> (await (await operationsAdmin(new Request('https://api.3dowon.com/api/operations/live?projectId=dfesta-japan&pcId=visit&visits=1'),f.env)).json()).steps;
+ const tx=step(sensor,id,'osc.tx',10,JSON.stringify([9000,1,base+10]));
+ await submit(sensor,[step(sensor,id,'sensor.start',0,'125 cm'),step(sensor,id,'rule.met',5,'< 150 cm'),tx]);
+ const receipt=step(player,rx,'osc.rx',10,JSON.stringify([9000,1,base+10,0]));
+ await submit(player,[receipt]);
+ assert.equal((await get()).find(s=>s.stage==='osc.rx').trace_id,id);
+ await submit(sensor,[step(sensor,id,'osc.tx',2000,JSON.stringify([9000,19,base+110]))]);
+ await submit(player,[receipt,step(player,rx,'osc.rx',2000,JSON.stringify([9000,19,base+110,17])),...[10,500,1000].flatMap(ms=>{
+  const child=crypto.randomUUID();
+  return [step(player,child,'video.received',ms,'OSC 9000 /person'),step(player,child,'video.playing',ms+1,'start'),step(player,child,'video.ended',ms+10,'end')];
+ })]);
+ const steps=await get();
+ assert.ok(steps.every(s=>s.trace_id===id));
+ assert.equal(steps.find(s=>s.stage==='osc.rx').count,20);
+ assert.equal(steps.find(s=>s.stage==='osc.tx').count,20);
+ assert.equal(steps.filter(s=>s.stage==='video.ended').length,3);
+ await submit(sensor,[step(sensor,crypto.randomUUID(),'osc.tx',2000,JSON.stringify([9000,20,base+10]))]);
+ assert.equal((await get()).find(s=>s.stage==='osc.rx').trace_id,rx);
+});
+
+test('PC switch mutes queued, future and newly assigned program alerts without losing history',async t=>{
+ const f=await fixture(t),a=await f.register(),b=await f.register(),db=f.db.sql;
+ const projectId=db.prepare('SELECT project_id FROM operation_devices WHERE id=?').get(a.deviceId).project_id;
+ const {pcId}=await (await programPost(f,'pcs',{name:'PC-01',projectId})).json();
+ const assign=d=>programPost(f,'pc-assign',{pcId,deviceId:d.deviceId});
+ const toggle=enabled=>programPost(f,'pc-maintenance',{pcId,projectId,enabled,reason:'점검'});
+ const pending=()=>db.prepare("SELECT count(*) n FROM operation_alerts WHERE state='pending'").get().n;
+ await assign(a);await f.send(a,[f.event(a)]);assert.equal(pending(),1);
+ const queueStop=id=>db.prepare("INSERT INTO operation_watch_notices(id,project_id,device_id,kind,message,created) VALUES(?,?,?,'stop','test',?)").run(id,projectId,a.deviceId,Date.now());
+ queueStop('before');
+ assert.equal((await programPost(f,'pc-maintenance',{pcId,projectId:'different',enabled:true})).status,409);
+ assert.equal((await programPost(f,'program-maintenance',{deviceId:a.deviceId,minutes:1})).status,409);
+ assert.equal((await toggle('false')).status,400);
+ assert.equal((await toggle(true)).status,200);assert.equal(pending(),0);
+ queueStop('during');
+ assert.equal(db.prepare("SELECT count(*) n FROM operation_watch_notices WHERE resolved IS NULL").get().n,0);
+ await f.send(a,[f.event(a)]);await f.send(b,[f.event(b)]);assert.equal(pending(),1);
+ await assign(b);await f.send(b,[f.event(b)]);assert.equal(pending(),0);
+ const summary=await f.summary();assert.equal(summary.pcs.find(p=>p.id===pcId).maintenance,1);
+ assert.equal(db.prepare('SELECT count(*) n FROM operation_events').get().n,4);
+ const {runPcWatch}=await import('./src/operation-pc-watch.js');
+ const env={...f.env,TELEGRAM_BOT_TOKEN:'test',TELEGRAM_CHAT_ID:'test'};
+ let calls=0;const watch=()=>runPcWatch(env,async()=>++calls);
+ db.prepare('UPDATE operation_pcs SET last_seen=? WHERE id=?').run(new Date(Date.now()-90000).toISOString(),pcId);
+ const deliver=()=>deliverOperationAlerts(env,{transport:async()=>Response.json({ok:true,result:{message_id:++calls}})});
+ await watch();await deliver();assert.equal(calls,0);
+ await toggle(false);await watch();assert.equal(calls,0);
+ db.prepare('UPDATE operation_pcs SET last_seen=? WHERE id=?').run(new Date().toISOString(),pcId);
+ await watch();assert.equal(calls,1);await f.send(a,[f.event(a)]);assert.equal(pending(),1);
+ await deliver();assert.equal(calls,2);
 });

@@ -16,6 +16,8 @@ sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0011_live_logs.sql'),
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0012_software.sql'),'utf8'));
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0013_pc_content.sql'),'utf8'));
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0014_pc_pairing.sql'),'utf8'));
+sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0015_operation_history.sql'),'utf8'));
+sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0016_pc_maintenance.sql'),'utf8'));
 const wrap=(q,p=[])=>({bind:(...v)=>wrap(q,v),first:async()=>sql.prepare(q).get(...p)||null,all:async()=>({results:sql.prepare(q).all(...p)}),run:async()=>({meta:sql.prepare(q).run(...p)})});
 const db={prepare:wrap,batch:async statements=>{sql.exec('BEGIN');try{const r=[];for(const s of statements)r.push(await s.all());sql.exec('COMMIT');return r;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -58,7 +60,7 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  const page=async name=>{await wait(`document.querySelector('[data-ops-screen="${name}"]').checkVisibility()`);assert.equal(await run("document.querySelectorAll('[data-ops-screen]:not([hidden])').length"),1);};
  await run("location.hash='operations';window.confirm=()=>true;true");
  await wait("document.querySelectorAll('#opsProjects .ops-project-card').length===1");await click('#opsProjects a');await page('programs');
- await click('#opsContentChips a:nth-child(2)');await wait("new URL(location.href).searchParams.get('opsContent')==='SKZ'&&!document.getElementById('opsScreens').hidden");
+ await run("document.getElementById('opsContentScope').value='SKZ';document.getElementById('opsContentScope').dispatchEvent(new Event('change'))");await wait("new URL(location.href).searchParams.get('opsContent')==='SKZ'&&!document.getElementById('opsScreens').hidden");
  await click('#opsAddPc');await wait("document.querySelector('.ops-pc-dialog').open");
 
  assert.equal(await run("document.querySelector('[data-pc-content]').value"),'SKZ');assert.equal(await run("!!document.querySelector('.ops-pc-advanced,[data-pc-program]')"),false);await shot('-pc-register');
@@ -73,22 +75,25 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  sql.prepare('UPDATE operation_pcs SET last_seen=?,cpu_percent=31,memory_total=?,memory_available=? WHERE id=?').run(new Date().toISOString(),16*2**30,8*2**30,pc.id);
  await run("document.getElementById('opsRefresh').click()");await wait("!document.getElementById('opsRefresh').disabled");
  await shot('-pc-setup');win.setSize(360,800);await delay(150);assert.equal(await run("document.querySelector('.ops-pc-dialog').scrollWidth<=document.querySelector('.ops-pc-dialog').clientWidth+1"),true);await shot('-pc-setup-mobile');win.setSize(1440,1000);
- await run("Array.from(document.querySelectorAll('.ops-pc-dialog button')).find(b=>b.textContent==='PC 설정').click()");await wait("document.querySelector('[data-pc-metrics]').textContent.includes('31%')");assert.match(await run("document.querySelector('[data-pc-connection-state]').textContent"),/응답 정상/);
+ await run("Array.from(document.querySelectorAll('.ops-pc-dialog button')).find(b=>b.textContent==='PC 설정').click()");await wait("document.querySelector('[data-pc-connection-state]')");assert.match(await run("document.querySelector('[data-pc-connection-state]').textContent"),/응답 정상/);
  const drives=['C:','D:','E:','F:'].map((name,i)=>({name,total:4000*2**30,free:[2000,1000,800,840][i]*2**30}));
  sql.prepare('UPDATE operation_pcs SET disks=? WHERE id=?').run(JSON.stringify(drives),pc.id);
- await click('.pc-check');await wait("document.querySelectorAll('.pc-drive').length===4");
- assert.equal(await run("document.querySelector('.pc-space small').textContent"),'50%');
+ await click('.pc-check');await wait("!document.getElementById('opsRefresh').disabled");
+ assert.doesNotMatch(await run("document.querySelector('.ops-pc-dialog').textContent"),/31%|디스크|메모리/);
  assert.match(await run("document.querySelector('.ops-pc-dialog').textContent"),/연결된 프로그램이 없습니다/);
  const setMembers=async id=>{
   await click('.ops-pc-dialog header button');
+  if(await run("document.querySelector('#opsPcPage').checkVisibility()")){await click('#opsBackToList');await page('programs');}
   sql.prepare('UPDATE operation_devices SET pc_id=? WHERE revoked=0').run(id);
   await click('#opsRefresh');await wait("!document.getElementById('opsRefresh').disabled");
-  await click('.ops-pc-header button');
+  await click('.pc-settings');
  };
  await setMembers(pc.id);
  assert.equal(await run("document.querySelector('.pc-count').textContent"),'2');
  await delay(350);await shot('-pc-connected');
  win.setSize(360,800);await delay(350);
+ assert.equal(await run("document.querySelector('.ops-pc-dialog').open"),false);
+ await click('.ops-display-toggle');await click('.pc-settings');
  assert.equal(await run("document.querySelector('.ops-pc-dialog').scrollWidth<=document.querySelector('.ops-pc-dialog').clientWidth+1"),true);
  await shot('-pc-connected-mobile');win.setSize(1440,1000);await delay(200);
  await setMembers(null);
@@ -100,7 +105,7 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  failWrites=false;await run("document.querySelector('.ops-pc-dialog form').requestSubmit()");await wait("document.querySelector('.pc-connect')?.textContent.includes('Retry PC')");assert.equal(sql.prepare('SELECT count(*) n FROM operation_pcs').get().n,2);
  await run("Array.from(document.querySelectorAll('.ops-pc-dialog button')).find(b=>b.textContent==='PC 설정').click()");failWrites=true;await click('.ops-pc-archive');await wait("document.querySelector('.ops-pc-feedback').textContent.includes('하루 사용 한도')");assert.equal(await run("document.querySelector('.ops-pc-dialog').open"),true);assert.equal(sql.prepare('SELECT sum(revoked) n FROM operation_pcs').get().n,0);
  failWrites=false;await click('.ops-pc-archive');await wait("!document.querySelector('.ops-pc-dialog').open");assert.equal(sql.prepare('SELECT count(*) n FROM operation_pcs').get().n,1);
- await click('.ops-pc-header button');await click('.ops-pc-archive');await wait("!document.querySelector('.ops-pc-dialog').open");assert.equal(sql.prepare('SELECT count(*) n FROM operation_pcs').get().n,0);assert.equal(sql.prepare('SELECT count(*) n FROM operation_devices WHERE pc_id IS NOT NULL').get().n,0);assert.equal(sql.prepare('SELECT count(*) n FROM operation_devices WHERE revoked=0').get().n,2);
- win.setSize(360,800);await delay(150);await click('#opsMobileAddToggle');await click('#opsAddPc');assert.equal(await run("document.querySelector('.ops-pc-dialog').scrollWidth<=document.querySelector('.ops-pc-dialog').clientWidth+1"),true);await shot('-pc-register-mobile');
+ await click('.pc-settings');await click('.ops-pc-archive');await wait("!document.querySelector('.ops-pc-dialog').open");assert.equal(sql.prepare('SELECT count(*) n FROM operation_pcs').get().n,0);assert.equal(sql.prepare('SELECT count(*) n FROM operation_devices WHERE pc_id IS NOT NULL').get().n,0);assert.equal(sql.prepare('SELECT count(*) n FROM operation_devices WHERE revoked=0').get().n,2);
+ win.setSize(360,800);await delay(150);await click('#opsAddPc');assert.equal(await run("document.querySelector('.ops-pc-dialog').scrollWidth<=document.querySelector('.ops-pc-dialog').clientWidth+1"),true);await shot('-pc-register-mobile');
  assert.deepEqual(errors,[]);for(const file of [...pcDownloads,...programDownloads])fs.unlinkSync(file);win.destroy();server.close();sql.close();clearTimeout(timeout);console.log('PASS: PC-only enrollment, installer download, live reception, preselected PC, quota failure/retry, permanent PC and linked program deletion and mobile form');app.exit(0);
 })().catch(error=>{console.error(error);clearTimeout(timeout);app.exit(1);});

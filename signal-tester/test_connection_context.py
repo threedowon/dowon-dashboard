@@ -11,6 +11,21 @@ PROFILE = dict(id='fsr-serial', name='FSR 입구', type='serial', device='COM9',
 CONTEXT = dict(id='fsr-serial', name='FSR 입구', type='serial', port='COM9')
 
 class ConnectionContextTests(unittest.TestCase):
+    def test_first_port_open_and_reconnect_are_distinct(self):
+        with tempfile.TemporaryDirectory() as folder:
+            client=Operations(Path(folder)/'history.sqlite',cipher=lambda v, **_:v)
+            try:
+                client.configure({'connection':CONFIG,'enabled':True})
+                event=dict(target=PROFILE,direction='SYSTEM',stage='open',status='open',ok=True)
+                client.observe(event)
+                client.observe(dict(event,status='error',ok=False))
+                client.observe(event)
+                rows=[json.loads(row[0]) for row in client.db.execute('SELECT body FROM events ORDER BY rowid')]
+                self.assertEqual([e['kind'] for e in rows],['connection.open','error','recovered'])
+                self.assertTrue(all(e['connection']==CONTEXT for e in rows))
+            finally:
+                client.db.close()
+
     def test_offline_snapshot_survives_profile_edit_restart_and_recovery(self):
         sent=[]
         def offline(*args): raise OSError('offline')

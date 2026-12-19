@@ -3,7 +3,7 @@ const bad=(message,status=400)=>{throw Object.assign(Error(message),{status});};
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const sha=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),v=>v.toString(16).padStart(2,'0')).join('');
 const key=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
-const fields='id,pairing_revision,project_id,content_id,name,created_at,revoked,last_seen,sampled_at,hostname,cpu_percent,memory_total,memory_available,disks';
+const fields='id,maintenance,maintenance_reason,ending,pairing_revision,project_id,content_id,name,created_at,revoked,last_seen,sampled_at,hostname,cpu_percent,memory_total,memory_available,disks';
 export {validatePcAssignment} from './operation-enrollment.js';
 export const PC_TIMEOUT_SECONDS=60;
 export function pcResponseStatus(lastSeen,now){
@@ -12,7 +12,7 @@ export function pcResponseStatus(lastSeen,now){
 export async function pcSummary(db,projectId='',now=Date.now()){
  const rows=(await db.prepare(`SELECT ${fields} FROM operation_pcs WHERE (?='' OR project_id=?) ORDER BY name,id`).bind(projectId,projectId).all()).results;
  return rows.map(p=>{
-  p.status=p.revoked?'archived':!p.last_seen?'unconnected':pcResponseStatus(p.last_seen,now);
+  p.status=p.revoked?'archived':!p.last_seen?'unconnected':p.ending?'stopped':pcResponseStatus(p.last_seen,now);
   p.disks=JSON.parse(p.disks);
   p.disk_warning=p.status==='online'&&p.disks.some(d=>d.free/d.total<0.1);
   // Stale values are never presented as current resource measurements.
@@ -21,7 +21,7 @@ export async function pcSummary(db,projectId='',now=Date.now()){
  });
 }
 export async function pcAdmin(route,req,db,readBody){
- if(!['/pcs','/pc-code','/pc-settings','/pc-token','/pc-archive','/pc-delete','/pc-assign'].includes(route))return null;
+ if(!['/pcs','/pc-maintenance','/pc-code','/pc-settings','/pc-token','/pc-archive','/pc-delete','/pc-assign'].includes(route))return null;
  if(req.method!=='POST')bad('Method not allowed',405);
  const input=await readBody(req,16384),url=new URL(req.url);
  if(route==='/pc-delete'&&input.deletePrograms!==true)bad('삭제 범위가 변경됐습니다. 새로고침 후 PC와 프로그램 전체 삭제를 다시 확인하세요.',409);
@@ -44,6 +44,17 @@ export async function pcAdmin(route,req,db,readBody){
   pc=await db.prepare('SELECT id,project_id,name,revoked FROM operation_pcs WHERE id=?').bind(input.pcId).first();
   if(!pc){if(route==='/pc-delete')return {ok:true};bad('사용 중인 PC를 찾을 수 없습니다.',404);}
   if(pc.revoked&&route!=='/pc-delete'){if(route==='/pc-archive')return {ok:true};bad('운영 종료된 PC입니다.',409);}
+ }
+ if(route==='/pc-maintenance'){
+  if(input.projectId!==pc.project_id)bad('프로젝트를 확인하세요.',409);
+  if(typeof input.enabled!=='boolean'||(input.reason!=null&&(typeof input.reason!=='string'||input.reason.length>300)))bad('점검 설정을 확인하세요.');
+  const reason=input.enabled?(input.reason||'').trim():'';
+  const updated=await db.prepare(`UPDATE operation_pcs SET maintenance=?,maintenance_reason=?,
+   alert_revision=alert_revision+1 WHERE id=? AND project_id=? AND revoked=0 AND EXISTS
+   (SELECT 1 FROM operation_projects WHERE id=? AND archived_at IS NULL) RETURNING maintenance`)
+   .bind(Number(input.enabled),reason,pc.id,pc.project_id,pc.project_id).first();
+  if(!updated)bad('운영 중인 PC를 확인하세요.',409);
+  return {ok:true,maintenance:!!updated.maintenance};
  }
  if(route==='/pc-code'){
   if(input.projectId!==pc.project_id)bad('프로젝트를 확인하세요.',409);
@@ -112,7 +123,7 @@ export async function pairPc(req,db,readBody){
  const token=key();
  // Consume exactly once, only after approval in the desktop client.
  const claimed=await db.prepare(`UPDATE operation_pcs SET pairing_hash=NULL,pairing_expires=NULL,token_hash=?,pairing_revision=pairing_revision+1,
-  last_seen=NULL,sampled_at=NULL,session_id=NULL,sequence=NULL,alert_revision=alert_revision+1
+  ending=NULL,last_seen=NULL,sampled_at=NULL,session_id=NULL,sequence=NULL,alert_revision=alert_revision+1
   WHERE id=? AND pairing_hash=? AND pairing_expires>? AND revoked=0 RETURNING id`).bind(await sha(token),pc.pcId,hash,Date.now()).first();
  if(!claimed)bad('만료되었거나 사용한 코드입니다.',410);
  return {...pc,token};
@@ -132,8 +143,9 @@ export async function pcHeartbeat(req,db,readBody){
  if(!((b.memoryTotal===null&&b.memoryAvailable===null)||(number(b.memoryTotal,2**50)&&b.memoryTotal>0&&number(b.memoryAvailable,b.memoryTotal))))bad('Invalid memory');
  if(!Array.isArray(b.disks)||b.disks.length>26||new Set(b.disks.map(d=>d?.name)).size!==b.disks.length||b.disks.some(d=>!d||! /^[A-Z]:$/.test(d.name)||!number(d.total,2**60)||d.total<=0||!number(d.free,d.total)))bad('Invalid disks');
  const disks=b.disks.map(({name,total,free})=>({name,total,free}));
- const saved=await db.prepare(`UPDATE operation_pcs SET last_seen=?,sampled_at=?,session_id=?,sequence=?,hostname=?,cpu_percent=?,memory_total=?,memory_available=?,disks=?
-  WHERE id=? AND revoked=0 AND token_hash=? AND (sampled_at IS NULL OR sampled_at<?) AND (session_id IS NULL OR session_id!=? OR sequence<?) RETURNING id`).bind(new Date(now).toISOString(),b.sampledAt,b.sessionId,b.sequence,b.hostname,b.cpuPercent,b.memoryTotal,b.memoryAvailable,JSON.stringify(disks),pc.id,await sha(token),b.sampledAt,b.sessionId,b.sequence).first();
+ if(b.ending!==undefined&&!['exit','shutdown'].includes(b.ending))bad('Invalid ending');
+ const saved=await db.prepare(`UPDATE operation_pcs SET ending=?,last_seen=?,sampled_at=?,session_id=?,sequence=?,hostname=?,cpu_percent=?,memory_total=?,memory_available=?,disks=?
+  WHERE id=? AND revoked=0 AND token_hash=? AND (sampled_at IS NULL OR sampled_at<?) AND (session_id IS NULL OR session_id!=? OR sequence<?) RETURNING id`).bind(b.ending||null,new Date(now).toISOString(),b.sampledAt,b.sessionId,b.sequence,b.hostname,b.cpuPercent,b.memoryTotal,b.memoryAvailable,JSON.stringify(disks),pc.id,await sha(token),b.sampledAt,b.sessionId,b.sequence).first();
  const info=b.includeIdentity===true?await db.prepare(identity+' WHERE pc.id=?').bind(pc.id).first():undefined;
- return {ok:true,info,accepted:!!saved,notify:!!saved&&pc.alert_state!=='online',pcId:pc.id,receivedAt:new Date(now).toISOString()};
+ return {ok:true,info,accepted:!!saved,notify:!!saved&&!b.ending&&pc.alert_state!=='online',pcId:pc.id,receivedAt:new Date(now).toISOString()};
 }

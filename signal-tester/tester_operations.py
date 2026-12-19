@@ -107,7 +107,7 @@ class Operations:
             self.wake.set()
             return self.status()
 
-    def incident(self, code, target, message, recovered=False, connection=None):
+    def incident(self, code, target, message, recovered=False, connection=None, opened=False):
         with self.lock:
             if not self.config.get('enabled'):
                 return
@@ -116,8 +116,10 @@ class Operations:
             previous = self.incidents.get(key)
             kind = 'recovered' if recovered else 'error'
             if recovered and (not previous or previous['kind'] != 'error'):
-                return
-            if previous and previous['kind'] == kind and now - previous['at'] < 300:
+                if not opened or not connection:
+                    return
+                kind, message = 'connection.open', '장비 연결됨'
+            if kind != 'connection.open' and previous and previous['kind'] == kind and now - previous['at'] < 300:
                 return
             event = {'id': str(uuid.uuid4()), 'at': stamp(now), 'bootId': self.boot_id,
                      'deviceId': self.config['deviceId'], 'projectId': self.config.get('projectId', 'dfesta-japan'), 'contentId': self.config.get('contentId', 'SKZ'), 'source': 'signal-tester',
@@ -185,7 +187,7 @@ class Operations:
             if event.get('ok') is False:
                 self.incident(code, target, str(event.get('label') or '통신 오류') + ' · ' + str(event.get('detail') or '')[:350], connection=connection)
             elif event.get('ok') is True:
-                self.incident(code, target, '연결 복구' if code == 'connection' else '통신 복구', recovered=True, connection=connection)
+                self.incident(code, target, '연결 복구' if code == 'connection' else '통신 복구', recovered=True, connection=connection, opened=code == 'connection' and status == 'open')
         except Exception:
             self.error = '운영 기록 저장 실패 · 디스크 상태를 확인하세요.'
 
