@@ -3,7 +3,7 @@ let cached;
 const encode = value => btoa(String.fromCharCode(...new Uint8Array(value))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 const part = obj => encode(new TextEncoder().encode(JSON.stringify(obj)));
 
-async function mint(env, now) {
+async function mint(env, now, target=repository, access='write') {
  const privateKey=env.DASHBOARD_APP_PRIVATE_KEY?.trim().replaceAll('\\n','\n');
  if(!env.DASHBOARD_APP_ID || !/^\d+$/.test(env.DASHBOARD_INSTALLATION_ID||'') || !privateKey)
   throw Error('서버의 GitHub App 연결을 설정하세요.');
@@ -17,12 +17,20 @@ async function mint(env, now) {
  const response=await fetch('https://api.github.com/app/installations/'+env.DASHBOARD_INSTALLATION_ID+'/access_tokens',{
   method:'POST',redirect:'manual',signal:AbortSignal.timeout(8000),
   headers:{authorization:'Bearer '+payload+'.'+encode(sig),accept:'application/vnd.github+json','content-type':'application/json','user-agent':'dowon-dashboard'},
-  body:JSON.stringify({repositories:[repository],permissions:{contents:'write'}})
+  body:JSON.stringify({repositories:[target],permissions:{contents:access}})
  });
  if(!response.ok)throw Error('서버의 GitHub App 저장소 권한을 확인하세요.');
  const {token,expires_at}=await response.json();
  if(!token||!(Date.parse(expires_at)>now))throw Error('저장소 연결 토큰을 발급받지 못했습니다.');
  return {token,expires:Date.parse(expires_at)};
+}
+const readers=new Map();
+export async function releaseToken(env,repo){
+ const previous=readers.get(repo),now=Date.now();
+ if(previous?.env===env && previous.expires>now+60000)return previous.token;
+ const result=await mint(env,now,repo,'read');
+ readers.set(repo,{env,...result});
+ return result.token;
 }
 export async function repositoryToken(env){
  const now=Date.now();

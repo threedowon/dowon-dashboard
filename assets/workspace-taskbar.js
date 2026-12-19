@@ -10,11 +10,11 @@
     ['pdf','PDF Library','library'], ['ideas','Reference','ideas'],
     ['transfers','File Transfer','transfers'], ['archive','File Cabinet','cabinet-v2'],
     ['hardware','Hardware Sheet','hardware'], ['arduino','Arduino Sketchbook','arduino'],
-    ['operations','프로젝트 현황','operations']
+    ['operations','프로젝트 현황','operations'], ['software','Software Center','software']
   ];
   const image = name => {
     const img = document.createElement('img');
-    img.src = new URL(name==='operations'?'assets/tab-icons/operations.svg':`assets/dashboard-objects/retro-v1/${name}.${name==='arduino'?'svg':'png'}`,base).href;
+    img.src = new URL(name==='software'?'assets/tab-icons/software.svg':name==='operations'?'assets/tab-icons/operations.svg':`assets/dashboard-objects/retro-v1/${name}.${name==='arduino'?'svg':'png'}`,base).href;
     img.alt = ''; img.decoding = 'async'; return img;
   };
   const link = ([key,label,icon], task) => {

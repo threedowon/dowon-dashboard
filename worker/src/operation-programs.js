@@ -1,6 +1,6 @@
 import {validatePcAssignment} from './operation-pcs.js';
 import {withConnection} from './operation-connection.js';
-const fields=`d.pc_id,d.id,d.source,d.project_id,d.content_id,d.label,d.program_name,d.program_role,d.location,d.counts_experiences,d.created_at,d.revoked,d.archived_at,d.last_seen,d.mode,d.boot_id,d.lifecycle_state,d.heartbeat_seq,d.maintenance_until,d.maintenance_reason,d.monitor_ready,d.monitor_planned,d.monitor_runs`;
+const fields=`d.pc_id,d.id,d.source,d.app_id,d.app_version,d.project_id,d.content_id,d.label,d.program_name,d.program_role,d.location,d.counts_experiences,d.created_at,d.revoked,d.archived_at,d.last_seen,d.mode,d.boot_id,d.lifecycle_state,d.heartbeat_seq,d.maintenance_until,d.maintenance_reason,d.monitor_ready,d.monitor_planned,d.monitor_runs`;
 export const programFields=fields;
 export const currentIncidentsSQL=`SELECT i.*,json_extract(e.body,'$.connection') AS connection,r.note,coalesce(r.revision,0) AS revision FROM operation_current_incidents i LEFT JOIN operation_events e ON e.device_id=i.device_id AND e.id=i.id LEFT JOIN operation_incident_reviews r ON r.device_id=i.device_id AND r.episode_id=i.episode_id`;
 export function programStatus(d,now=Date.now()){

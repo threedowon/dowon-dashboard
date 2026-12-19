@@ -1,3 +1,4 @@
+import {software} from './software.js';
 import {inbox} from './inbox.js';
 import {runPcWatch} from './operation-pc-watch.js';
 import {authenticatedBrowser,browserLogin,cleanupDashboardLogins,endBrowserSession,githubBrowserSession,telegramWebhook} from './dashboard-login.js';
@@ -80,7 +81,7 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(Promise.all([new Da
  return response;
  }
  if(u.pathname.startsWith("/api/")){
- const nativeDownload=req.method==='GET'&&/^\/api\/(?:transfers|archive)\/[a-f0-9-]{36}\/file$/.test(u.pathname)&&!origin&&req.headers.get('sec-fetch-site')==='same-site'&&req.headers.get('referer')?.startsWith(site+'/');
+ const nativeDownload=req.method==='GET'&&/^\/api\/(?:(?:transfers|archive)\/[a-f0-9-]{36}|software\/[a-z0-9-]+\/\d+)\/file$/.test(u.pathname)&&!origin&&req.headers.get('sec-fetch-site')==='same-site'&&req.headers.get('referer')?.startsWith(site+'/');
  if(origin!==site&&!nativeDownload)return j({error:"Origin denied"},403,cors);
  let session;
  if(telegramLogin && await authenticatedBrowser(env,cookies)){
@@ -96,6 +97,7 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(Promise.all([new Da
  if(u.pathname==='/api/archive'||u.pathname.startsWith('/api/archive/'))return archive(req,env,cors);
  if(u.pathname==='/api/transfers'||u.pathname.startsWith('/api/transfers/'))return transfers(req,env,cors);
  if(u.pathname==='/api/inbox'||u.pathname.startsWith('/api/inbox/'))return inbox(req,env,cors);
+ if(u.pathname==='/api/software'||u.pathname.startsWith('/api/software/'))return await software(req,env,cors,session.token);
  if(telegramLogin)session.token=await repositoryToken(env);
  if(u.pathname.startsWith('/api/signal-tester/'))return signalBackups(req,session.token,gh,{headers:cors});
  if(u.pathname==='/api/wirenest'||u.pathname.startsWith('/api/wirenest/'))return library(req,session.token,gh,cors,'wnest');

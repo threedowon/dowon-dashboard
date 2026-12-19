@@ -16,6 +16,7 @@ export function database(){
  sql.exec(readFileSync(new URL('./migrations/0009_pc_monitoring.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('./migrations/0010_pc_connection_alerts.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('./migrations/0011_live_logs.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('./migrations/0012_software.sql',import.meta.url),'utf8'));
  const wrap=(query,params=[])=>({bind:(...values)=>wrap(query,values),first:async()=>sql.prepare(query).get(...params)||null,all:async()=>({results:sql.prepare(query).all(...params)}),run:async()=>({meta:sql.prepare(query).run(...params)})});
  return {sql,prepare:wrap,batch:async statements=>{sql.exec('BEGIN');try{const result=[];for(const s of statements)result.push(await s.all());sql.exec('COMMIT');return result;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 }
@@ -592,4 +593,17 @@ test('independent Players count separate experiences even with identical session
  for(const d of [a,b]){const start=f.event(d,{kind:'experience.start',sessionId}),end=f.event(d,{kind:'experience.complete',sessionId});await f.send(d,[start,end]);await f.send(d,[start,end]);}
  const s=await f.summary();assert.equal(s.counts.started,2);assert.equal(s.counts.completed,2);
  for(const d of [a,b])assert.equal(s.devices.find(x=>x.id===d.deviceId).counts.started,1);
+});
+test('Software Center reports installed versions and ignores stale or spoofed Player metadata',async t=>{
+ const f=await fixture(t),d=await f.register(),bootId=crypto.randomUUID();
+ async function report(sequence,appVersion){
+   const heartbeat={bootId,mode:'running',state:'running',sequence,appId:'signal-tester',appVersion};
+   const r=await operationsNative(new Request('https://api.3dowon.com/native/operations/events',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+d.token},body:JSON.stringify({events:[],heartbeat})}),f.env);
+   assert.equal(r.status,200);
+ }
+ await report(2,'1.1.35');await report(1,'1.1.34');
+ const row=(await f.summary()).devices.find(x=>x.id===d.deviceId);
+ assert.equal(row.app_id,'scenecast-player');assert.equal(row.app_version,'1.1.35');
+ await report(3,undefined);
+ assert.equal((await f.summary()).devices.find(x=>x.id===d.deviceId).app_version,null);
 });

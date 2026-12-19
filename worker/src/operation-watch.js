@@ -75,7 +75,10 @@ export function heartbeatStatements(db,device,h,monitor,now) {
    statements.push(db.prepare('INSERT INTO operation_rule_totals(device_id,day,runs) SELECT id,?,max(0,?-CASE WHEN boot_id=? THEN coalesce(monitor_runs,0) ELSE 0 END) FROM operation_devices WHERE '+guard+' ON CONFLICT(device_id,day) DO UPDATE SET runs=runs+excluded.runs').bind(day,monitor.ruleRuns,h.bootId,...args));
   }
  }
- statements.push(db.prepare('UPDATE operation_devices SET last_seen=?,mode=?,boot_id=?,lifecycle_state=?,heartbeat_seq=?,monitor_ready=?,monitor_planned=?,monitor_runs=? WHERE '+guard).bind(iso,h.mode,h.bootId,h.state||null,seq,monitor?.ready??null,monitor?.planned??null,monitor?.ruleRuns??null,...args));
+ const appId=device.source==='player'?'scenecast-player':device.source==='signal-tester'?'signal-tester':
+   typeof h.appId==='string'&&/^[a-z0-9][a-z0-9-]{0,49}$/.test(h.appId)?h.appId:null;
+ const version=typeof h.appVersion==='string'&&/^\d{1,9}(?:\.\d{1,9}){1,3}$/.test(h.appVersion)?h.appVersion:null;
+ statements.push(db.prepare('UPDATE operation_devices SET app_id=?,app_version=?,last_seen=?,mode=?,boot_id=?,lifecycle_state=?,heartbeat_seq=?,monitor_ready=?,monitor_planned=?,monitor_runs=? WHERE '+guard).bind(appId,version,iso,h.mode,h.bootId,h.state||null,seq,monitor?.ready??null,monitor?.planned??null,monitor?.ruleRuns??null,...args));
  statements.push(db.prepare('INSERT OR IGNORE INTO operation_seen_boots(device_id,boot) SELECT id,boot_id FROM operation_devices WHERE id=? AND boot_id=?').bind(device.id,h.bootId));
  return statements;
 }
