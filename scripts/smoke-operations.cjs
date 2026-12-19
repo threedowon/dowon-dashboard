@@ -205,17 +205,17 @@ await page('programs');await run("document.getElementById('opsContentScope').val
  await click('.pc-more');await page('live');
  assert.equal(await run("document.querySelector('#opsPcStream').checkVisibility()"),true);
  assert.doesNotMatch(await run("document.querySelector('#opsPcPage').innerText"),/기본 정보|등록된 프로그램/);
- await click('.ops-live-toolbar summary');
+ const filterStage=phase=>run(`document.getElementById('opsLiveStage').value=${JSON.stringify(phase)};document.getElementById('opsLiveStage').dispatchEvent(new Event('change'))`);
  await wait("document.querySelector('#opsLiveRows details')");await click('#opsLiveRows summary');
  assert.match(await run("document.querySelector('#opsLiveRows details').innerText"),/수신 확인 · 재생 미확인/);
  sql.prepare('INSERT INTO operation_live_steps VALUES(?,?,?,?,?,?,?,?,?)').run('dfesta-japan','SKZ',player.deviceId,crypto.randomUUID(),liveTrace,'video.playing',new Date().toISOString(),'scene-a','재생 시작');
  await wait("document.querySelector('#opsLiveRows details[open] summary').textContent.includes('재생 확인')");
  assert.equal(await run("document.documentElement.scrollWidth<=window.innerWidth"),true,'mobile live log must fit');
  for(const phase of ['receive','executed']){
-  await click('#opsLiveFilters [data-type='+phase+']');
+  await filterStage(phase);
   assert.match(await run("document.querySelector('#opsLiveRows details[open] summary').textContent"),/재생 확인/);
  }
- await click('#opsLiveFilters [data-type=exception]');await wait("!document.querySelector('#opsLiveRows details')");
+ await filterStage('exception');await wait("!document.querySelector('#opsLiveRows details')");
  await click('#opsPause');assert.equal(await run("document.querySelector('#opsPause').textContent"),'다시 시작');
  await click('#opsBackToList');await page('programs');
  await click('.pc-settings');await delay(300);await shot('-pc-settings');assert.equal(await run("document.querySelector('.pc-count').textContent"),'1');

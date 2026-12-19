@@ -425,7 +425,7 @@
   if(changed){
    liveScope='';clearedLogs.clear();
    selectedPc=pc.id;paused=false;liveFilter='';
-   for(const b of $('opsLiveFilters').children)b.setAttribute('aria-pressed',String(!b.dataset.type));
+   $('opsLiveStage').value='';
   }
   const members=data.devices.filter(d=>d.pc_id===pc.id&&!d.revoked);
   selectOptions('opsLiveDevice',members.map(d=>({id:d.id,name:programTitle(d)})),changed?'':$('opsLiveDevice').value,'전체 프로그램');
@@ -1120,6 +1120,11 @@
    if(detail)meta.append(node('small',detail));
    row.append(node('time',clock(s.at)),body);rows.push(row);
   }
+  if(rows.length){
+   const header=node('div',undefined,'event-head');
+   for(const label of ['시간','프로그램','동작','상세 내용'])header.append(node('span',label));
+   rows.unshift(header);
+  }
   host.replaceChildren(...(rows.length?rows:[node('p','조건에 맞는 로그가 없습니다.','ops-panel-message')]));
  }
  function visitCard(id,steps,start){
@@ -1154,19 +1159,16 @@
   if(card.signature===signature)return card;
   card.signature=signature;card.dataset.tone=tone;
   const [head,body]=card.children;
-  const summary=node('div'),title=node('strong',clock(start.at)+'　'+status);
-  summary.append(title,node('small','감지 1건 · 재생 '+countLabel(plays.length)));
-  if((active||playing)&&tx)summary.append(node('small','전송 '+countLabel(tx)+' · 수신 '+(rx?countLabel(rx):'미확인'),'visit-counts'));
   const compact=node('div',undefined,'visit-compact');
   const counts=node('div',undefined,'visit-totals');
   for(const [label,n] of [['전송',tx],['수신',rx],['재생',plays.length]])counts.append(node('span',label+' '+countLabel(n)));
   compact.append(node('time',clock(start.at)),node('span',status,'visit-status'),counts);
-  head.replaceChildren(summary,compact);
+  head.replaceChildren(compact);
   body.replaceChildren();
   function line(label,value,cls=''){
    const row=node('div',undefined,'visit-line '+cls);row.append(node('span',label),node('strong',value));body.append(row);
   }
-  line('센서 감지',start.target+' · '+start.message);
+  line('센서 감지',[start.target,start.message].filter(Boolean).join(' · ')||clock(start.at));
   line('신호 규칙',rule?'충족 '+rule.message:end?'미충족':'조건 확인 중');
   if(tx||rx){
    line('OSC 전송',countLabel(tx));line('Player 수신',rx?countLabel(rx):'미확인',rx?'':'pending');
@@ -1334,7 +1336,7 @@
   }catch(error){if(current())$('opsLiveState').textContent='갱신 실패 · '+error.message;}
   finally{if(revision===liveRevision)livePending='';}
  }
- $('opsLiveFilters').onclick=e=>{const button=e.target.closest('button');if(!button)return;liveFilter=button.dataset.type;for(const b of $('opsLiveFilters').children)b.setAttribute('aria-pressed',String(b===button));showLatest();};
+ $('opsLiveStage').onchange=e=>{liveFilter=e.target.value;showLatest();};
  function render(){
   if(!data)return;
   if(route.page!=='live'){selectedPc='';$('opsLiveRows').replaceChildren();}

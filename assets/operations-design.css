@@ -16,11 +16,11 @@ html[data-active-page=operations] {
    background:transparent!important;border:0!important;box-shadow:none!important;color:inherit;padding:0;
   }
   & :is(button,a):focus-visible{outline:2px solid #65589c;outline-offset:2px}
-  & :is(.ops-segments,#opsLiveViews,#opsLiveFilters) {gap:var(--ui-space-half);background:none;border:none;flex-wrap:wrap}
-  & :is(.ops-segments,#opsLiveViews,#opsLiveFilters) button {
+  & :is(.ops-segments,#opsLiveViews) {gap:var(--ui-space-half);background:none;border:none;flex-wrap:wrap}
+  & :is(.ops-segments,#opsLiveViews) button {
    border-radius:100vmax;border:none;background:#f0f0f2;color:var(--ops-ink);box-shadow:none;
   }
-  & :is(#opsContentScope,#opsProjectFilters button[aria-pressed=true],.ops-segments button[aria-pressed=true],#opsLiveViews button[aria-pressed=true],#opsLiveFilters button[aria-pressed=true]){
+  & :is(#opsContentScope,#opsProjectFilters button[aria-pressed=true],.ops-segments button[aria-pressed=true],#opsLiveViews button[aria-pressed=true]){
    background-color:var(--ops-lime)!important;color:#242425!important;border-color:var(--ops-lime)!important;box-shadow:none;
   }
   & #opsProjectsPage:not([hidden]){display:flex;flex-direction:column;gap:var(--ui-page);min-height:calc(100dvh - 10rem)}
@@ -169,12 +169,10 @@ html[data-active-page=operations] #operationsPage[data-ops-view]{
  & #opsPcStream{--visit-blue:#615498}
  & #opsPcStream .live-title{display:flex;align-items:center;gap:var(--ui-space-1)}
  & #opsPcStream .live-title h2{margin-right:auto}
- & #opsPcStream .live-controls{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ui-space-1)}
+ & #opsPcStream .live-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,17em) auto;align-items:center;gap:var(--ui-space-1)}
  & #opsPcStream .live-controls #opsLiveViews{background:#ededf0;border:0;margin-right:auto;border-radius:var(--ui-space-1);padding:var(--ui-space-half)}
  & #opsPcStream #opsLiveViews button.btn{border:0!important;border-radius:var(--ui-space-1);padding-inline:var(--ui-space-2)}
  & #opsPcStream #opsLiveViews button.btn[aria-pressed=true]{background:var(--ops-lime)!important;color:var(--ops-ink)!important}
- & #opsPcStream .ops-live-toolbar{margin:0}
- & #opsPcStream .ops-live-toolbar[open]{flex-basis:100%}
  & .ops-pc-dialog[data-view=settings] .ops-maint label.ui-actions{display:flex;flex-direction:row;align-items:center;justify-content:space-between}
  & .ops-pc-dialog[data-view=settings] .ops-pc-member{display:flex;align-items:center;flex-wrap:wrap}
  & .ops-pc-dialog[data-view=settings] .ops-pc-member>span:not(.ops-badge){flex:1;overflow-wrap:anywhere}
@@ -191,11 +189,9 @@ html[data-active-page=operations] #operationsPage[data-ops-view]{
   background:#f6f6f7!important;
   & .ops-appbar #opsProjectSwitch{min-width:0;width:100%;padding-inline:var(--ui-space-half)}
   &.monitor-only #opsPcHeading{display:flex;flex-wrap:wrap}
-  & #opsPcStream .live-controls{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  & #opsPcStream .live-controls{grid-template-columns:minmax(0,1fr) minmax(7.5em,35%)}
   & #opsPcStream .live-controls #opsLiveViews{grid-column:1/-1;width:100%}
-  & #opsPcStream .ops-live-toolbar[open]{grid-column:1/-1}
   & #opsPcStream #opsLiveDevice{width:100%;min-width:0}
-  & #opsPcStream #opsLiveFilters{flex-wrap:wrap}
   & #opsDetailIdentity{min-width:0}
   & #opsLogsPage #opsRecent tr.ops-log-row td:nth-child(5){justify-self:end}
   & #opsPreviewRows tr[data-record] td:nth-child(4){justify-self:end}
@@ -214,7 +210,6 @@ html[data-active-page=operations] #operationsPage[data-ops-view]{
  & .ops-form input[type=checkbox]{accent-color:#67599c}
  & #opsPcPage{margin-top:var(--ui-space-2)}
  & #opsProgramPage{margin-top:var(--ui-space-row)}
- & #opsPcStream .ops-live-toolbar summary{padding:var(--ui-space-1);background:white;border:1px solid var(--ops-line);border-radius:var(--ui-space-1)}
  & #opsLiveRows{background:white;border:1px solid var(--ops-line);border-radius:var(--ui-space-1);overflow:hidden}
  & #opsPcStream #opsLiveRows>.ops-live-row{padding:var(--ui-space-row)}
  & #opsSettingsPage .ops-form{grid-template-columns:minmax(0,1fr)}
@@ -234,7 +229,6 @@ html[data-active-page=operations] #operationsPage[data-ops-view]{
  & #opsScheduleForm label input[type=checkbox]{width:auto!important;max-width:1.5em;flex:none}
  & #opsScheduleForm .ops-hours-row input[type=time]{width:100%;min-width:0;padding-inline:var(--ui-space-half)}
  & .ops-telegram-preview{background:var(--ops-lilac)}
- & #opsPcStream .ops-live-toolbar summary{cursor:pointer}
  @media(max-width:760px){
   & #opsProgramPage #opsDetailRecent tr{display:flex;justify-content:space-between;gap:var(--ui-space-1);padding:var(--ui-space-row) var(--ui-space-2)}
   & #opsProgramPage #opsDetailRecent tr td:last-child{text-align:left}
@@ -458,9 +452,6 @@ html[data-active-page=operations][data-home-graphic] #operationsPage[data-ops-vi
  & #opsPcStream :is(#opsLiveDevice,.live-title button),& #opsHistoryTools select{background:white;border:1px solid #d9d9de;border-radius:var(--ui-space-1);font:620 var(--ui-body)/1.4 var(--ui-font);min-height:var(--ui-control);padding:0 var(--ops-row)}
  & #opsLogsPage .ops-log-list{border:0;padding:0}
  & #opsHistoryTools #opsKinds button::before{display:none}
- & #opsPcStream .ops-live-toolbar summary{list-style:none;font-weight:620}
- & #opsPcStream .ops-live-toolbar summary::after{content:"⌄";margin-left:var(--ui-space-1)}
- & #opsPcStream .ops-live-toolbar[open] summary::after{content:"⌃"}
  @media(max-width:760px){
   & #opsAppActions #opsSyncStatus[data-state=ok]::before{background:#33834d}
   & #opsProjectsPage #opsProjectFilters button{padding-inline:var(--ui-space-1)}
@@ -471,7 +462,6 @@ html[data-active-page=operations][data-home-graphic] #operationsPage[data-ops-vi
   & #opsPcHeading .ops-tag::after{content:" ·"}
   & #opsPcPage #opsPcStream{gap:var(--ui-space-2)}
   & #opsPcStream .live-controls{gap:var(--ui-space-half) var(--ui-space-1)}
-  & #opsPcStream .ops-live-toolbar summary{padding-inline:var(--ops-row)}
   & #opsLogsPage #opsHistoryTools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,26%) minmax(0,23%);gap:var(--ui-space-1) var(--ui-space-half);margin:0;padding:0}
   & #opsLogsPage #opsHistoryTools :is(#opsLogToolbar,label,select){width:100%;min-width:0;max-width:100%;margin:0}
   & #opsLogsPage #opsHistoryTools select{padding-inline:var(--ui-space-half);font-size:var(--ui-caption);height:auto;text-overflow:ellipsis}
@@ -849,28 +839,20 @@ html[data-signed-in][data-home-graphic] #operationsPage[data-ops-view] #opsStatu
  & #opsNewLogs:not([hidden]) {pointer-events:auto;display:flex;align-items:center}
  & .event-meta{display:contents}
  & .event-meta small+small{order:1;font-weight:400}
- & #opsLiveRows :is(.visit-compact,.visit-flow,.visit-extra){display:none}
+ & #opsLiveRows .visit-extra{display:none}
 }
-@media (max-width:760px){
- #operationsPage #opsPcStream {
-  & .live-notice{background:#f7f7f8}
-  & .live-controls .ops-live-toolbar summary::after{content:""!important;background:var(--ui-chevron) center no-repeat;width:var(--ui-label-icon);height:var(--ui-label-icon)}
-  & .ops-live-toolbar[open] summary::after{transform:rotate(180deg)}
-  & #opsLiveRows {
+#operationsPage #opsPcStream #opsLiveRows {
    --log-pad:var(--ui-space-2);
    border-radius:var(--ui-card-radius);line-height:1.5;color:var(--ui-ink);
    &[data-view=visits],&:has(>.ops-panel-message:only-child){background:none;border:0;overflow:visible}
    &>.ops-live-row,&>.ops-panel-message{background:white;border:1px solid var(--ui-line);border-radius:var(--ui-card-radius);margin:0;padding:var(--ui-space-row) var(--log-pad)}
-   & :is(summary,div.ops-live-row):not(.visit-card summary){padding:0;grid-template-columns:auto auto minmax(0,1fr);gap:var(--ui-space-half) var(--ui-space-1)}
-   & div.ops-live-row{padding:var(--ui-space-row) var(--log-pad)!important}
-   & .ops-live-row :is(p,ol){margin:var(--ui-space-1) 0 0}
    & .visit-card {
     --state:var(--ui-neutral);overflow:hidden;padding:0;border:1px solid var(--ui-line);background:white;border-radius:var(--ui-card-radius);
     &[data-tone=active]{--state:var(--ops-accent)}
     &[data-tone=done]{--state:var(--ui-ok)}
     &:is([data-tone=warn],[data-tone=error]){--state:var(--ui-error)}
     & summary {display:grid;grid-template-columns:minmax(0,1fr) auto;padding:var(--ui-space-row) var(--log-pad);gap:var(--ui-space-1)}
-    & summary::before,& summary>div:first-child{display:none}
+    & summary::before{display:none}
     & summary::after{align-self:start;margin-top:var(--ui-space-half)}
     & .visit-compact {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--ui-space-half) var(--ui-space-1)}
     & .visit-compact time{font-weight:700}
@@ -887,6 +869,14 @@ html[data-signed-in][data-home-graphic] #operationsPage[data-ops-view] #opsStatu
    & .visit-step:last-child strong::before{bottom:50%}
    & .visit-step strong::after{left:0;top:50%;transform:translateY(-50%);background:var(--ui-purple);width:var(--ui-space-1);height:var(--ui-space-1);border-radius:50%}
    & .visit-step small{text-align:right;color:inherit;font-weight:500}
+}
+@media (max-width:760px){
+ #operationsPage #opsPcStream {
+  & .live-notice{background:#f7f7f8}
+  & #opsLiveRows {
+   & :is(summary,div.ops-live-row):not(.visit-card summary){padding:0;grid-template-columns:auto auto minmax(0,1fr);gap:var(--ui-space-half) var(--ui-space-1)}
+   & div.ops-live-row{padding:var(--ui-space-row) var(--log-pad)!important}
+   & .ops-live-row :is(p,ol){margin:var(--ui-space-1) 0 0}
    & .visit-extra{display:block;width:100%;border:0!important;border-top:1px solid var(--ui-line)!important;background:white!important;color:var(--ops-accent)!important;font-size:var(--ui-caption)!important}
    & .visit-extra[aria-expanded=false]+.visit-detail{display:none}
    &[data-view=time]:has(>.visit-event){gap:0;padding-inline:var(--log-pad)}
@@ -906,7 +896,6 @@ html[data-signed-in][data-home-graphic] #operationsPage[data-ops-view] #opsStatu
 @layer ui-scale {
  #opsNewLogs.btn {background:var(--ui-ink)!important;color:white!important;border:0!important;border-radius:100vmax!important;font-size:var(--ui-caption)!important;padding-inline:var(--ui-space-2)!important}
  @media (max-width:760px){
-  #opsPcStream .ops-live-toolbar summary{background:var(--ui-lilac)!important}
   #opsPcStream .visit-extra{border-radius:0!important;border:0!important;border-top:1px solid var(--ui-line)!important}
   #opsPcStream #opsLiveRows .visit-card>summary{padding:var(--ui-space-row) var(--ui-space-2)!important}
  }
@@ -931,4 +920,57 @@ html[data-signed-in][data-home-graphic] #operationsPage[data-ops-view] #opsStatu
 }
 @media (max-width:359px){
  #operationsPage #opsPcStream .live-title {gap:var(--ui-space-half)!important}
+}
+
+#operationsPage #opsPcStream {
+ & .live-controls :is(#opsLiveDevice,#opsLiveStage){min-width:0;text-overflow:ellipsis;font-weight:600}
+ & .live-controls #opsLiveStage{width:9em}
+ & .event-head{display:none}
+ & .visit-total{background:var(--ui-lilac);border-radius:var(--ui-radius)}
+ & .visit-detail{overflow-wrap:anywhere}
+ @media(max-width:760px){
+  & .live-controls #opsLiveStage{width:100%}
+  @media(max-width:359px){
+   & #opsLiveRows .visit-step{grid-template-columns:8ch minmax(0,1fr);gap:0 var(--ui-space-1);padding-block:var(--ui-space-half)}
+   & #opsLiveRows .visit-step strong{padding-block:0}
+   & #opsLiveRows .visit-step strong::before{display:none}
+   & #opsLiveRows .visit-step small{grid-column:2;text-align:left;padding-left:var(--ui-space-2)}
+  }
+ }
+ @media(min-width:761px){
+  & .live-controls #opsLiveDevice{width:100%}
+  & #opsLiveRows{
+   --event-columns:calc(var(--ui-control) * 2) minmax(0,20%) minmax(0,26%) minmax(0,1fr);
+   &[data-view=time]{gap:0}
+   & .event-head,& .visit-event{
+    display:grid;grid-template-columns:var(--event-columns);align-items:center;gap:var(--ui-space-2);
+    padding:var(--ui-space-row) var(--ui-space-2);font-size:var(--ui-body)
+   }
+   & .event-head{background:#f1f1f3;font-weight:650;border-bottom:1px solid var(--ui-line);padding-block:var(--ui-space-1)}
+   & .event-head span{font-size:var(--ui-caption)}
+   & .visit-event:last-child{border:0}
+   & .visit-event>div{display:contents}
+   & .visit-event :is(time,small){font:500 var(--ui-body)/1.5 var(--ui-font);color:var(--ops-muted)}
+   & .visit-event strong{font-weight:650}
+   & .visit-event.live-fault strong{color:var(--ui-error)}
+   & .visit-card summary::after{align-self:center;margin:0 var(--ui-space-half)}
+   & .visit-card .visit-compact{grid-template-columns:8ch minmax(9em,1fr) auto;gap:var(--ui-space-2)}
+   & .visit-card .visit-status{justify-content:start;font-size:var(--ui-body)}
+   & .visit-card .visit-totals{grid-column:auto;gap:var(--ui-space-2);margin-right:var(--ui-space-2)}
+   & .visit-card .visit-totals span{min-width:6em}
+   & .visit-card .visit-totals span+span{padding-left:var(--ui-space-2)}
+   & .visit-card[open] summary{background:var(--ui-lilac);padding-inline:var(--log-pad)}
+   & .visit-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--ui-line)}
+   & .visit-flow{align-content:start;margin:0;border:0;border-right:1px solid var(--ui-line);padding:var(--ui-space-2)}
+   & .visit-detail{align-content:start;padding:var(--ui-space-2)}
+   & .visit-step{align-items:center}
+   & .visit-step strong{overflow-wrap:anywhere}
+   & .visit-line{grid-template-columns:minmax(0,auto) minmax(0,1fr)}
+   & .ops-live-row summary,& div.ops-live-row{grid-template-columns:auto 8ch minmax(0,22%) minmax(0,1fr);padding:0;gap:var(--ui-space-2)}
+   & .ops-live-row summary{cursor:pointer}
+   & .ops-live-row summary>span{display:flex;align-items:center;justify-content:space-between;gap:var(--ui-space-1)}
+   & .ops-live-row summary>span::after{content:"";background:var(--ui-chevron) center no-repeat;width:var(--ui-label-icon);height:var(--ui-label-icon);flex:none}
+   & .ops-live-row[open] summary>span::after{transform:rotate(180deg)}
+  }
+ }
 }
