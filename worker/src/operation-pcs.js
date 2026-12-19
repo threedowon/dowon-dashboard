@@ -3,7 +3,7 @@ const bad=(message,status=400)=>{throw Object.assign(Error(message),{status});};
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const sha=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),v=>v.toString(16).padStart(2,'0')).join('');
 const key=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
-const fields='id,project_id,name,created_at,revoked,last_seen,sampled_at,hostname,cpu_percent,memory_total,memory_available,disks';
+const fields='id,project_id,content_id,name,created_at,revoked,last_seen,sampled_at,hostname,cpu_percent,memory_total,memory_available,disks';
 export {validatePcAssignment} from './operation-enrollment.js';
 export async function pcSummary(db,projectId='',now=Date.now()){
  const rows=(await db.prepare(`SELECT ${fields} FROM operation_pcs WHERE (?='' OR project_id=?) ORDER BY name,id`).bind(projectId,projectId).all()).results;
@@ -49,12 +49,14 @@ export async function pcAdmin(route,req,db,readBody){
   const token=key();
   const programs=[];
   if(route==='/pcs'){
+   const contentId=input.contentId??null;
+   if(contentId!==null&&(typeof contentId!=='string'||!await db.prepare('SELECT id FROM operation_contents WHERE project_id=? AND id=?').bind(pc.project_id,contentId).first()))bad('프로젝트에 속한 콘텐츠를 선택하세요.');
    if(input.programs!==undefined&&(!Array.isArray(input.programs)||input.programs.length>10))bad('함께 등록할 프로그램은 최대 10개입니다.');
    for(const item of input.programs||[]){
     if(!item||typeof item!=='object'||Array.isArray(item))bad('프로그램 정보를 확인하세요.');
     programs.push(await prepareProgram(db,{...item,projectId:pc.project_id,pcId:pc.id,label:item.label||pc.name},url.origin,pc));
    }
-   await db.batch([db.prepare('INSERT INTO operation_pcs(id,project_id,name,token_hash,created_at) VALUES(?,?,?,?,?)').bind(pc.id,pc.project_id,pc.name,await sha(token),new Date().toISOString()),...programs.map(p=>p.statement)]);
+   await db.batch([db.prepare('INSERT INTO operation_pcs(id,project_id,content_id,name,token_hash,created_at) VALUES(?,?,?,?,?,?)').bind(pc.id,pc.project_id,contentId,pc.name,await sha(token),new Date().toISOString()),...programs.map(p=>p.statement)]);
   }else await db.prepare('UPDATE operation_pcs SET token_hash=? WHERE id=?').bind(await sha(token),pc.id).run();
   return {version:1,kind:'pc-monitor',pcId:pc.id,projectId:pc.project_id,name:pc.name,endpoint:url.origin,token,intervalSeconds:15,...(route==='/pcs'?{programs:programs.map(p=>p.connection)}:{})};
  }

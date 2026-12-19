@@ -78,3 +78,16 @@ test('A telemetry request authenticated before PC deletion cannot recreate delet
   for(const table of ['operation_devices','operation_events','operation_sessions','operation_alerts','operation_live_steps','operation_seen_boots'])assert.equal(f.db.sql.prepare(`SELECT count(*) n FROM ${table}`).get().n,0,source+' '+table);
  }
 });
+
+test('PC-only enrollment stores content in the selected project without creating a program',async t=>{
+ const f=await setup(t),body={projectId:'dfesta-japan',name:'Content PC',contentId:'SKZ'};
+ const r=await f.admin('pcs',body);
+ assert.equal(r.status,201);
+ const config=await r.json();
+ assert.deepEqual(config.programs,[]);
+ const summary=await (await operationsAdmin(new Request('https://api.3dowon.com/api/operations/summary?projectId=dfesta-japan&contentId=SKZ'),f.env)).json();
+ assert.equal(summary.pcs.find(p=>p.id===config.pcId).content_id,'SKZ');
+ assert.equal(summary.pcs.find(p=>p.id===f.pc.pcId).content_id,null);
+ assert.equal((await f.admin('pcs',{...body,contentId:'missing'})).status,400);
+ assert.equal(f.db.sql.prepare('SELECT count(*) n FROM operation_pcs').get().n,2);
+});
