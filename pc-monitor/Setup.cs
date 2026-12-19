@@ -7,18 +7,23 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
+[assembly: System.Reflection.AssemblyTitle(Setup.Name)]
+[assembly: System.Reflection.AssemblyProduct(Setup.Name)]
+
 internal static class Setup {
     internal static readonly string Root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"DowonPcMonitor");
     static readonly string App=Path.Combine(Root,"DowonMonitor.exe");
-    static readonly string Menu=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),"Dowon PC Monitor.lnk");
+    static readonly string Menu=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),Name+".lnk");
     const string Protocol=@"Software\Classes\dowon-monitor";
     const string Run=@"Software\Microsoft\Windows\CurrentVersion\Run";
-    const string Name="Dowon PC Monitor";
+    const string LegacyName="Dowon PC Monitor";
+    internal const string Name="3Dowon PC Monitor";
     static string Quoted {get{return "\""+App+"\"";}}
     internal static bool Startup {
-        get {return Registry.GetValue(@"HKEY_CURRENT_USER\"+Run,Name,null)!=null;}
+        get {return Registry.GetValue(@"HKEY_CURRENT_USER\"+Run,Name,null)!=null||Registry.GetValue(@"HKEY_CURRENT_USER\"+Run,LegacyName,null)!=null;}
         set {using(var k=Registry.CurrentUser.CreateSubKey(Run)){
             if(value)k.SetValue(Name,Quoted+" --tray");else k.DeleteValue(Name,false);
+            k.DeleteValue(LegacyName,false);
         }}
     }
     internal static string Parse(string input) {
@@ -26,18 +31,20 @@ internal static class Setup {
         return m.Success?m.Groups[1].Value.Replace("-","").ToUpperInvariant():"";
     }
     static bool Install(){
-        const string message="이 PC에 Dowon PC Monitor를 설치할까요?\n\n현재 계정에 설치하고 대시보드 연결 링크를 등록합니다.\n설치 후 대시보드에서 ‘진단 프로그램 열고 연결’을 누르세요.";
+        const string message="이 PC에 "+Name+"를 설치할까요?\n\n현재 계정에 설치하고 대시보드 연결 링크를 등록합니다.\n설치 후 대시보드에서 ‘진단 프로그램 열고 연결’을 누르세요.";
         if(MessageBox.Show(message,Name,MessageBoxButtons.OKCancel)!=DialogResult.OK)return false;
         bool first=!File.Exists(App);
         File.Copy(Application.ExecutablePath,App,true);
         using(var k=Registry.CurrentUser.CreateSubKey(Protocol)){
-            k.SetValue("","URL:Dowon PC Monitor");k.SetValue("URL Protocol","");
+            k.SetValue("","URL:"+Name);k.SetValue("URL Protocol","");
             using(var cmd=k.CreateSubKey(@"shell\open\command"))cmd.SetValue("",Quoted+" \"%1\"");
         }
         dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
         dynamic shortcut=shell.CreateShortcut(Menu);
         shortcut.TargetPath=App;shortcut.WorkingDirectory=Root;shortcut.Save();
-        if(first)Startup=true;
+        string oldMenu=Path.Combine(Path.GetDirectoryName(Menu),LegacyName+".lnk");
+        if(File.Exists(oldMenu)&&String.Equals((string)shell.CreateShortcut(oldMenu).TargetPath,App,StringComparison.OrdinalIgnoreCase))File.Delete(oldMenu);
+        Startup=first||Startup;
         return true;
     }
     internal static void Uninstall(){

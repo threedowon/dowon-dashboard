@@ -36,7 +36,7 @@ class Test {
     }
 }
 "@ | Set-Content $harness -Encoding UTF8
-    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /main:Test /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll /reference:System.Management.dll /reference:System.Security.dll /reference:Microsoft.CSharp.dll "/out:$exe" (Join-Path $root 'pc-monitor\Setup.cs') $client $harness
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /main:Test /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll /reference:System.Management.dll /reference:System.Security.dll /reference:Microsoft.CSharp.dll "/out:$exe" (Join-Path $root 'pc-monitor\Setup.cs') (Join-Path $root 'pc-monitor\MonitorIcon.cs') $client $harness
     if($LASTEXITCODE){throw 'Compilation failed.'}
     foreach($round in 1,2){
         $issued=Invoke-MonitorFixture 'pc-code' @{projectId=$project;pcId=$pc.pcId}

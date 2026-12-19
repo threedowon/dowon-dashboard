@@ -110,6 +110,32 @@ internal static class Collector {
 internal sealed class MonitorForm:Form {
     internal static readonly string FileName=Path.Combine(Setup.Root,"connection.dat");
     readonly NotifyIcon tray=new NotifyIcon();
+    readonly Icon[] trayIcons=new Icon[4],windowIcons=new Icon[4];
+    LinkState? linkState;
+    [DllImport("user32.dll")]
+    static extern uint InSendMessageEx(IntPtr reserved);
+    protected override void WndProc(ref Message message){
+        // The caption asks on the UI thread. Explorer requests icons across threads.
+        const int WM_GETICON=0x7F, ICON_BIG=1;
+        if(message.Msg==WM_GETICON&&linkState.HasValue&&!quit&&InSendMessageEx(IntPtr.Zero)!=0){
+            var icons=message.WParam==new IntPtr(ICON_BIG)?windowIcons:trayIcons;
+            message.Result=icons[(int)linkState.Value].Handle;
+            return;
+        }
+        base.WndProc(ref message);
+    }
+    void SetStatus(LinkState state,string message){
+        if(quit||IsDisposed||(linkState==state&&status.Text==message))return;
+        status.Text=message;
+        tray.Text=Text+" · "+message;
+        if(linkState==state)return;
+        int i=(int)state;
+        if(trayIcons[i]==null){
+            trayIcons[i]=MonitorIcon.Create(state,SystemInformation.SmallIconSize.Width);
+            windowIcons[i]=MonitorIcon.Create(state,SystemInformation.IconSize.Width);
+        }
+        linkState=state;tray.Icon=trayIcons[i];Icon=windowIcons[i];
+    }
     readonly Label status,project,content,pcName,cpu,ram,disk;
     readonly TextBox input=new TextBox();
     readonly Button connect=new Button(),disconnect=new Button();
@@ -128,13 +154,17 @@ internal sealed class MonitorForm:Form {
     void Display(){
         Identity();
         connect.Text=config==null?"연결":"연결 변경";disconnect.Enabled=config!=null;
-        status.Text=config==null?"연결 대기 중":"수신 확인 중…";
+        if(config==null)SetStatus(LinkState.Offline,"연결 안 됨");
+        else SetStatus(LinkState.Connecting,"수신 확인 중…");
     }
     void Receive(string code){ShowWindow();input.Text=code;if(code!="")Pair();}
     async void Pair(){
         if(pairing)return;
         string code=Setup.Parse(input.Text);
         if(code==""){MessageBox.Show(this,"16자리 연결 코드를 입력하세요.");return;}
+        var previous=linkState.Value;
+        string previousText=status.Text;
+        SetStatus(LinkState.Connecting,"연결 정보 확인 중…");
         pairing=true;connect.Enabled=disconnect.Enabled=input.Enabled=false;
         try{
             var preview=await Task.Run(()=>Collector.Post("pc-pair",new {action="preview",code}));
@@ -144,13 +174,13 @@ internal sealed class MonitorForm:Form {
             if(legacy.Length>0)notes.Add("기존 수집기의 실행과 자동 시작을 중지합니다.");
             notes.Add("이 PC의 상태를 대시보드에 전송할까요?");
             string details="프로젝트\t"+Collector.Text(preview,"projectName")+"\n담당 콘텐츠\t"+Content(preview)+"\nPC 이름\t"+Collector.Text(preview,"name");
-            if(!Confirm("연결 확인",details+"\n\n"+String.Join("\n",notes)))return;
+            if(!Confirm("연결 확인",details+"\n\n"+String.Join("\n",notes))){SetStatus(previous,previousText);return;}
             var result=await Task.Run(()=>Collector.Post("pc-pair",new {action="connect",code}));
             Collector.Save(FileName,result);config=result;session=Guid.NewGuid().ToString();seq=0;
             revoked=false;next=DateTime.MinValue;input.Clear();Display();
             foreach(string folder in legacy)Collector.Retire(folder);
-        }catch(WebException){MessageBox.Show(this,"코드가 만료되었거나 서버에 연결하지 못했습니다. 네트워크를 확인하고 새 코드를 받으세요.");}
-        catch(Exception e){MessageBox.Show(this,"연결 설정을 확인하세요.\n"+e.Message);}
+        }catch(WebException){SetStatus(config==null?LinkState.Error:previous,config==null?"연결 코드 확인 실패":previousText);MessageBox.Show(this,"코드가 만료되었거나 서버에 연결하지 못했습니다. 네트워크를 확인하고 새 코드를 받으세요.");}
+        catch(Exception e){SetStatus(LinkState.Error,"연결 설정 오류");MessageBox.Show(this,"연결 설정을 확인하세요.\n"+e.Message);}
         finally{pairing=false;connect.Enabled=input.Enabled=true;disconnect.Enabled=config!=null;}
     }
     async void Poll(){
@@ -169,21 +199,23 @@ internal sealed class MonitorForm:Form {
             if(quit)return;
             var usage=Collector.Usage(sample);cpu.Text=usage[0];ram.Text=usage[1];disk.Text=usage[2];
             if(current==null||current!=config||revoked||pairing)return;
+            if(linkState==LinkState.Error)SetStatus(LinkState.Connecting,"다시 연결 중…");
             var result=await Task.Run(()=>Collector.Post("pc-heartbeat",sample,Collector.Text(current,"token")));
-            if(current!=config||quit)return;
-            status.Text=Convert.ToBoolean(result["accepted"])?"대시보드 연결됨":"상태 수신 대기 중";
+            if(current!=config||quit||pairing)return;
+            if(Convert.ToBoolean(result["accepted"]))SetStatus(LinkState.Online,"대시보드 연결됨");
+            else SetStatus(LinkState.Connecting,"상태 수신 대기 중");
             var info=result["info"] as Json;
             if(info!=null&&info.Any(item=>Collector.Text(current,item.Key)!=Convert.ToString(item.Value))){
                 foreach(var item in info)current[item.Key]=item.Value;
                 Collector.Save(FileName,current);Identity();
             }
         }catch(WebException e){
-            if(current!=config)return;
+            if(current!=config||pairing||quit)return;
             var r=e.Response as HttpWebResponse;
             revoked=r!=null&&r.StatusCode==HttpStatusCode.Unauthorized;
             if(r!=null)r.Close();
-            status.Text=revoked?"등록 만료 · 새 코드로 연결하세요":"연결 실패 · 자동 재시도 중";
-        }catch(Exception){status.Text="상태 확인 실패 · 재시도 중";}
+            SetStatus(LinkState.Error,revoked?"등록 만료 · 새 코드로 연결하세요":"연결 실패 · 자동 재시도 중");
+        }catch(Exception){if(current!=null&&current==config&&!pairing)SetStatus(LinkState.Error,"상태 확인 실패 · 재시도 중");}
         finally{sending=false;next=current==config?DateTime.UtcNow.AddSeconds(15):DateTime.MinValue;}
     }
     static string Content(Json p){
@@ -204,7 +236,8 @@ internal sealed class MonitorForm:Form {
     }
     public MonitorForm(string code,bool hidden){
         // Native dialog metrics follow the Windows system font and display scaling.
-        Text="Dowon PC Monitor";Font=SystemFonts.MessageBoxFont;AutoScaleMode=AutoScaleMode.Font;
+        ShowIcon=false;ShowInTaskbar=true;
+        Text=Setup.Name;Font=SystemFonts.MessageBoxFont;AutoScaleMode=AutoScaleMode.Font;
         StartPosition=FormStartPosition.CenterScreen;MaximizeBox=false;AutoScroll=true;
         int unit=Font.Height;
         MinimumSize=new Size(18*unit,14*unit);
@@ -260,11 +293,15 @@ internal sealed class MonitorForm:Form {
             try{Setup.Uninstall();quit=true;Close();}catch(Exception ex){MessageBox.Show(ex.Message);}
         });
         menu.Items.Add("종료",null,(s,e)=>{if(!pairing){quit=true;Close();}});
-        tray.Icon=SystemIcons.Application;tray.Text=Text;tray.ContextMenuStrip=menu;tray.Visible=true;tray.DoubleClick+=(s,e)=>ShowWindow();
+        tray.ContextMenuStrip=menu;tray.DoubleClick+=(s,e)=>ShowWindow();
         FormClosing+=(s,e)=>{if(!quit&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}};
-        FormClosed+=(s,e)=>{tick.Stop();tray.Dispose();};
+        FormClosed+=(s,e)=>{
+            quit=true;tick.Stop();tray.Dispose();Icon=null;
+            foreach(var icon in trayIcons)if(icon!=null)icon.Dispose();
+            foreach(var icon in windowIcons)if(icon!=null)icon.Dispose();
+        };
         if(File.Exists(FileName))try{config=Collector.Read(FileName);}catch{MessageBox.Show("연결 설정을 읽지 못했습니다. 새 코드로 연결하세요.");}
-        Display();
+        Display();tray.Visible=true;
         tick.Tick+=(s,e)=>Poll();
         Shown+=(s,e)=>{if(hidden)Hide();if(code!="")Receive(code);tick.Start();Poll();};
     }

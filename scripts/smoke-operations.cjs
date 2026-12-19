@@ -45,7 +45,7 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const port=server.address().port;
  await app.whenReady();session.defaultSession.webRequest.onBeforeRequest((details,callback)=>callback({cancel:!details.url.startsWith('http://127.0.0.1:'+port)&&!details.url.startsWith('data:')&&!details.url.startsWith('blob:')}));
- const pcDownloads=[];session.defaultSession.on('will-download',(_event,item)=>{if(!item.getFilename().startsWith('Dowon-PC-Monitor'))return;const target=path.join(require('node:os').tmpdir(),'pc-installer-smoke-'+crypto.randomUUID()+'.exe');item.setSavePath(target);item.once('done',(_e,state)=>{if(state==='completed')pcDownloads.push(target);});});
+ const pcDownloads=[];session.defaultSession.on('will-download',(_event,item)=>{if(!item.getFilename().startsWith('3Dowon PC Monitor'))return;const target=path.join(require('node:os').tmpdir(),'pc-installer-smoke-'+crypto.randomUUID()+'.exe');item.setSavePath(target);item.once('done',(_e,state)=>{if(state==='completed')pcDownloads.push(target);});});
  const win=new BrowserWindow({show:false,width:1440,height:1000,webPreferences:{backgroundThrottling:false}}),errors=[];
  win.webContents.on('console-message',(_e,level,message)=>{if(level===3&&/Uncaught/.test(message)){errors.push(message);console.error(message);}});
  const address='http://127.0.0.1:'+port;

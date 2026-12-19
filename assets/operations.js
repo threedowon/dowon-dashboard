@@ -225,7 +225,7 @@
    node('span',project().name+' › '+(contents().find(c=>c.id===pc.content_id)?.name||'프로젝트 공용')),status);
   const actions=node('div',undefined,'ui-stack'),launch=node('button','진단 프로그램 열고 연결','btn ops-primary');
   const download=node('a','진단 프로그램 다운로드','btn ui-button');
-  download.href='downloads/pc-monitor-setup.exe?v=37223f92';download.download='Dowon-PC-Monitor.exe';
+  download.href='downloads/pc-monitor-setup.exe?v=43498d94';download.download='3Dowon PC Monitor.exe';
   const code=node('strong','…','ui-heading'),renew=node('button','새 코드 받기','btn'),later=node('button','나중에 연결하기','btn');
   const manual=node('div',undefined,'ui-stack'),footer=node('div',undefined,'ui-actions');
   manual.append(node('span','다른 PC에서는 진단 프로그램에 이 코드를 입력하세요.','ui-caption'),code);
