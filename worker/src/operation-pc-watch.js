@@ -1,11 +1,12 @@
+import {PC_TIMEOUT_SECONDS,pcResponseStatus} from './operation-pcs.js';
 import {noticeHeader,bold,durationText,escapeHtml} from './operation-notice.js';
 
 export function pcNotice(pc,kind,at,startedAt,restored,env){
  const url=new URL(env.DASHBOARD_URL||'https://dashboard.3dowon.com/');url.search='';url.searchParams.set('opsProject',pc.project_id);url.searchParams.set('opsPage','programs');url.hash='operations';
  const offline=kind==='offline',duration=restored?durationText(startedAt,at):null;
  return {format:'HTML',text:[noticeHeader(offline?'🔴':restored?'✅':'🟢',offline?'PC 응답 없음':restored?'PC 다시 연결됨':'PC 연결됨',pc.project_name,pc.content_names,at),
-  '🖥️ PC: '+bold(pc.name)+(pc.hostname&&pc.hostname!==pc.name?'\n💻 컴퓨터: '+bold(pc.hostname):''),
-  offline?bold('90초 이상 PC 응답이 없습니다.')+'\nPC 전원·네트워크·수집기 실행 상태를 확인하세요.\n전원 꺼짐 여부를 확정하는 알림은 아닙니다.':restored?'PC의 응답이 정상적으로 재개되었습니다.':'PC 상태 수집이 시작되었습니다.',
+  '🖥️ PC: '+bold(pc.name),
+  offline?bold(PC_TIMEOUT_SECONDS+'초 이상 PC 응답이 없습니다.')+'\nPC 전원·네트워크·수집기 실행 상태를 확인하세요.\n전원 꺼짐 여부를 확정하는 알림은 아닙니다.':restored?'PC의 응답이 정상적으로 재개되었습니다.':'PC 상태 수집이 시작되었습니다.',
   duration?'⏱️ 응답 중단 시간: '+bold(duration):'',
   '<a href="'+escapeHtml(url.href)+'">Dashboard에서 PC 상태 보기</a>'
  ].filter(Boolean).join('\n\n')};
@@ -18,7 +19,7 @@ export async function runPcWatch(env,send,{clock=()=>Date.now(),transport=fetch,
   (SELECT group_concat(name,' · ') FROM (SELECT DISTINCT c.name AS name FROM operation_devices d JOIN operation_contents c ON c.id=d.content_id AND c.project_id=d.project_id WHERE d.pc_id=pc.id AND d.revoked=0 ORDER BY c.name)) AS content_names
   FROM operation_pcs pc JOIN operation_projects p ON p.id=pc.project_id WHERE pc.revoked=0 AND p.archived_at IS NULL AND pc.last_seen IS NOT NULL AND (? IS NULL OR pc.id=?)`).bind(pcId,pcId).all()).results;
  for(const pc of pcs){
-  const kind=now-Date.parse(pc.last_seen)<90000?'online':'offline';if(pc.alert_state===kind)continue;
+  const kind=pcResponseStatus(pc.last_seen,now);if(pc.alert_state===kind)continue;
   const parent=kind==='online'&&pc.alert_state==='offline'&&pc.alert_notice_id?await db.prepare("SELECT id,started_at FROM operation_pc_notices WHERE id=? AND kind='offline'").bind(pc.alert_notice_id).first():null;
   const id=crypto.randomUUID(),at=kind==='online'?pc.last_seen:new Date(now).toISOString(),started=kind==='offline'?pc.last_seen:parent?.started_at||null;
   const message=JSON.stringify(pcNotice(pc,kind,at,started,pc.alert_state==='offline',env));

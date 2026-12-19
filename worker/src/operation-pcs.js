@@ -5,10 +5,14 @@ const sha=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA
 const key=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
 const fields='id,pairing_revision,project_id,content_id,name,created_at,revoked,last_seen,sampled_at,hostname,cpu_percent,memory_total,memory_available,disks';
 export {validatePcAssignment} from './operation-enrollment.js';
+export const PC_TIMEOUT_SECONDS=60;
+export function pcResponseStatus(lastSeen,now){
+ return now-Date.parse(lastSeen)<PC_TIMEOUT_SECONDS*1000?'online':'offline';
+}
 export async function pcSummary(db,projectId='',now=Date.now()){
  const rows=(await db.prepare(`SELECT ${fields} FROM operation_pcs WHERE (?='' OR project_id=?) ORDER BY name,id`).bind(projectId,projectId).all()).results;
  return rows.map(p=>{
-  p.status=p.revoked?'archived':!p.last_seen?'unconnected':now-Date.parse(p.last_seen)<90000?'online':'offline';
+  p.status=p.revoked?'archived':!p.last_seen?'unconnected':pcResponseStatus(p.last_seen,now);
   p.disks=JSON.parse(p.disks);
   p.disk_warning=p.status==='online'&&p.disks.some(d=>d.free/d.total<0.1);
   // Stale values are never presented as current resource measurements.

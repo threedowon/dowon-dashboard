@@ -173,8 +173,9 @@ internal sealed class MonitorForm:Form {
             if(config!=null)notes.Add("연결하면 현재 PC의 기존 연결이 교체됩니다.");
             if(legacy.Length>0)notes.Add("기존 수집기의 실행과 자동 시작을 중지합니다.");
             notes.Add("이 PC의 상태를 대시보드에 전송할까요?");
-            string details="프로젝트\t"+Collector.Text(preview,"projectName")+"\n담당 콘텐츠\t"+Content(preview)+"\nPC 이름\t"+Collector.Text(preview,"name");
-            if(!Confirm("연결 확인",details+"\n\n"+String.Join("\n",notes))){SetStatus(previous,previousText);return;}
+            using(var dialog=ConnectionDialog(preview,notes)){
+                if(dialog.ShowDialog(this)!=DialogResult.Yes){SetStatus(previous,previousText);return;}
+            }
             var result=await Task.Run(()=>Collector.Post("pc-pair",new {action="connect",code}));
             Collector.Save(FileName,result);config=result;session=Guid.NewGuid().ToString();seq=0;
             revoked=false;next=DateTime.MinValue;input.Clear();Display();
@@ -233,6 +234,31 @@ internal sealed class MonitorForm:Form {
         var value=new Label{AutoSize=true,Text=text,UseMnemonic=false,Margin=gap,Anchor=AnchorStyles.Left|AnchorStyles.Right};
         grid.Controls.Add(label,0,index);grid.Controls.Add(value,1,index);
         return value;
+    }
+    internal static Form ConnectionDialog(Json preview,List<string> notes){
+        var dialog=new Form{Text="연결 확인",Font=SystemFonts.MessageBoxFont,AutoScaleMode=AutoScaleMode.Font,
+            ShowIcon=false,ShowInTaskbar=false,MinimizeBox=false,MaximizeBox=false,
+            FormBorderStyle=FormBorderStyle.FixedDialog,StartPosition=FormStartPosition.CenterParent};
+        var grid=new TableLayoutPanel{Dock=DockStyle.Top,AutoSize=true,ColumnCount=2,Padding=new Padding(12),BackColor=SystemColors.Window,ForeColor=SystemColors.WindowText};
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+        Row(grid,"프로젝트",Collector.Text(preview,"projectName"));
+        Row(grid,"담당 콘텐츠",Content(preview));
+        Row(grid,"PC 이름",Collector.Text(preview,"name"));
+        foreach(string note in notes){
+            var line=new Label{AutoSize=true,Text=note,UseMnemonic=false,Margin=new Padding(0,8,0,2),Anchor=AnchorStyles.Left|AnchorStyles.Right};
+            grid.Controls.Add(line,0,grid.RowCount++);grid.SetColumnSpan(line,2);
+        }
+        var buttons=new FlowLayoutPanel{Dock=DockStyle.Bottom,AutoSize=true,FlowDirection=FlowDirection.RightToLeft,Padding=new Padding(8)};
+        var yes=new Button{Text="예(&Y)",DialogResult=DialogResult.Yes,FlatStyle=FlatStyle.System,AutoSize=true};
+        var no=new Button{Text="아니요(&N)",DialogResult=DialogResult.No,FlatStyle=FlatStyle.System,AutoSize=true};
+        buttons.Controls.Add(no);buttons.Controls.Add(yes);
+        dialog.AcceptButton=no;dialog.CancelButton=no;
+        dialog.Controls.Add(grid);dialog.Controls.Add(buttons);
+        dialog.ClientSize=new Size(dialog.Font.Height*20,grid.Height+buttons.Height);
+        dialog.Load+=(s,e)=>dialog.ClientSize=new Size(dialog.ClientSize.Width,grid.Height+buttons.Height);
+        dialog.ActiveControl=no;
+        return dialog;
     }
     public MonitorForm(string code,bool hidden){
         // Native dialog metrics follow the Windows system font and display scaling.
