@@ -177,6 +177,7 @@
   if(focusPage&&location.hash==='#operations'){$(directory?'opsProjectsPage':detail?'opsPcPage':compact?'opsBackToList':'opsPageTitle').focus({preventScroll:true});root.scrollIntoView({block:'start',behavior:'instant'});focusPage=false;}
  }
  const iconPaths={
+  update:'M21.5 12a9.5 9.5 0 1 1-19 0 9.5 9.5 0 1 1 19 0 M12 17V7m-4 4 4-4 4 4',
   document:'M5 3h9l5 5v13H5z M14 3v6h5',
   more:'M4 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0 1 1 0 1 0-2 0',
   edit:'M4 16 16 4l4 4L8 20H4z M14 6l4 4 M12 20h9',
@@ -399,6 +400,13 @@
     const version=node('small','v'+d.app_version,'ui-caption');
     version.title='마지막 보고 버전 '+d.app_version;
     a.append(version);
+    checkRelease(d).then(release=>{
+     if(!release.url||!a.isConnected)return;
+     const mark=node('span',undefined,'pc-update');
+     mark.title='업데이트 가능 · v'+release.version;
+     mark.append(icon('update'),node('span',mark.title,'sr-only'));
+     a.append(mark);
+    });
    }
    name.append(a);
    row.onclick=e=>{if(!e.target.closest('a'))a.click();};
@@ -487,7 +495,10 @@
   const local=node('div',undefined,'ui-field'),buttons=node('div',undefined,'ui-actions');
   const launch=node('button','진단 프로그램 열고 연결','btn ops-primary');
   const download=node('a','진단 프로그램 다운로드','btn ui-button');
-  download.href='downloads/pc-monitor-setup.exe?v=pc-history-1';download.download='3Dowon PC Monitor.exe';
+  // Installer build timestamp (KST) from the Windows PE header.
+  const monitorBuild='20261220.005122';
+  download.href='downloads/pc-monitor-setup.exe?v='+monitorBuild;
+  download.download='3Dowon PC Monitor-build-'+monitorBuild+'.exe';
   download.prepend(icon('download'));
   buttons.append(launch,download);
   local.append(node('strong','이 PC에서 연결'),buttons,node('span','처음이라면 진단 프로그램을 설치한 뒤 열고 연결하세요.','ui-caption'));

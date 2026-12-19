@@ -10,13 +10,21 @@ export function validProgram(p){
    p.filename.endsWith('.exe') && typeof p.name==='string' && p.name.trim() && p.name.length<=70 &&
    typeof p.description==='string' && p.description.length<=160;
 }
+// Change only the suggested download name. GitHub and mirror keys stay stable.
+export function downloadName(p,file){
+ const stem=p.filename.slice(0,-4);
+ if(!file.version)return p.filename.replace(/\.exe$/,'-build-'+file.id+'.exe');
+ const suffix='-v'+file.version;
+ if(stem.endsWith(suffix)||stem.endsWith('-'+file.version))return p.filename;
+ return stem+suffix+'.exe';
+}
 export function filesFor(p,assets,notes={}){
  const stem=p.filename.slice(0,-4);
  return assets.filter(a=>a.state==='uploaded' && a.size>0 && a.name.endsWith('.exe') &&
    (a.name===p.filename || (a.name.startsWith(stem+'-') && version.test(a.name.slice(stem.length+1,-4)))))
  .map(a=>{
    const current=a.name===p.filename;
-   const v=current?(a.label||'').match(/\b\d{1,9}(?:\.\d{1,9}){1,3}(?= UTC$|$)/)?.[0]:a.name.slice(stem.length+1,-4);
+   const v=current?(a.label||'').match(/\bv?(\d{1,9}(?:\.\d{1,9}){1,3})(?= UTC$|$)/i)?.[1]:a.name.slice(stem.length+1,-4);
    const note=notes?.[a.digest];
    return {current,version:v||null,id:a.id,name:a.name,size:a.size,date:a.created_at,digest:a.digest,
      notes:a.digest&&typeof note==='string'?note.slice(0,4000):''};
@@ -105,6 +113,6 @@ export async function software(req,env,cors,sessionToken){
      res=new Response(object.body);
    }else res=await github(p.repo,'assets/'+file.id,await tokens.get(p.repo),true);
    if(!res.ok)throw Error('download');
-   return new Response(res.body,{headers:{...cors,'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="'+file.name+'"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+   return new Response(res.body,{headers:{...cors,'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="'+downloadName(p,file)+'"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
  }catch{return reply({error:'파일을 가져오지 못했습니다. GitHub 릴리스에서 확인하세요.'},502);}
 }

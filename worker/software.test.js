@@ -1,6 +1,7 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {filesFor,validProgram,software} from './src/software.js';
+import {downloadName,filesFor,validProgram,software} from './src/software.js';
 import worker from './src/index.js';
 const p={id:'signal-tester',name:'Signal Tester',repo:'dfesta-japan',tag:'windows-tools',description:'',filename:'Signal-Tester.exe'};
 const asset={id:123,state:'uploaded',size:2,name:p.filename,label:'Signal-Tester 1.4.25',digest:'sha256:'+'f'.repeat(64)};
@@ -24,7 +25,11 @@ test('private mirror serves only listed EXEs when release access is unavailable'
  const get=path=>software(new Request('https://api.3dowon.com/api/software'+path),env,{});
  const list=await (await get('')).json();
  assert.equal(list[0].files.length,2);
- for(const id of [123,222])assert.equal(await (await get('/signal-tester/'+id+'/file')).text(),'MZ');
+ for(const [id,version] of [[123,'1.4.25'],[222,'1.4.24']]){
+  const response=await get('/signal-tester/'+id+'/file');
+  assert.equal(response.headers.get('Content-Disposition'),'attachment; filename="Signal-Tester-v'+version+'.exe"');
+  assert.equal(await response.text(),'MZ');
+ }
  for(const id of [333,444])assert.equal((await get('/signal-tester/'+id+'/file')).status,404);
 });
 test('software alerts require the relay key and limit the message to a dashboard run',async t=>{
@@ -43,4 +48,20 @@ test('software alerts require the relay key and limit the message to a dashboard
  assert.match(sent[0].text,/테스트/);
  assert.match(sent[1].text,/동기화 실패/);
  assert.ok(sent.every(m=>m.chat_id==='chat'&&m.text.endsWith('https://github.com/threedowon/dowon-dashboard/actions/runs/123')));
+});
+
+test('EXE downloads use reported release versions and fall back to a distinct build ID',()=>{
+ const player={...p,filename:'SceneCast-Player.exe'};
+ const [latest]=filesFor(player,[{...asset,name:player.filename,label:'SceneCast Player v1.1.42'}]);
+ assert.equal(downloadName(player,latest),'SceneCast-Player-v1.1.42.exe');
+ assert.equal(downloadName(player,{...latest,version:null}),'SceneCast-Player-build-123.exe');
+ assert.equal(downloadName({...player,filename:'SceneCast-Player-v1.1.42.exe'},latest),'SceneCast-Player-v1.1.42.exe');
+});
+
+test('PC Monitor download build matches the published installer timestamp in Korea',()=>{
+ const exe=readFileSync(new URL('../downloads/pc-monitor-setup.exe',import.meta.url));
+ const seconds=exe.readUInt32LE(exe.readUInt32LE(60)+8);
+ const stamp=new Date((seconds+9*3600)*1000).toISOString().slice(0,19).replace(/[-:]/g,'').replace('T','.');
+ const ui=readFileSync(new URL('../assets/operations.js',import.meta.url),'utf8');
+ assert.ok(ui.includes("const monitorBuild='"+stamp+"'"),'Update monitorBuild to '+stamp);
 });

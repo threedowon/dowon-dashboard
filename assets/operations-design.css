@@ -53,6 +53,8 @@ html[data-active-page=operations] {
   & #opsPcGroups .pc-program-empty{padding:var(--ui-space-2);width:100%;background:white}
   & #opsPcGroups table.pc-members td a.pc-program-name{
    display:flex;align-items:center;gap:var(--ui-icon-gap);min-width:0;max-width:100%;
+   & .pc-update{display:inline-flex;align-items:center;flex:none;color:#6655a4}
+   & .pc-update svg{width:var(--ui-label-icon);height:var(--ui-label-icon);stroke-width:2;stroke-linecap:round}
    & .pc-program-label,& small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
    & small{color:var(--ops-muted);font-weight:400;flex:none;max-width:50%}
   }
