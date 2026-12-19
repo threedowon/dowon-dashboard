@@ -665,31 +665,62 @@
   try{return await window.SoftwareCenter.release(d);}
   catch{return {label:'비교 불가'};}
  }
- function renderMemberList(list,pcId){
+ function memberUpdate(d,release){
+  const panel=$('opsRelease').cloneNode(true);
+  panel.removeAttribute('id');
+  panel.classList.add('pc-update-panel');
+  panel.hidden=false;
+  const versions=panel.querySelector('#opsVersions'),download=panel.querySelector('#opsLatest');
+  versions.removeAttribute('id');download.removeAttribute('id');
+  versions.textContent='v'+d.app_version+' → v'+release.version;
+  download.href=release.url;
+  download.setAttribute('aria-label',programName(d)+' v'+release.version+' 다운로드');
+  return panel;
+ }
+ async function renderMemberList(list,pcId){
   const members=data.devices.filter(d=>!d.revoked&&d.pc_id===pcId);
   list.parentNode.querySelector('.pc-count').textContent=members.length;
+  const requestId=list.requestId=1+(list.requestId||0);
+  if(!list.childNodes.length&&members.length)list.append(node('p','버전 확인 중…','ui-caption'));
+  const releases=await Promise.all(members.map(checkRelease));
+  if(!list.isConnected||list.requestId!==requestId)return;
+  // Skip unchanged refreshes to preserve native disclosure state and keyboard focus.
+  const signature=JSON.stringify(members.map((d,i)=>[d.id,d.label,d.program_name,d.app_version,d.status,d.receiving,releases[i]]));
+  if(list.signature===signature)return;
+  list.signature=signature;
+  const opened=list.querySelector('details[open]')?.dataset.device;
+  const focus=document.activeElement,focused=list.contains(focus)?focus.closest('details')?.dataset.device:null;
   const fragment=document.createDocumentFragment();
-  for(const d of members){
-   const row=link('',{page:'program',device:d.id},'pc-program-link');
-   if(route.page==='program'&&route.device===d.id)row.setAttribute('aria-current','true');
-   row.addEventListener('click',e=>{if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey)pcDialog.classList.remove('show-pc');});
+  for(const [i,d] of members.entries()){
+   const release=releases[i],available=!!release.url;
+   const group=node(available?'details':'div',undefined,'pc-program-item');
+   group.dataset.device=d.id;
+   const row=node(available?'summary':'div',undefined,'pc-program-row');
    const name=programName(d),duplicate=members.some(m=>m.id!==d.id&&m.program_name===d.program_name);
    const title=node('strong',duplicate&&name!==d.label?name+' · '+d.label:name);
    title.title=title.textContent;
-   const identity=node('div');
+   const identity=node('span');
    identity.append(title);
    if(d.app_version)identity.append(node('small','v'+d.app_version,'ui-caption'));
    const signal=d.receiving?'online':d.status==='disconnected'?'offline':'idle';
-   const pill=node('span','확인 중','ui-caption');
-   row.append(responseDot(signal,d.receiving?'수신 중':stateNames[d.status]),identity,pill,icon('right'));
-   checkRelease(d).then(r=>{pill.textContent=r.label;pill.classList.toggle('available',!!r.url);});
-   fragment.append(row);
+   const pill=node('span',release.label,'ui-caption');
+   row.append(responseDot(signal,d.receiving?'수신 중':stateNames[d.status]),identity,pill);
+   group.append(row);
+   if(available){
+    group.name='pc-program-updates';
+    group.open=opened===d.id;
+    pill.classList.add('available');
+    row.append(icon('right'));
+    group.append(memberUpdate(d,release));
+   }
+   fragment.append(group);
   }
   if(!members.length)fragment.append(node('p','연결된 프로그램이 없습니다.'));
-  const focused=document.activeElement;
-  const focusedUrl=list.contains(focused)?focused.href:null;
   list.replaceChildren(fragment);
-  if(focusedUrl)[...list.children].find(a=>a.href===focusedUrl)?.focus({preventScroll:true});
+  if(focused){
+   const item=[...list.children].find(el=>el.dataset.device===focused);
+   item?.querySelector(focus.matches('a')?'a':'summary')?.focus({preventScroll:true});
+  }
  }
  const editForm=$('opsEditForm'),editStatus=$('opsEditStatus');
  $('opsLatest').prepend(icon('download'));
