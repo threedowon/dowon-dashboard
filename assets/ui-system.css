@@ -37,6 +37,28 @@
     }
   }
 
+  .session-badge {display:none}
+  html[data-signed-in] {
+    & .session-badge {
+      display:inline-flex;align-items:center;align-self:center;gap:var(--ui-space-half);
+      background:var(--ui-paper);color:var(--ui-ink);border-radius:var(--ui-radius);
+      padding-inline:var(--ui-space-1);white-space:nowrap;
+      font:600 var(--ui-caption)/1.5 var(--ui-font);
+    }
+    & .session-badge::before {
+      content:"";width:var(--ui-space-1);height:var(--ui-space-1);
+      border-radius:50%;background:var(--ui-ok);
+    }
+    & :is(.retro-page-menu,.sw-tools,#dashboardSession) {flex-wrap:wrap}
+    & #operationsPage > .session-badge {justify-self:end;align-self:flex-end;grid-column:1/-1}
+    & .retro-page-menu > .session-badge {margin-inline-start:auto}
+    & #dashboardSession {display:inline-flex;align-items:center;gap:var(--ui-space-1)}
+    & :is(#transferConnect,#archiveConnect,#pdfConnect,#ideasConnect,#sketchLogin,#sketchEditorLogin,
+      #connectGithub,#opsLogin,#swLogin,#inboxLogin,#memoConnect,
+      [data-target="transferConnect"],[data-target="archiveConnect"],[data-target="pdfConnect"],
+      [data-target="sketchLogin"]) {display:none!important}
+  }
+
   /* Theme font shorthands reset numeric variants, including on form controls.
      Keep code editing and illustration lettering independent. */
   :where(body, body *):not(:where(#sketchSource, .sketch-code-view pre, .sketch-code-view pre *, .room-hint text)) {

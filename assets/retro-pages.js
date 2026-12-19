@@ -52,7 +52,9 @@
     const viewMenu=addMenu('View',[...(key==='pdf'?[['Grid view',()=>$('pdfGridView').click()],['List view',()=>$('pdfListView').click()]]:[]),['Maximize / Restore',()=>controls.querySelector('[data-maximize]').click()],['Back to Home',home]]);
     addMenu('Help',[[config[0]+' Help',()=>showHelp(config)]]);
     const status=make('footer','retro-page-status');status.append(make('span',null,config[0]),make('span',null,'Workspace'));
-    section.append(header,menu,body,status);
+    section.append(header,menu,body);
+    if(key==='transfers')menu.append($('transferConnect'));
+    else section.append(status);
     if(key==='ideas'){
       // Move the existing controls, retaining their listeners and selection state.
       const toolbar=body.querySelector('.ideas-toolbar'),projects=body.querySelector('.ideas-project-row');
@@ -95,11 +97,8 @@
     $('pdfPage').querySelector('.retro-titlebar>img').src='assets/pdf-file.svg';
   }
   // Decorative icons reuse the existing desktop artwork; all actions keep their original handlers.
-  for(const [page,icon] of [['transfersPage','transfers']]){
-    const heading=$(page)?.querySelector('.placeholder-heading>div:first-child');if(heading){heading.classList.add('retro-icon-heading');const img=make('img','retro-heading-icon');img.src='assets/dashboard-objects/retro-v1/'+icon+'.png';img.alt='';heading.prepend(img);}
-  }
   $('transferUpload')?.classList.remove('primary');
-  document.querySelectorAll('#transfersPage .retro-heading-icon,#transfersPage>.retro-titlebar>img').forEach(img=>img.src='assets/transfer-floppies.svg');
+  document.querySelectorAll('#transfersPage>.retro-titlebar>img').forEach(img=>img.src='assets/transfer-floppies.svg');
   localize();window.addEventListener('hashchange',localize);
   // Only labels of known controls are localized; user content and canvas nodes are never visited.
   for(const id of ['projectOverview','projectDetail','pdfPage','transfersPage']){

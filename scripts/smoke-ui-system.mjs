@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const origin = 'http://localhost';
+const signedIn = process.argv.includes('--signed-in');
+const origin = signedIn ? 'https://dashboard.3dowon.com' : 'http://localhost';
 // Exercise real toolbar fields as well as the synthetic components on empty pages.
 function inconsistentControls(element) {
   const height = innerWidth <= 760 ? 36 : 40;
@@ -25,6 +26,11 @@ try {
     await page.addInitScript(value => localStorage.setItem('workspace.homeGraphic', value), mode);
     await page.route('**/*', async route => {
       const url = new URL(route.request().url());
+      if (signedIn && ['https://api.3dowon.com/api/me', 'https://api.3dowon.com/api/transfers'].includes(url.href)) {
+        return route.fulfill({ json: url.pathname === '/api/me' ? { login: 'test' } : { documents: [] }, headers: {
+          'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true'
+        } });
+      }
       const path = resolve(root, '.' + (url.pathname === '/' ? '/index.html' : url.pathname));
       if (url.origin === origin && path.startsWith(root) && !path.includes(sep + '.') &&
           /\.(html|js|css|woff2|png|svg|webp|ico)$/.test(path) && existsSync(path)) {
@@ -34,6 +40,7 @@ try {
     });
     await page.goto(origin + '/#home');
     await page.waitForSelector('html[data-home-graphic="' + mode + '"]');
+    if (signedIn) await page.waitForSelector('html[data-signed-in]');
     await page.evaluate(() => document.fonts.load('400 16px "Pretendard Variable"', '한글 ABC 0123456789'));
     const digitWidths = await page.evaluate(() => {
       const probe = document.createElement('span');
@@ -55,6 +62,15 @@ try {
         await page.evaluate(id => { location.hash = id; }, screen);
         const panel = page.locator('[data-screen="' + screen + '"]');
         await panel.waitFor({ state: 'visible' });
+        assert.equal(await panel.locator('.session-badge:visible').count(), Number(signedIn), mode + ' ' + screen + ' ' + width);
+        if (screen === 'transfers') {
+          assert.equal(await panel.locator('.library-toolbar').evaluate(n => getComputedStyle(n).backgroundColor), 'rgba(0, 0, 0, 0)');
+          assert.equal(await panel.locator('.page-intro,.transfer-footnote,.retro-page-status').count(), 0);
+          if (signedIn) {
+            assert.equal(await panel.locator('.session-badge').innerText(), 'Signed in');
+            assert.equal(await panel.locator('#transferConnect').isVisible(), false);
+          }
+        }
         const metrics = await panel.evaluate(async element => {
           await document.fonts.ready;
           await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));

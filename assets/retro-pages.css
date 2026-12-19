@@ -188,10 +188,6 @@ html:not([data-active-page="home"]) dialog :is(input,select,textarea){border-rad
 /* Temporary transfers use a classic file table, with live expiry labels. */
 @media screen {
 
-#transfersPage .placeholder-heading{align-items:center}
-#transfersPage .retro-icon-heading .retro-heading-icon{object-fit:contain;border-right:1px solid #666}
-
-#transfersPage .page-intro{color:#111}
 #transfersPage .library-toolbar{display:flex;align-items:center;flex-wrap:wrap;border:0;background:none}
 #transfersPage .library-toolbar>label{order:2;display:flex;align-items:center;max-width:none;white-space:nowrap}
 #transfersPage #transferUpload,#transfersPage #transferRefresh{display:inline-flex;align-items:center;}
@@ -222,30 +218,39 @@ html:not([data-active-page="home"]) dialog :is(input,select,textarea){border-rad
 
 #transfersPage .transfer-error{display:block;color:#a31313;overflow-wrap:anywhere}
 #transfersPage .transfer-empty{text-align:center;color:#555}
-#transfersPage .transfer-footnote{display:flex;align-items:center;border-top:1px solid #aaa;}
-#transfersPage .transfer-footnote>span{display:inline-flex;align-items:center;justify-content:center;background:#0000aa;color:#fff;border:1px solid #000080;box-shadow:inset 2px 2px #9292ff;border-radius:50%;width:30px;height:30px;flex:0 0 30px}
 
 #transfersPage {
-  --ui-bookmark: #fff17a;
+  --ui-bookmark:#ffe885;
+  & .retro-page-menu {align-items:center;flex-wrap:wrap;gap:var(--ui-space-1)}
+  & #transferConnect {margin-inline-start:auto}
+  & .session-badge {background:transparent;gap:var(--ui-space-1)}
+  & .retro-page-menu summary {font:600 var(--ui-body)/1.5 var(--ui-font);padding-inline:var(--ui-inset)}
+  & .library-toolbar .btn {gap:var(--ui-space-1)}
+  html[data-home-graphic=card] .main > &[data-screen] {
+    --ui-ink:#142440;--card-ink:var(--ui-ink);--card-paper:#faf8f0;
+    color:var(--ui-ink);
+    /* Subtle paper grain confined to the binder sheet. */
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' opacity='.045' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+    & .retro-page-menu {padding-bottom:var(--ui-space-1)}
+    & .retro-page-body {padding-block:var(--ui-space-2) 0;gap:var(--ui-space-2)}
+    & .library-toolbar {background:transparent;border:0;box-shadow:none}
+    & .transfer-dropzone {padding:calc(var(--ui-space-3) + var(--ui-space-1)) var(--ui-space-2)}
+    & .transfer-table tr th {padding:var(--ui-space-1) var(--ui-space-2);font-weight:600;background:#d1d0cb;color:var(--ui-ink)}
+    & .transfer-table tr td.transfer-empty {padding:var(--ui-page) var(--ui-space-2);color:var(--ui-ink)}
+    & .transfer-list {background:transparent}
+  }
   & .retro-page-body {display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--ui-page);padding:var(--ui-page)}
   & .retro-page-body > :is(div,p), & #transfersTitle, & .page-intro {margin:0}
-  & .placeholder-heading {flex-wrap:wrap;gap:var(--ui-space-2)}
-  /* Reserve the floppy illustration's own column without offsetting wrapped controls. */
-  & .retro-icon-heading {padding:0;min-height:0}
-  html[data-home-graphic=pixel] & .retro-icon-heading {display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:var(--ui-space-2);align-items:center}
-  & .retro-icon-heading .retro-heading-icon {position:static;grid-row:1/3;width:calc(2 * var(--ui-control));height:auto;padding-right:var(--ui-space-2)}
   & #transfersTitle {font:700 var(--ui-title)/1.3 var(--ui-font);margin-bottom:var(--ui-space-1)}
   & .library-toolbar {padding:0;gap:var(--ui-space-1)}
   & .library-toolbar>label {margin-left:auto;gap:var(--ui-space-1)}
   & #transferMinutes {width:auto}
   & #transferRetry {justify-self:start}
   & .transfer-dropzone {padding:var(--ui-page);border-radius:var(--ui-card-radius)}
-  & .transfer-dropzone>div, & .transfer-footnote, & .transfer-file {gap:var(--ui-space-1)}
+  & .transfer-dropzone>div, & .transfer-file {gap:var(--ui-space-1)}
   & .transfer-dropzone strong {font:700 var(--ui-section)/1.3 var(--ui-font)}
   & .transfer-dropzone p {margin:var(--ui-space-1) auto 0;max-width:60ch}
-  & :is(.transfer-dropzone p,.transfer-footnote,.transfer-table th,.transfer-error) {font-size:var(--ui-caption)}
-  & .transfer-footnote {padding-top:var(--ui-space-2)}
-  & .transfer-footnote>span {font-weight:700}
+  & :is(.transfer-dropzone p,.transfer-table th,.transfer-error) {font-size:var(--ui-caption)}
   & .transfer-table {font:var(--ui-body)/1.5 var(--ui-font)}
   & .transfer-table :is(th,td) {padding:var(--ui-space-row) var(--ui-space-1);overflow-wrap:anywhere}
   & .transfer-table :is(th,td):first-child {padding-left:var(--ui-page)}
