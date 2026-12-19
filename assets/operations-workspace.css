@@ -205,3 +205,63 @@ html[data-active-page=operations] .main{max-width:none;padding:0!important;margi
 #operationsPage .ops-pc-dialog[data-view=register] :is(input,select){width:100%;min-width:0;height:44px;font-size:15px;font-weight:400;border:1px solid #aaa99f;background-color:#faf9f5;border-radius:6px;padding:0 13px}
 #operationsPage .ops-pc-dialog[data-view=register] button[type=submit]{display:flex;align-items:center;justify-content:center;gap:9px;margin:6px 0 0;min-height:48px;font-size:16px;border-radius:8px;background:#242822;color:white}
 #operationsPage .ops-pc-dialog[data-view=register] button svg{width:21px;height:21px;stroke-linecap:round}
+
+/* PC settings */
+#operationsPage .ops-pc-dialog[data-view=settings] {
+ width:min(680px,94vw);padding:clamp(16px,4vw,30px);color:#242a21;background:#fafaf7;border-radius:16px;
+ & header,& .pc-line{display:flex;gap:12px;align-items:center;justify-content:flex-start;margin:0}
+ & header h2{font-size:26px;font-weight:750}
+ & header button{margin-left:auto;padding:0;border:none;background:none;font:30px/1 Arial;min-height:32px;width:32px}
+ & .pc-health,& .pc-count{padding:4px 11px;border-radius:24px;font-size:14px;background:#ebede8;white-space:nowrap}
+ & .pc-health::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#888}
+ & .pc-health[data-status=online],& .pc-count{background:#e7eedd}
+ & .pc-health[data-status=online]::before{background:#579336}
+ & .pc-health[data-status=offline]::before{background:#bb3f32}
+ & form.ops-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;padding:0;gap:12px;margin:22px 0 0}
+ & form label{display:grid;gap:8px;font-size:15px}
+ & form input,& form button[type=submit]{height:44px;margin:0;font-size:15px;border-radius:7px;min-width:0}
+ & form input{width:100%;background:#faf9f5}
+ & form button[type=submit]{background:#252a21;color:white;padding:0 22px}
+ & .pc-panel,& footer.pc-line{border-top:1px solid #d5d8d0;padding-top:20px;margin-top:24px}
+ & .pc-line h3{font-size:19px;font-weight:720;letter-spacing:-.4px;white-space:nowrap}
+ & .pc-line button:last-child{margin-left:auto}
+ & .pc-line .pc-last{font-size:14px;color:#5c625a;margin-left:auto;text-align:right}
+ & .pc-line .pc-check:last-child{margin-left:0;padding:6px;min-height:34px}
+ & svg{width:21px;height:21px;flex:none;stroke-linecap:round;vertical-align:middle}
+ & .pc-usage{display:grid;grid-template-columns:1fr 1fr;margin:21px 0 0}
+ & .ops-pc-meter{grid-template-columns:auto 1fr;align-items:center;padding-right:24px;gap:8px}
+ & .ops-pc-meter+.ops-pc-meter{border-left:1px solid #d8dbd4;padding:0 0 0 24px}
+ & .ops-pc-meter small{font-weight:650;color:inherit;font-size:15px}
+ & .ops-pc-meter strong{text-align:right;font-weight:450;font-size:15px}
+ & .ops-pc-meter-track{grid-column:1/-1;height:9px;background:#e3e4df}
+ & .ops-pc-meter-track span{background:#779569}
+ & .pc-disk-labels{display:flex;justify-content:space-between;font-size:14px;color:#62675f;padding-bottom:7px;border-bottom:1px solid #d5d8d0;margin:24px 0 12px}
+ & .pc-drive{display:grid;grid-template-columns:48px minmax(0,1fr) 182px;gap:12px;align-items:center;margin-top:10px;font-size:15px;font-variant-numeric:tabular-nums}
+ & .pc-drive>span{text-align:right}
+ & .pc-space{position:relative;background:#dedfdb;border-radius:10px;height:16px}
+ & .pc-space span{display:block;border-radius:inherit;height:100%;background:#688857}
+ & .pc-space.low span{background:#b87a32}
+ & .pc-space small{position:absolute;inset:0 auto 0 10px;font:600 12px/16px Arial;color:white;text-shadow:0 1px 3px #222}
+ & .ops-pc-member{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:12px;font-size:16px;padding:10px 0}
+ & .ops-pc-member span{overflow-wrap:anywhere;min-width:0}
+ & .ops-pc-member button{margin-left:auto;min-height:34px;padding:5px 12px;font-size:14px}
+ & .pc-others summary,& .pc-guide{margin-top:12px;color:#525d4b;font-size:14px;cursor:pointer}
+ & footer button{display:inline-flex;align-items:center;gap:8px;font-size:15px}
+ & .ops-pc-archive{margin:0;padding:0;border:0;color:#b52520;background:none;box-shadow:none}
+ @media(max-width:560px){
+  & header h2{font-size:21px}
+  & .pc-line{gap:6px}
+  & .pc-line h3{font-size:16px}
+  & .pc-line .pc-last{font-size:12px}
+  & .pc-last span{display:block;white-space:nowrap;font-size:11px}
+  & .pc-count{font-size:12px;padding:3px 7px}
+  & .pc-usage{grid-template-columns:1fr;gap:14px}
+  & .ops-pc-meter,& .ops-pc-meter+.ops-pc-meter{padding:0;border:0}
+  & .pc-drive{grid-template-columns:32px 1fr;gap:5px;font-size:14px}
+  & .pc-space{grid-row:2;grid-column:1/-1}
+  & .pc-line button,& form button[type=submit]{padding:6px 8px;font-size:13px;gap:4px}
+  & .pc-line button.ops-pc-archive{padding-inline:0}
+  & .ops-pc-member{font-size:14px;gap:6px}
+  & .ops-pc-member button{padding:5px 7px;font-size:13px}
+ }
+}

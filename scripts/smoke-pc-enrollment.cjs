@@ -70,9 +70,23 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  sql.prepare('UPDATE operation_pcs SET last_seen=?,cpu_percent=31,memory_total=?,memory_available=? WHERE id=?').run(new Date().toISOString(),16*2**30,8*2**30,pc.id);
  await run("Array.from(document.querySelectorAll('.ops-pc-dialog button')).find(b=>b.textContent==='연결 상태 확인 ↻').click()");await wait("document.querySelector('[data-setup-state=pc]').textContent.includes('수신 확인됨')");assert.ok(!(await run("document.querySelector('[data-setup-result]').textContent")).includes('모두 확인'));
  await shot('-pc-setup');win.setSize(360,800);await delay(150);assert.equal(await run("document.querySelector('.ops-pc-dialog').scrollWidth<=document.querySelector('.ops-pc-dialog').clientWidth+1"),true);await shot('-pc-setup-mobile');win.setSize(1440,1000);
- await run("Array.from(document.querySelectorAll('.ops-pc-dialog button')).find(b=>b.textContent==='PC 설정').click()");await wait("document.querySelector('[data-pc-metrics]').textContent.includes('31%')");assert.match(await run("document.querySelector('[data-pc-connection-state]').textContent"),/수신 확인 완료/);
- await shot('-pc-connected');
- await run("Array.from(document.querySelectorAll('.ops-pc-dialog button')).find(b=>b.textContent==='+ 이 PC에 프로그램 등록').click()");await page('register');await wait("!document.getElementById('opsRefresh').disabled");assert.equal(await run("document.getElementById('opsDevicePc').value"),pc.id);
+ await run("Array.from(document.querySelectorAll('.ops-pc-dialog button')).find(b=>b.textContent==='PC 설정').click()");await wait("document.querySelector('[data-pc-metrics]').textContent.includes('31%')");assert.match(await run("document.querySelector('[data-pc-connection-state]').textContent"),/응답 정상/);
+ const drives=['C:','D:','E:','F:'].map((name,i)=>({name,total:4000*2**30,free:[2000,1000,800,840][i]*2**30}));
+ sql.prepare('UPDATE operation_pcs SET disks=? WHERE id=?').run(JSON.stringify(drives),pc.id);
+ await click('.pc-check');await wait("document.querySelectorAll('.pc-drive').length===4");
+ assert.equal(await run("document.querySelector('.pc-space small').textContent"),'50%');
+ await click('.pc-others summary');await click('.pc-others button');
+ await wait("document.querySelector('.pc-count').textContent==='1'");
+ await click('.pc-others summary');await click('.pc-others button');
+ await wait("document.querySelector('.pc-count').textContent==='2'");
+ await delay(350);await shot('-pc-connected');
+ win.setSize(360,800);await delay(350);
+ assert.equal(await run("document.querySelector('.ops-pc-dialog').scrollWidth<=document.querySelector('.ops-pc-dialog').clientWidth+1"),true);
+ await shot('-pc-connected-mobile');win.setSize(1440,1000);await delay(200);
+ for(const count of [1,0]){
+  await click('.ops-pc-member button');await wait("document.querySelector('.pc-count').textContent==='"+count+"'");
+ }
+ await run("Array.from(document.querySelectorAll('.ops-pc-dialog button')).find(b=>b.textContent==='+ 프로그램 등록').click()");await page('register');await wait("!document.getElementById('opsRefresh').disabled");assert.equal(await run("document.getElementById('opsDevicePc').value"),pc.id);
  await run("document.getElementById('opsSource').value='custom';document.getElementById('opsSource').dispatchEvent(new Event('change'));document.getElementById('opsProgramName').value='Lighting';document.getElementById('opsRegister').requestSubmit()");await wait("document.getElementById('opsRegistrationResult').checkVisibility()");assert.equal(sql.prepare('SELECT count(*) n FROM operation_devices WHERE pc_id=?').get(pc.id).n,1);
  await click('#opsRegistrationDone');await page('programs');await click('#opsAddPc');
  failWrites=true;await run("document.querySelector('.ops-pc-dialog form>label input').value='Retry PC';document.querySelector('.ops-pc-dialog form').requestSubmit()");await wait("document.querySelector('.ops-pc-feedback').textContent.includes('하루 사용 한도')");assert.equal(sql.prepare('SELECT count(*) n FROM operation_pcs').get().n,1);assert.equal(await run("document.querySelector('.ops-pc-dialog form>label input').value"),'Retry PC');

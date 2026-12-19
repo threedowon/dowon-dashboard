@@ -96,7 +96,11 @@
   $('opsScreens').hidden=!matches()&&route.page!=='new-project';$('opsLoading').hidden=matches()||route.page==='new-project'||!busy;
   if(focusPage&&location.hash==='#operations'){$('opsPageTitle').focus({preventScroll:true});root.scrollIntoView({block:'start',behavior:'instant'});focusPage=false;}
  }
- const iconPaths={download:'M12 3v12m-5-5 5 5 5-5 M4 15v5h16v-5',home:'M3 10 12 3l9 7v11h-6v-7H9v7H3z',monitor:'M3 4h18v13H3z M8 21h8 M12 17v4',chart:'M4 20V10h3v10 M11 20V4h3v16 M18 20v-7h3v7',alert:'m12 3 10 18H2z M12 9v5 M12 17v1',settings:'M9 3h6l1 4 4 1v8l-4 1-1 4H9l-1-4-4-1V8l4-1z M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'};
+ const iconPaths={
+  refresh:'M20 10a8 8 0 1 0-1 6 M20 4v6h-6',
+  trash:'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7',
+  signal:'M2 12h5l3-9 4 18 3-9h5',play:'M6 3v18l15-9z',
+  download:'M12 3v12m-5-5 5 5 5-5 M4 15v5h16v-5',home:'M3 10 12 3l9 7v11h-6v-7H9v7H3z',monitor:'M3 4h18v13H3z M8 21h8 M12 17v4',chart:'M4 20V10h3v10 M11 20V4h3v16 M18 20v-7h3v7',alert:'m12 3 10 18H2z M12 9v5 M12 17v1',settings:'M9 3h6l1 4 4 1v8l-4 1-1 4H9l-1-4-4-1V8l4-1z M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0'};
  function icon(name){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS(svg.namespaceURI,'path');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.7');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');path.setAttribute('d',iconPaths[name]||iconPaths.monitor);svg.append(path);return svg;}
  function relative(value){if(!value)return '수신 전';const seconds=Math.max(0,Math.floor((Date.parse(data?.asOf)||Date.now())-Date.parse(value))/1000);return seconds<60?Math.floor(seconds)+'초 전':seconds<3600?Math.floor(seconds/60)+'분 전':seconds<86400?Math.floor(seconds/3600)+'시간 전':Math.floor(seconds/86400)+'일 전';}
  function badge(d){return node('span',stateNames[d.status],'ops-badge'+(d.status==='disconnected'?' is-error':d.status==='running'?' is-live':d.status==='maintenance'?' is-maintenance':''));}
@@ -216,13 +220,34 @@
  function refreshPcDetails(){
   if(pcDialog.dataset.view==='onboarding'){refreshPcOnboarding();return;}
   if(!pcDialog.open)return;const p=data?.pcs?.find(p=>p.id===pcDialog.dataset.pcId),info=pcDialog.querySelector('[data-pc-metrics]');if(!p||!info)return;
-  info.replaceChildren();for(const [k,v] of [['PC 상태',pcStates[p.status]],['컴퓨터 이름',p.hostname||'첫 수신 대기'],['마지막 수신',time(p.last_seen)],['CPU',p.cpu_percent==null?'—':p.cpu_percent.toFixed(0)+'%'],['메모리',p.memory_total?gb(p.memory_total-p.memory_available)+' / '+gb(p.memory_total)+' GB':'—'],...(p.disks||[]).map(d=>['디스크 '+d.name,gb(d.free)+' GB 여유 / '+gb(d.total)+' GB'])])info.append(node('dt',k),node('dd',v));
-  const state=pcDialog.querySelector('[data-pc-connection-state]');if(state)state.textContent=p.status==='online'?'수신 확인 완료 · 이 PC의 상태를 받고 있습니다.':p.last_seen?'최근 수신이 없습니다. 설치 화면의 연결 결과와 인터넷 연결을 확인하세요.':'첫 수신 대기 중 · EXE 설치 화면에서 서버 연결 결과를 확인하세요.';
+  const badge=pcDialog.querySelector('[data-pc-connection-state]');
+  badge.textContent=pcStates[p.status];badge.dataset.status=p.status;
+  const guide=pcDialog.querySelector('.pc-guide');if(guide)guide.hidden=p.status==='online';
+  const last=pcDialog.querySelector('.pc-last');
+  last.textContent='마지막 수신 ';
+  last.append(node('span',p.last_seen?new Date(p.last_seen).toLocaleDateString('ko-KR',{timeZone:'Asia/Tokyo'})+' '+clock(p.last_seen):'대기 중'));
+  const usage=node('div',undefined,'pc-usage');
+  const memory=p.memory_total&&p.memory_available!=null?p.memory_total-p.memory_available:null;
+  usage.append(pcMeter('CPU',p.cpu_percent==null?'—':Math.round(p.cpu_percent)+'%',p.cpu_percent),
+   pcMeter('메모리',memory==null?'—':gb(memory)+' / '+gb(p.memory_total)+' GB',memory==null?0:100*memory/p.memory_total));
+  info.replaceChildren(usage);
+  if(!p.disks?.length)return;
+  const headings=node('div',undefined,'pc-disk-labels');
+  headings.append(node('span','디스크'),node('span','남은 용량 / 전체'));info.append(headings);
+  for(const d of p.disks){
+   const row=node('div',undefined,'pc-drive'),ratio=d.total?100*d.free/d.total:0;
+   const bar=node('div',undefined,'pc-space'),fill=node('span');
+   fill.style.width=Math.max(0,Math.min(100,ratio))+'%';
+   if(ratio<10)bar.classList.add('low');
+   bar.append(fill,node('small',Math.round(ratio)+'%'));
+   row.append(node('strong',d.name),bar,node('span',gb(d.free)+' / '+gb(d.total)+' GB'));
+   info.append(row);
+  }
  }
  function openPc(id){
   const saved=pcKeys.get(id),p=data.pcs?.find(p=>p.id===id)||(saved?{id,project_id:saved.projectId,name:saved.name,status:'unconnected',disks:[]}:null),pid=route.project;
   pcDialog.replaceChildren();pcDialog.dataset.pcId=id||'';pcDialog.dataset.view=p?'settings':'register';
-  const header=node('header'),close=node('button',p?'닫기':'×');close.setAttribute('aria-label','닫기');close.type='button';close.onclick=()=>pcDialog.close();header.append(node('h2',p?p.name+' · PC 설정':'PC 등록'),close);pcDialog.append(header);
+  const header=node('header'),close=node('button','×');close.setAttribute('aria-label','닫기');close.type='button';close.onclick=()=>pcDialog.close();header.append(node('h2',p?'PC 설정':'PC 등록'),close);pcDialog.append(header);
   const status=node('p',undefined,'ops-pc-feedback');status.setAttribute('role','status');pcDialog.append(status);
   const form=node('form',undefined,'ops-form'),label=node('label','PC 이름'),input=node('input');input.required=true;input.maxLength=80;input.value=p?.name||'';input.placeholder='예: SKZ-PC-01';label.append(input);form.append(label);
   const content=node('select'),save=node('button',p?'이름 저장':'PC 등록용 EXE 다운로드','ops-primary');
@@ -249,26 +274,51 @@
    await load();openPcOnboarding(config.pcId);
    feedback('PC'+(programs.length?'와 프로그램 '+programs.length+'개':'')+'를 등록했습니다. '+(error||'PC용 EXE 다운로드를 요청했습니다. 아래 순서대로 연결해주세요.'));
   });};
-  if(p)pcDialog.append(node('p','PC용 EXE는 CPU·메모리·디스크 수집기를 설치합니다. Player는 별도로 연결 설정을 가져와야 합니다.'));
   if(p){
-   const state=node('p',undefined,'ops-pc-connection-state');state.dataset.pcConnectionState='';const check=node('button','수신 상태 확인 ↻');check.type='button';check.onclick=()=>run(check,async()=>{await load();refreshPcDetails();feedback('수신 상태를 갱신했습니다.');});pcDialog.append(state,check);
-   const info=node('dl',undefined,'ops-metadata');info.dataset.pcMetrics='';pcDialog.append(info);
+   const badge=node('span',pcStates[p.status],'pc-health');badge.dataset.pcConnectionState='';close.before(badge);
+   const metrics=node('section',undefined,'pc-panel'),heading=node('div',undefined,'pc-line');
+   const check=node('button',undefined,'pc-check');check.type='button';check.setAttribute('aria-label','수신 상태 확인');check.append(icon('refresh'));
+   check.onclick=()=>run(check,async()=>{await load();refreshPcDetails();feedback('');});
+   heading.append(node('h3','PC 상태'),node('span',undefined,'pc-last'),check);
+   const info=node('div');info.dataset.pcMetrics='';metrics.append(heading,info);pcDialog.append(metrics);
    if(!p.revoked){
-    const setup=node('section',undefined,'ops-pc-setup'),config=pcKeys.get(p.id),configButton=node('button',config?'EXE 설치 파일 다운로드 ↓':'EXE 설치 파일 재발급');configButton.type='button';setup.append(configButton,node('p','이 PC 전용 EXE를 해당 컴퓨터에서 실행하고 「이 PC에 설치」를 누르세요. 설치 화면에서 서버 수신 성공 여부까지 확인할 수 있습니다.'));
-    configButton.onclick=()=>{if(config){void run(configButton,async()=>{await downloadPc(config);feedback('다운로드를 요청했습니다. 브라우저의 다운로드 목록을 확인하세요.');});return;}if(!confirm('기존 수집기의 키가 즉시 만료됩니다. 새 EXE로 해당 PC에 다시 설치할까요?'))return;void run(configButton,async()=>{const next=await request('pc-token',{pcId:p.id});pcKeys.set(p.id,next);openPc(p.id);try{await downloadPc(next);feedback('새 EXE 다운로드를 요청했습니다. 해당 PC에 다시 설치하세요.');}catch(e){feedback(e.message+' 위 다운로드 버튼으로 다시 받을 수 있습니다.');}});};pcDialog.append(setup);
-    if(config){const guide=node('button','설치·프로그램 연결 안내 다시 보기');guide.type='button';guide.onclick=()=>openPcOnboarding(p.id);pcDialog.append(guide);}
+    const config=pcKeys.get(p.id),configButton=node('button',config?'EXE 설치 파일 다운로드':'EXE 설치 파일 재발급');
+    configButton.type='button';configButton.prepend(icon('download'));
+    configButton.onclick=()=>{if(config){void run(configButton,async()=>{await downloadPc(config);feedback('다운로드를 요청했습니다. 브라우저의 다운로드 목록을 확인하세요.');});return;}if(!confirm('기존 수집기의 키가 즉시 만료됩니다. 새 EXE로 해당 PC에 다시 설치할까요?'))return;void run(configButton,async()=>{const next=await request('pc-token',{pcId:p.id});pcKeys.set(p.id,next);openPc(p.id);try{await downloadPc(next);feedback('새 EXE 다운로드를 요청했습니다. 해당 PC에 다시 설치하세요.');}catch(e){feedback(e.message+' 아래 다운로드 버튼으로 다시 받을 수 있습니다.');}});};
+    if(config){const guide=node('button','설치 안내','pc-guide');guide.type='button';guide.onclick=()=>openPcOnboarding(p.id);metrics.append(guide);}
     const credentials=pcProgramKeys.get(p.id)||[];
     if(credentials.length){const configs=node('section',undefined,'ops-pc-program-configs');configs.append(node('h3','프로그램 연결 설정'),node('p','각 파일을 해당 프로그램의 운영 기록 설정에서 가져오세요. 새로고침 전에 다운로드하세요.'));
      for(const c of credentials){const row=node('div',undefined,'ops-pc-member'),download=node('button','연결 설정 다운로드 ↓');download.type='button';download.onclick=()=>downloadProgram(c);row.append(node('span',c.programName+' · '+(c.contentName||'공용')),download);configs.append(row);}pcDialog.append(configs);
     }
-    pcDialog.append(node('h3','이 PC의 프로그램'),node('p','같은 실제 PC에서 실행되는 프로그램만 연결하세요. 체험 집계와 오류 기록은 기존 설정을 유지합니다.'));
-    const add=node('button','+ 이 PC에 프로그램 등록');add.type='button';add.onclick=()=>{pcDialog.close();navigate({page:'register',content:p.content_id||''});resetRegistration();selectOptions('opsDevicePc',(data.pcs||[]).filter(pc=>!pc.revoked),p.id,'PC 미지정');$('opsLabel').value=p.name;renderRegistrationPreview();};pcDialog.append(add);
-    for(const d of data.devices.filter(d=>!d.revoked)){const row=node('div',undefined,'ops-pc-member'),assigned=data.pcs?.find(pc=>pc.id===d.pc_id),button=node('button',d.pc_id===p.id?'연결 해제':assigned?'이 PC로 이동':'이 PC에 연결');button.type='button';row.append(node('span',d.label+' · '+d.program_name+' ('+(assigned?.name||'PC 미지정')+')'),button);button.onclick=()=>{if(assigned&&assigned.id!==p.id&&!confirm(assigned.name+'에서 '+p.name+'으로 프로그램을 옮길까요?'))return;void run(button,async()=>{await request('pc-assign',{deviceId:d.id,pcId:d.pc_id===p.id?null:p.id});await load();openPc(p.id);});};pcDialog.append(row);}
-    const archive=node('button','PC 삭제','ops-pc-archive');archive.type='button';archive.onclick=()=>{if(!confirm('이 PC와 현재 연결된 모든 프로그램을 완전히 삭제할까요? 해당 프로그램의 체험 통계·오류·복구·실시간 로그와 PC 상태·연결 알림 기록도 모두 삭제됩니다. 삭제 후 복구할 수 없습니다. PC에 설치된 프로그램과 이미 발송된 텔레그램 메시지는 삭제되지 않습니다.'))return;void run(archive,async()=>{await request('pc-delete',{pcId:p.id,deletePrograms:true});pcKeys.delete(p.id);pcProgramKeys.delete(p.id);pcDialog.close();await load();notice('PC와 연결된 프로그램, 체험·오류 등 관련 기록을 모두 삭제했습니다.');});};pcDialog.append(archive);
+    const programs=node('section',undefined,'pc-panel'),line=node('div',undefined,'pc-line');
+    const devices=data.devices.filter(d=>!d.revoked),members=devices.filter(d=>d.pc_id===p.id);
+    const add=node('button','+ 프로그램 등록');add.type='button';add.onclick=()=>{pcDialog.close();navigate({page:'register',content:p.content_id||''});resetRegistration();selectOptions('opsDevicePc',(data.pcs||[]).filter(pc=>!pc.revoked),p.id,'PC 미지정');$('opsLabel').value=p.name;renderRegistrationPreview();};
+    line.append(node('h3','연결된 프로그램'),node('span',String(members.length),'pc-count'),add);
+    programs.append(line);pcDialog.append(programs);
+    const others=node('details',undefined,'pc-others');others.append(node('summary','기존 프로그램 연결'));
+    for(const d of devices){
+     const linked=d.pc_id===p.id,assigned=data.pcs?.find(pc=>pc.id===d.pc_id);
+     const row=node('div',undefined,'ops-pc-member'),button=node('button',linked?'연결 해제':assigned?'이 PC로 이동':'이 PC에 연결');
+     const name=d.source==='player'&&d.program_name==='Player'?'SceneCast Player':d.program_name;
+     const duplicate=members.some(m=>m.id!==d.id&&m.program_name===d.program_name);
+     const title=node('span',linked?name+(duplicate?' · '+d.label:''):d.label+' · '+name+' ('+(assigned?.name||'PC 미지정')+')');
+     title.title=d.label;button.type='button';button.setAttribute('aria-label',title.textContent+' '+button.textContent);
+     row.append(icon(d.source==='player'?'play':d.source==='signal-tester'?'signal':'monitor'),title,button);
+     button.onclick=()=>{
+      if(assigned&&!linked&&!confirm(assigned.name+'에서 '+p.name+'으로 프로그램을 옮길까요?'))return;
+      void run(button,async()=>{await request('pc-assign',{deviceId:d.id,pcId:linked?null:p.id});await load();openPc(p.id);});
+     };
+     (linked?programs:others).append(row);
+    }
+    if(devices.length>members.length)programs.append(others);
+    if(!devices.length)programs.append(node('p','연결된 프로그램이 없습니다.'));
+    const archive=node('button','PC 삭제','ops-pc-archive');archive.type='button';archive.onclick=()=>{if(!confirm('이 PC와 현재 연결된 모든 프로그램을 완전히 삭제할까요? 해당 프로그램의 체험 통계·오류·복구·실시간 로그와 PC 상태·연결 알림 기록도 모두 삭제됩니다. 삭제 후 복구할 수 없습니다. PC에 설치된 프로그램과 이미 발송된 텔레그램 메시지는 삭제되지 않습니다.'))return;void run(archive,async()=>{await request('pc-delete',{pcId:p.id,deletePrograms:true});pcKeys.delete(p.id);pcProgramKeys.delete(p.id);pcDialog.close();await load();notice('PC와 연결된 프로그램, 체험·오류 등 관련 기록을 모두 삭제했습니다.');});};
+    archive.prepend(icon('trash'));
+    const footer=node('footer',undefined,'pc-line');footer.append(archive,configButton);pcDialog.append(footer);
    }else{input.disabled=true;save.disabled=true;}
   }
   if(readonly)for(const c of pcDialog.querySelectorAll('button,input,select'))c.disabled=true;close.disabled=false;
-  if(!pcDialog.open)pcDialog.showModal();refreshPcDetails();input.focus();
+  if(!pcDialog.open)pcDialog.showModal();refreshPcDetails();if(!p)input.focus();
  }
  function renderHours(chart,height){const maximum=Math.max(1,...data.hours.map(h=>h.count)),counts=new Map(data.hours.map(h=>[Number(h.hour),h.count]));chart.replaceChildren();chart.setAttribute('aria-label','시간대별 체험 '+data.counts.started+'회 · UTC+09');for(let hour=0;hour<24;hour++){const count=counts.get(hour)||0,column=node('div',undefined,'ops-hour');column.title=hour+'시 · '+count+'회';const bar=node('span',undefined,'ops-bar');bar.style.height=(count/maximum*height)+'px';column.append(node('span',count||'','ops-bar-value'),bar,node('small',String(hour).padStart(2,'0')));chart.append(column);}}
  function renderOutcomes(){const c=data.counts,host=$('opsOutcomeSummary');host.replaceChildren();const ring=node('div',undefined,'ops-completion-ring'),rate=c.started?100*c.completed/c.started:0;ring.style.setProperty('--completion',rate+'%');ring.append(node('strong',c.started?rate.toFixed(1)+'%':'—'),node('small','완료율'));host.append(ring);for(const [title,key] of [['정상 완료','completed'],['중도 종료','abandoned'],['미종료','unfinished'],['종료 확인 불가','interrupted']]){const row=node('div',undefined,'ops-outcome-row');row.append(node('span',title),node('strong',c[key]+'회'));host.append(row);}}

@@ -214,12 +214,12 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  assert.match(await run("document.querySelector('.ops-pc-dialog').textContent"),/EXE 설치 파일 다운로드/);
  for(let i=0;i<100&&!pcDownloads.length;i++)await delay(30);assert.equal(pcDownloads.length,1,'registration downloads a personalized EXE');
  const exe=fs.readFileSync(pcDownloads[0]),template=fs.readFileSync(path.join(root,'downloads/pc-monitor-setup.exe'));assert.equal(exe.subarray(-12).toString(),'DWPCSETUPv1!');const size=exe.readUInt32LE(exe.length-16),cfg=JSON.parse(exe.subarray(exe.length-16-size,exe.length-16).toString());assert.equal(cfg.pcId,sql.prepare('SELECT id FROM operation_pcs').get().id);assert.deepEqual(exe.subarray(0,template.length),template);assert.equal(require('node:child_process').spawnSync(pcDownloads[0],['--verify'],{windowsHide:true}).status,0,'EXE accepts the browser-generated Korean-capable configuration');
- await click('.ops-pc-member button');await wait("document.querySelector('.ops-pc-member button').textContent==='연결 해제'");
+ await click('.pc-others summary');await click('.ops-pc-member button');await wait("document.querySelector('.ops-pc-member button').textContent==='연결 해제'");
  const pc=sql.prepare('SELECT id FROM operation_pcs').get();
  sql.prepare('UPDATE operation_pcs SET last_seen=?,cpu_percent=24,memory_total=?,memory_available=?,disks=? WHERE id=?').run(new Date().toISOString(),32*2**30,20*2**30,JSON.stringify([{name:'C:',total:512*2**30,free:180*2**30}]),pc.id);
  await click('.ops-pc-dialog header button');await click('#opsRefresh');await wait("document.querySelector('.ops-pc-card')?.textContent.includes('응답 정상')");
  assert.equal(await run("document.querySelectorAll('.ops-pc-program').length"),1);assert.match(await run("document.querySelector('.ops-pc-card').textContent"),/24%/);await shot('-pc-live');
- await click('.ops-pc-header button');await click('.ops-pc-member button');await wait("document.querySelector('.ops-pc-member button').textContent==='이 PC에 연결'");
+ await click('.ops-pc-header button');await delay(300);await shot('-pc-settings');await click('.ops-pc-member button');await wait("document.querySelector('.ops-pc-member button').textContent==='이 PC에 연결'");
  await click('.ops-pc-dialog header button');await wait("document.querySelectorAll('.ops-device').length===1");
  await click('.ops-device a');await page('program');await click('#opsEditToggle');await run("document.getElementById('opsEditPc').value="+JSON.stringify(pc.id)+";document.getElementById('opsProgramEdit').dispatchEvent(new Event('input'));document.getElementById('opsProgramEdit').requestSubmit()");await wait("document.getElementById('opsEditStatus').textContent==='정보를 저장했습니다.' && !document.querySelector('#opsProgramEdit button[type=submit]').disabled");
  assert.equal(sql.prepare('SELECT pc_id FROM operation_devices WHERE id=?').get(player.deviceId).pc_id,pc.id);
