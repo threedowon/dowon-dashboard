@@ -26,7 +26,8 @@ internal static class Setup {
         return m.Success?m.Groups[1].Value.Replace("-","").ToUpperInvariant():"";
     }
     static bool Install(){
-        if(MessageBox.Show("현재 Windows 계정에 Dowon PC Monitor를 설치하고 대시보드 연결 링크를 등록할까요?\n설치 후 대시보드에서 연결을 승인하세요.",Name,MessageBoxButtons.OKCancel)!=DialogResult.OK)return false;
+        const string message="이 PC에 Dowon PC Monitor를 설치할까요?\n\n현재 계정에 설치하고 대시보드 연결 링크를 등록합니다.\n설치 후 대시보드에서 ‘진단 프로그램 열고 연결’을 누르세요.";
+        if(MessageBox.Show(message,Name,MessageBoxButtons.OKCancel)!=DialogResult.OK)return false;
         bool first=!File.Exists(App);
         File.Copy(Application.ExecutablePath,App,true);
         using(var k=Registry.CurrentUser.CreateSubKey(Protocol)){

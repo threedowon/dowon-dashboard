@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Runtime.InteropServices;
 using System.IO;
 using System.Linq;
 using System.Management;
@@ -29,16 +30,36 @@ internal static class Collector {
         using(var r=req.GetResponse())using(var reader=new StreamReader(r.GetResponseStream()))
             return serializer.Deserialize<Json>(reader.ReadToEnd());
     }
+    // Read OS counters directly so each heartbeat avoids two WMI queries.
+    [DllImport("kernel32.dll")]
+    static extern bool GetSystemTimes(out long idle,out long kernel,out long user);
+    [StructLayout(LayoutKind.Sequential)]
+    struct Memory {
+        internal uint size,load;
+        internal ulong total,available,page,freePage,virtualSize,freeVirtual,extended;
+    }
+    [DllImport("kernel32.dll")]
+    static extern bool GlobalMemoryStatusEx(ref Memory status);
+    static long lastIdle,lastTotal;
+    static double? Cpu(){
+        long idle,kernel,user;
+        if(!GetSystemTimes(out idle,out kernel,out user))return null;
+        if(lastTotal==0){
+            lastIdle=idle;lastTotal=kernel+user;
+            System.Threading.Thread.Sleep(150);
+            if(!GetSystemTimes(out idle,out kernel,out user))return null;
+        }
+        long delta=kernel+user-lastTotal,busy=delta-(idle-lastIdle);
+        lastIdle=idle;lastTotal=kernel+user;
+        if(delta<=0)return null;
+        return Math.Round(Math.Max(0,Math.Min(100,100.0*busy/delta)),1);
+    }
     public static Json Sample(string id,string session,int sequence){
-        double? cpu=null;long? total=null,free=null;
-        try{
-            using(var q=new ManagementObjectSearcher("SELECT PercentProcessorTime FROM Win32_PerfFormattedData_PerfOS_Processor WHERE Name='_Total'"))
-            using(var rows=q.Get())foreach(ManagementObject row in rows)cpu=Math.Min(100,Convert.ToDouble(row["PercentProcessorTime"]));
-            using(var q=new ManagementObjectSearcher("SELECT TotalVisibleMemorySize,FreePhysicalMemory FROM Win32_OperatingSystem"))
-            using(var rows=q.Get())foreach(ManagementObject row in rows){
-                total=Convert.ToInt64(row["TotalVisibleMemorySize"])*1024;free=Convert.ToInt64(row["FreePhysicalMemory"])*1024;
-            }
-        }catch(ManagementException){total=free=null;}
+        double? cpu=Cpu();long? total=null,free=null;
+        var memory=new Memory{size=(uint)Marshal.SizeOf(typeof(Memory))};
+        if(GlobalMemoryStatusEx(ref memory)){
+            total=(long)memory.total;free=(long)memory.available;
+        }
         var disks=new List<Json>();
         foreach(var d in DriveInfo.GetDrives()){
             try{
@@ -50,12 +71,12 @@ internal static class Collector {
             {"sampledAt",DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ",System.Globalization.CultureInfo.InvariantCulture)},
             {"hostname",Environment.MachineName},{"cpuPercent",cpu},{"memoryTotal",total},{"memoryAvailable",free},{"disks",disks}};
     }
-    public static string Usage(Json sample){
+    public static string[] Usage(Json sample){
         string cpu=Text(sample,"cpuPercent");
         string ram=sample["memoryTotal"]==null?"—":(1-Convert.ToDouble(sample["memoryAvailable"])/Convert.ToDouble(sample["memoryTotal"])).ToString("P0");
         var volumes=(List<Json>)sample["disks"];
-        return "CPU  "+(cpu==""?"—":cpu+"%")+"     메모리  "+ram+"\n디스크  "+
-            String.Join("   ",volumes.Select(d=>Text(d,"name")+" "+(1-Convert.ToDouble(d["free"])/Convert.ToDouble(d["total"])).ToString("P0")));
+        return new[]{cpu==""?"—":cpu+"%",ram,volumes.Count==0?"—":
+            String.Join("   ",volumes.Select(d=>Text(d,"name")+" "+(1-Convert.ToDouble(d["free"])/Convert.ToDouble(d["total"])).ToString("P0")))};
     }
     public static void Save(string path,Json config){
         byte[] bytes=Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(config));
@@ -89,7 +110,7 @@ internal static class Collector {
 internal sealed class MonitorForm:Form {
     internal static readonly string FileName=Path.Combine(Setup.Root,"connection.dat");
     readonly NotifyIcon tray=new NotifyIcon();
-    readonly Label status=new Label(),identity=new Label(),metrics=new Label();
+    readonly Label status,project,content,pcName,cpu,ram,disk;
     readonly TextBox input=new TextBox();
     readonly Button connect=new Button(),disconnect=new Button();
     readonly Timer tick=new Timer{Interval=750};
@@ -98,13 +119,14 @@ internal sealed class MonitorForm:Form {
     DateTime next=DateTime.MinValue;
     string session=Guid.NewGuid().ToString();
     int seq;
-    static string Details(Json p){
-        return "프로젝트    "+Collector.Text(p,"projectName")+"\n콘텐츠       "+
-         (String.IsNullOrEmpty(Collector.Text(p,"contentName"))?"공용":Collector.Text(p,"contentName"))+"\nPC 이름     "+Collector.Text(p,"name");
+    void Identity(){
+        project.Text=config==null?"—":Collector.Text(config,"projectName");
+        content.Text=config==null?"—":Content(config);
+        pcName.Text=config==null?"—":Collector.Text(config,"name");
     }
     void ShowWindow(){Show();WindowState=FormWindowState.Normal;Activate();}
     void Display(){
-        identity.Text="컴퓨터       "+Environment.MachineName+"\n"+(config==null?"대시보드에서 발급한 연결 코드를 입력하세요.":Details(config));
+        Identity();
         connect.Text=config==null?"연결":"연결 변경";disconnect.Enabled=config!=null;
         status.Text=config==null?"연결 대기 중":"수신 확인 중…";
     }
@@ -117,8 +139,12 @@ internal sealed class MonitorForm:Form {
         try{
             var preview=await Task.Run(()=>Collector.Post("pc-pair",new {action="preview",code}));
             var legacy=Collector.Legacy();
-            string note=legacy.Length>0?"\n기존 PowerShell 수집기와 자동 실행을 중지합니다.":"";
-            if(MessageBox.Show(this,Details(preview)+"\n\n이 PC에 연결할까요? 기존 연결은 교체됩니다."+note,Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+            var notes=new List<string>();
+            if(config!=null)notes.Add("연결하면 현재 PC의 기존 연결이 교체됩니다.");
+            if(legacy.Length>0)notes.Add("기존 수집기의 실행과 자동 시작을 중지합니다.");
+            notes.Add("이 PC의 상태를 대시보드에 전송할까요?");
+            string details="프로젝트\t"+Collector.Text(preview,"projectName")+"\n담당 콘텐츠\t"+Content(preview)+"\nPC 이름\t"+Collector.Text(preview,"name");
+            if(!Confirm("연결 확인",details+"\n\n"+String.Join("\n",notes)))return;
             var result=await Task.Run(()=>Collector.Post("pc-pair",new {action="connect",code}));
             Collector.Save(FileName,result);config=result;session=Guid.NewGuid().ToString();seq=0;
             revoked=false;next=DateTime.MinValue;input.Clear();Display();
@@ -133,7 +159,7 @@ internal sealed class MonitorForm:Form {
             try{var code=Setup.Parse(File.ReadAllText(Setup.Inbox));File.Delete(Setup.Inbox);Receive(code);}catch(IOException){}
             return;
         }
-        if(sending||DateTime.UtcNow<next)return;
+        if(sending||DateTime.UtcNow<next||(!Visible&&(config==null||revoked)))return;
         sending=true;
         var current=config;
         string sid=session;
@@ -141,15 +167,15 @@ internal sealed class MonitorForm:Form {
         try{
             var sample=await Task.Run(()=>Collector.Sample(Collector.Text(current,"pcId"),sid,n));
             if(quit)return;
-            metrics.Text=Collector.Usage(sample);
+            var usage=Collector.Usage(sample);cpu.Text=usage[0];ram.Text=usage[1];disk.Text=usage[2];
             if(current==null||current!=config||revoked||pairing)return;
             var result=await Task.Run(()=>Collector.Post("pc-heartbeat",sample,Collector.Text(current,"token")));
             if(current!=config||quit)return;
-            status.Text=Convert.ToBoolean(result["accepted"])?"● 대시보드 연결됨":"상태 수신 대기 중";
+            status.Text=Convert.ToBoolean(result["accepted"])?"대시보드 연결됨":"상태 수신 대기 중";
             var info=result["info"] as Json;
-            if(info!=null&&Details(info)!=Details(current)){
+            if(info!=null&&info.Any(item=>Collector.Text(current,item.Key)!=Convert.ToString(item.Value))){
                 foreach(var item in info)current[item.Key]=item.Value;
-                Collector.Save(FileName,current);identity.Text="컴퓨터       "+Environment.MachineName+"\n"+Details(current);
+                Collector.Save(FileName,current);Identity();
             }
         }catch(WebException e){
             if(current!=config)return;
@@ -160,37 +186,77 @@ internal sealed class MonitorForm:Form {
         }catch(Exception){status.Text="상태 확인 실패 · 재시도 중";}
         finally{sending=false;next=current==config?DateTime.UtcNow.AddSeconds(15):DateTime.MinValue;}
     }
+    static string Content(Json p){
+        string value=Collector.Text(p,"contentName");
+        return value==""?"프로젝트 공용":value;
+    }
+    bool Confirm(string title,string message){
+        return MessageBox.Show(this,message,title,MessageBoxButtons.YesNo,MessageBoxIcon.None,MessageBoxDefaultButton.Button2)==DialogResult.Yes;
+    }
+    static Label Row(TableLayoutPanel grid,string key,string text){
+        int index=grid.RowCount++;
+        grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        var gap=new Padding(0,2,0,2);
+        var label=new Label{AutoSize=true,Text=key,Margin=new Padding(0,gap.Top,12,2)};
+        var value=new Label{AutoSize=true,Text=text,UseMnemonic=false,Margin=gap,Anchor=AnchorStyles.Left|AnchorStyles.Right};
+        grid.Controls.Add(label,0,index);grid.Controls.Add(value,1,index);
+        return value;
+    }
     public MonitorForm(string code,bool hidden){
-        Text="Dowon PC Monitor";Font=new Font("Malgun Gothic",10);BackColor=Color.FromArgb(249,249,245);
-        StartPosition=FormStartPosition.CenterScreen;AutoScaleMode=AutoScaleMode.Dpi;
-        ClientSize=new Size(490,490);MinimumSize=Size;
-        var panel=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,Padding=new Padding(20)};
+        // Native dialog metrics follow the Windows system font and display scaling.
+        Text="Dowon PC Monitor";Font=SystemFonts.MessageBoxFont;AutoScaleMode=AutoScaleMode.Font;
+        StartPosition=FormStartPosition.CenterScreen;MaximizeBox=false;AutoScroll=true;
+        int unit=Font.Height;
+        MinimumSize=new Size(18*unit,14*unit);
+        ClientSize=new Size(22*unit,24*unit);
+        var panel=new TableLayoutPanel{Dock=DockStyle.Top,AutoSize=true,ColumnCount=2,Padding=new Padding(12)};
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
         Controls.Add(panel);
-        var title=new Label{Text=Text,Font=new Font(Font.FontFamily,18,FontStyle.Bold)};
-        status.ForeColor=Color.FromArgb(41,99,70);
-        foreach(var label in new[]{title,status,identity,metrics}){
-            label.AutoSize=true;label.MaximumSize=new Size(425,0);label.Margin=new Padding(0,0,0,14);panel.Controls.Add(label);
-        }
-        metrics.Text="PC 상태 확인 중…";
-        var startup=new CheckBox{AutoSize=true,Text="Windows 시작 시 자동 실행",Checked=Setup.Startup};
+        status=Row(panel,"상태","연결 대기 중");
+        Row(panel,"컴퓨터 이름",Environment.MachineName);
+        project=Row(panel,"프로젝트","—");content=Row(panel,"담당 콘텐츠","—");pcName=Row(panel,"PC 이름","—");
+        cpu=Row(panel,"CPU","—");ram=Row(panel,"메모리","—");disk=Row(panel,"디스크","—");
+        var startup=new CheckBox{AutoSize=true,Text="Windows 로그인 시 자동 실행",Checked=Setup.Startup,Margin=new Padding(0,10,0,6)};
         startup.CheckedChanged+=(s,e)=>Setup.Startup=startup.Checked;
-        input.Width=415;input.MaxLength=32;input.CharacterCasing=CharacterCasing.Upper;
-        panel.Controls.Add(startup);panel.Controls.Add(new Label{Text="일회용 연결 코드",AutoSize=true,Margin=new Padding(0,12,0,4)});panel.Controls.Add(input);
-        var actions=new FlowLayoutPanel{Width=430,Height=55};
+        panel.Controls.Add(startup,0,panel.RowCount++);panel.SetColumnSpan(startup,2);
+        var codeLabel=new Label{AutoSize=true,Text="연결 코드",Anchor=AnchorStyles.Left,Margin=Padding.Empty};
+        panel.Controls.Add(codeLabel,0,panel.RowCount++);
+        input.MaxLength=32;input.CharacterCasing=CharacterCasing.Upper;input.Dock=DockStyle.Fill;
+        input.Margin=new Padding(0,2,0,2);panel.Controls.Add(input,1,panel.RowCount-1);
         var close=new Button{Text="닫기"};
-        foreach(var b in new[]{connect,disconnect,close}){b.Size=new Size(130,38);actions.Controls.Add(b);}
-        panel.Controls.Add(actions);
-        connect.BackColor=Color.FromArgb(41,99,70);connect.ForeColor=Color.White;connect.FlatStyle=FlatStyle.Flat;
+        var actions=new FlowLayoutPanel{AutoSize=true,Dock=DockStyle.Fill,Margin=new Padding(0,8,0,0)};
+        foreach(var button in new[]{connect,disconnect,close}){
+            button.AutoSize=true;button.FlatStyle=FlatStyle.System;button.Margin=new Padding(0,0,4,0);actions.Controls.Add(button);
+        }
+        panel.Controls.Add(actions,0,panel.RowCount++);panel.SetColumnSpan(actions,2);
+        // Keep the typed values and action buttons visible as rows wrap.
+        bool fitting=false;
+        Action fit=()=>{
+            if(fitting||!IsHandleCreated||WindowState!=FormWindowState.Normal)return;
+            fitting=true;
+            try{
+                var area=Screen.FromControl(this).WorkingArea;
+                int frame=Height-ClientSize.Height;
+                int width=Width;
+                int desired=panel.Height;
+                int height=Math.Min(area.Height,desired+frame);
+                SetBounds(Left,Math.Max(area.Top,Math.Min(Top,area.Bottom-height)),width,height);
+            }finally{fitting=false;}
+        };
+        Shown+=(s,e)=>fit();
+        panel.SizeChanged+=(s,e)=>fit();
         disconnect.Text="연결 해제";connect.Click+=(s,e)=>Pair();AcceptButton=connect;
         disconnect.Click+=(s,e)=>{
-            if(MessageBox.Show(this,"이 컴퓨터의 전송을 중지하고 저장된 키를 지울까요? 대시보드 기록은 유지됩니다.",Text,MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+            if(!Confirm("연결 해제","상태 전송을 중지하고 저장된 연결 키를 삭제할까요?\n대시보드의 PC와 기록은 유지됩니다."))return;
             File.Delete(FileName);config=null;input.Clear();Display();
         };
         close.Click+=(s,e)=>Hide();
         var menu=new ContextMenuStrip();
         menu.Items.Add("열기",null,(s,e)=>ShowWindow());
         menu.Items.Add("설치 제거",null,(s,e)=>{
-            if(pairing||MessageBox.Show("이 계정의 진단 프로그램과 연결 설정을 제거할까요?",Text,MessageBoxButtons.YesNo)!=DialogResult.Yes)return;
+            if(pairing)return;
+            if(!Confirm("진단 프로그램 제거","이 계정의 진단 프로그램과 연결 설정을 삭제할까요?\n대시보드의 PC와 기록은 유지됩니다."))return;
             try{Setup.Uninstall();quit=true;Close();}catch(Exception ex){MessageBox.Show(ex.Message);}
         });
         menu.Items.Add("종료",null,(s,e)=>{if(!pairing){quit=true;Close();}});
