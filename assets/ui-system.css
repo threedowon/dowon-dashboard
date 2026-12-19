@@ -9,19 +9,31 @@
     --ui-page: var(--ui-space-3);
     --ui-control: 40px;
     --ui-font: "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif;
-    --ui-caption: 12px;
+    --ui-caption: 13px;
     --ui-body: 14px;
     --ui-field: var(--ui-body);
     --ui-section: 18px;
-    --ui-title: 24px;
+    --ui-title: 20px;
+    --ui-radius: var(--ui-space-1);
+    --ui-card-radius: 12px;
+    --ui-inset: var(--ui-space-2);
+    --ui-ink: #262628;
+    --ui-paper: #fff;
+    --ui-line: #dedee1;
+    --ui-lime: #cbd87d;
+    --ui-purple: #a6a0d0;
+    --ui-lilac: #eeecf9;
+    --ui-ok: #27834b;
+    --ui-error: #c83f38;
+    --ui-neutral: #85858e;
   }
   @media (max-width: 760px) {
     :root {
       --ui-page: var(--ui-space-2);
       --ui-space-row: 12px;
-      --ui-control: 48px;
-      --ui-field: 16px;
-      --ui-title: 20px;
+      --ui-control: 36px;
+      --ui-inset: var(--ui-space-1);
+      --ui-title: var(--ui-section);
     }
   }
 
@@ -40,7 +52,7 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--ui-space-2);
   }
-  .ui-section { gap: var(--ui-space-3); }
+  .ui-section { gap: var(--ui-page); }
   .ui-field { gap: var(--ui-space-1); }
   .ui-actions {
     display: flex;
@@ -183,4 +195,154 @@
       font-size: var(--ui-caption);
     }
   }
+}
+
+/* Several legacy themes set important borders and control sizes. Layered
+   important declarations take priority without adding page-specific IDs.
+   Keep canvas handles, spreadsheet cells, window chrome and file tabs native. */
+@layer ui-scale {
+ @media screen {
+  :where(.ui-button, .btn, .ui-actions button, .ui-field button, .sw-download, .ops-button, .ops-chip, .retro-tool,
+    .ops-segments button, .ops-tabs button, .ops-form button, .ops-panel button,
+    .ops-pc-dialog button, .ops-settings-contents button, .ops-app-actions button,
+    .ops-live-toolbar summary, .library-tags button, .retro-page-menu summary,
+    .retro-menu-popup :is(button,a), .index-tools button, .home-graphic-picker span,
+    .inbox-toolbar button, .sw-tools button, .sw-actions button, #swForm button,
+    #root nav>span.active, #root :is(nav,.heading,.error,.empty,.sheetfooter,.tools,.actions,
+      .export-dialog,.purchase-actions,.purchase-dialog,.photoactions,.productactions,
+      .purchase-nav,.purchase-filters,.purchase-support-body) button,
+    select, input, textarea):not(:where(
+    [type=checkbox],[type=radio],[type=hidden],[type=color],[type=range],[type=file],
+    select[multiple],#sketchSource,.gridwrap input,.gridwrap select,.ideas-canvas *,
+    .ops-log-expand,.pc-settings,#opsProjectGear,#opsAllLogs,.project-foot a,
+    #opsProjectSwitch,.ops-live-row button,.ops-pc-dialog header button,
+    .ops-resolve-one,.ops-log-detail-row button,.ops-pc-member button,.purchase-row-toggle,
+    .retro-window-controls button,.pdf-dropzone,.ops-text-link,.ui-unscaled)) {
+    box-sizing:border-box!important;
+    font-size:var(--ui-body)!important;
+    line-height:1.4!important;
+    border-radius:var(--ui-radius)!important;
+    min-height:var(--ui-control)!important;
+    max-width:100%!important;
+    &:not(textarea) {
+      height:var(--ui-control)!important;
+      padding-block:0!important;
+      white-space:nowrap!important;
+    }
+    &:is(input,select,textarea) {
+      min-width:0!important;
+      padding-inline:var(--ui-inset)!important;
+      background-color:var(--ui-paper)!important;
+      color:var(--ui-ink)!important;
+      border:1px solid var(--ui-line)!important;
+      box-shadow:none!important;
+    }
+    &:is(select) { text-overflow:ellipsis; }
+    &:is(textarea) { padding-block:var(--ui-space-1)!important; }
+    &:not(:is(input,select,textarea)) {
+      font-weight:600!important;
+      padding-inline:var(--ui-inset)!important;
+      &:not(:where(.ops-display-toggle,#opsRefresh,.retro-page-menu summary,.retro-menu-popup *,
+          .home-graphic-picker span,.index-tools button,.ops-chip,.ops-segments button,.ops-tabs button,
+          .library-tags button,#opsAlertSamples button,.ops-live-toolbar button,
+          .ops-live-row button,.ops-live-controls button)) {
+        background:var(--ui-paper)!important;
+        color:var(--ui-ink)!important;
+        border:1px solid var(--ui-line)!important;
+        box-shadow:none!important;
+      }
+      &:is(.primary,.ops-primary,[type=submit],.sw-download,#swAdd,#opsAddPc,#inboxSubmit,#memoSave) {
+        background:var(--ui-ink)!important;color:var(--ui-paper)!important;
+        border-color:var(--ui-ink)!important;
+      }
+      &:is([aria-pressed=true],[aria-selected=true],[aria-current=page],.selected,.active,.is-active) {
+        background:var(--ui-lime)!important;color:var(--ui-ink)!important;
+        border-color:var(--ui-lime)!important;
+      }
+      &:hover:not(:disabled,[aria-pressed=true],[aria-selected=true],[aria-current=page],.selected,.active,.is-active) {
+        background-color:var(--ui-lilac)!important;color:var(--ui-ink)!important;
+      }
+    }
+    &:focus-visible {outline:2px solid var(--ui-purple)!important;outline-offset:2px}
+    &:disabled {opacity:.6}
+  }
+  /* Integrated search glyphs and disclosure arrows need their own inset. */
+  :is(.ops-search,.inbox-search,.milestone-search) input {padding-inline-start:var(--ui-control)!important}
+  :is(#opsContentScope,#opsRegister select) {padding-inline-end:var(--ui-control)!important}
+  #opsContentScope {background-color:var(--ui-lime)!important;border-color:var(--ui-lime)!important}
+  :is(#opsRefresh,#pdfGridView,#pdfListView,#ideasZoomIn,#ideasZoomOut,#mapZoomIn,#mapZoomOut,.ui-icon-button) {
+    width:var(--ui-control)!important;padding-inline:0!important;
+  }
+  :where(.ui-button,a.btn,a.ops-button,.ops-live-toolbar summary) {align-items:center;justify-content:center}
+  .ops-live-toolbar summary {display:flex!important;align-items:center!important;justify-content:center!important}
+  :where(.ops-segments,#opsLiveViews,#opsLiveFilters) {border-radius:var(--ui-radius)!important}
+  :where(.ops-segments button,#opsLiveViews button,#opsLiveFilters button):not([aria-pressed=true]) {
+    background:var(--ui-paper)!important;color:var(--ui-ink)!important;border:1px solid var(--ui-line)!important;
+  }
+  :where(a.ui-button,a.btn,a.ops-button):not([hidden]) {display:inline-flex}
+  :where(.ui-button,.btn):not(:disabled):focus-visible {outline-offset:2px}
+  #opsPcTools #opsPrimaryAction {background:var(--ui-paper)!important;color:var(--ui-ink)!important;border-color:var(--ui-line)!important}
+  #opsScheduleForm .ops-hours-row :is(input[type=time],input[type=date]) {padding-inline:var(--ui-space-half)!important}
+  :is(.ops-segments,#opsSettingsTabs,#opsAlertSamples,.ops-tabs,.ops-live-toolbar) button {padding-inline:var(--ui-space-1)!important}
+  :is(#opsSettingsTabs,#opsAlertSamples) button {padding-inline:0!important}
+  :is(#opsSettingsPage,#opsPcGroups) input[role=switch] {accent-color:var(--ui-lime)!important}
+  .ops-display-toggle.btn {background:none!important;border:0!important}
+  :where(.retro-titlebar,#root .app>header,.sw-window>header,.retro-library-sidebar h2,.signal-advanced>summary,dialog>h2) {
+    background:var(--ui-ink)!important;color:var(--ui-paper)!important;
+  }
+  :where(.sw-window,.retro-library-sidebar,.pdf-bulkbar,.ideas-project-row) {
+    background:var(--ui-lilac)!important;border:1px solid var(--ui-line)!important;
+    border-radius:var(--ui-card-radius)!important;box-shadow:none!important;
+  }
+  :where(.retro-titlebar h2,#root h1,#root .brand) {font-size:var(--ui-title)!important}
+  :where(.retro-library-sidebar h2,#root .modal h2) {font-size:var(--ui-section)!important}
+  :where(.sw-window header a,.retro-control) {background:var(--ui-lilac)!important;color:var(--ui-ink)!important}
+  :where(.retro-page-body,.ops-workspace,.sw-window,#root,.inbox-card,.inbox-composer,.library-card,.ops-panel,.ops-form,.ui-card) {
+    font-size:var(--ui-body)!important;
+  }
+  :where(.inbox-card small,.sw-window footer,.sw-window small,.library-card small,
+    .ops-form small,.ops-panel small,.ops-panel .ui-caption,.ops-panel .ops-footnote,.inbox-compose-hints,
+    .memo-status,.sketch-status,.ops-pc-feedback,.ops-panel-message) {font-size:var(--ui-caption)!important}
+  :where(.ops-panel p,.ops-panel label,.ops-form label,.ops-form p,.ops-button,.pc-members td,.ops-log-message,.ops-log-message>span,
+    .library-toolbar label,.inbox-card p,.sw-window p,.ui-card p,#root .modal label) {font-size:var(--ui-body)!important}
+  :where(.ui-title,[data-screen] h1,.inbox-heading h2,.ops-page-heading h2,dialog>h2,
+    #opsSettingsPage>h2,#opsRegisterPage>h2,.ops-pc-dialog header h2) {
+    font-size:var(--ui-title)!important;font-weight:700!important;line-height:1.3!important;
+  }
+  :where(.ui-heading:not(#opsSettingsPage>h2,#opsRegisterPage>h2),.ops-panel h3,.pc-line h3,.ops-project-card h3,.pc-name strong,
+    #opsPcHeading strong,.monitor-title,.live-title h2,.ops-section-head h2,
+    .inbox-list-heading h3,.memo-paper-heading label,.sketch-sidebar h2,.sketch-detail-heading h2,
+    #swList h2,#swList h3,.library-card h3,.sectionhead h2,.ui-card h2,.ui-card h3) {
+    font-size:var(--ui-section)!important;font-weight:700!important;line-height:1.3!important;
+  }
+  :where(.ui-caption,.small,.ops-tag,.ops-badge,.pc-state,.pc-seen,.ops-footnote,
+    .ops-panel small,.ops-panel th,.ops-preview-table th,.pc-members th,.ops-log-table th,
+    .page-intro,.inbox-eyebrow,.library-meta,.sw-version,#opsSyncStatus,#opsDetailIdentity small,
+    #opsPreviewPeriod,.settings-pill,.ops-log-when) {font-size:var(--ui-caption)!important}
+  :where(.ui-card,dialog,.ops-panel,.ops-project-card,.ops-pc-card,.ops-metric-strip,
+    .ops-log-table,.ops-preview-table,.inbox-composer,.inbox-card,.memo-paper,
+    .library-card,.archive-card,#swList article,.sketch-sidebar,.sketch-detail,.purchase-dialog,
+    .export-dialog) {border-radius:var(--ui-card-radius)!important}
+  /* Tables with headers spanning the full card use cell padding instead. */
+  :where(.ui-card,.ops-project-card,.ops-pc-dialog,#opsStatsPage .ops-panel,
+    #opsSettingsPage .ops-panel,#opsRegisterPage .ops-panel,.inbox-composer,.inbox-card,
+    #swList article,#swDialog,.purchase-dialog,.export-dialog) {padding:var(--ui-page)!important}
+  :where(.ui-stack,.library-grid,.inbox-grid,.ops-settings-grid,.ops-form-layout,
+    #opsProjects,#opsPcGroups,#swList) {gap:var(--ui-space-2)!important}
+  :where(.ui-actions,.ui-field,.tools,.sw-tools,.sw-actions,.memo-actions,.library-toolbar,
+    .inbox-toolbar,.ops-app-actions,.ops-form-actions,.ops-form label,.ops-segments,
+    #opsSettingsTabs,#opsAlertSamples,.ops-form-pair label,.ops-list-tools) {gap:var(--ui-space-1)!important}
+  #root nav>span.active {display:inline-flex;align-items:center;padding-inline:var(--ui-inset)!important}
+  :where(#root .app>header .brand,#root .app>header .brand strong) {color:var(--ui-paper)!important}
+  :where(#root .summary,#root .modal,#root .error) {border-radius:var(--ui-card-radius)!important;padding:var(--ui-page)!important}
+  :where(#root .error,.sw-window footer,.sketch-sidebar h2) {background:var(--ui-lilac)!important;color:var(--ui-ink)!important;border-color:var(--ui-line)!important}
+  :where(#root .sheetfooter, #root .purchase-actions,#root nav, #root .heading) {gap:var(--ui-space-1)!important;flex-wrap:wrap}
+  :where(#root .summary span,#root .hint,#root .eyebrow,#root .sheetfooter>span) {font-size:var(--ui-caption)!important}
+  :where(.ui-button,.ui-card) {box-sizing:border-box}
+  .ui-card {background:var(--ui-paper);border:1px solid var(--ui-line)}
+  :where(input[type=checkbox],input[type=radio]) {accent-color:var(--ui-ink)!important}
+  :where(.card-page-tabs [aria-current=page],.home-graphic-picker input:checked+span) {
+    background:var(--ui-lime)!important;color:var(--ui-ink)!important;
+  }
+ }
 }

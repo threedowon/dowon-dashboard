@@ -7,6 +7,17 @@ import { chromium } from 'playwright';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const origin = 'http://localhost';
+// Exercise real toolbar fields as well as the synthetic components on empty pages.
+function inconsistentControls(element) {
+  const height = innerWidth <= 760 ? 36 : 40;
+  const selector = '.btn, .ui-button, .ui-actions button, .sw-tools button, .retro-tool, .library-tags button, select, input:is([type=text],[type=search],[type=number],[type=date],[type=time],:not([type])), #root :is(nav,.tools,.heading,.actions,.sheetfooter,.empty,.error,.purchase-nav,.purchase-filters) button';
+  return [...element.querySelectorAll(selector)].filter(n => {
+    if (!n.offsetWidth || n.matches('.gridwrap *,#opsProjectSwitch,.pc-settings,.retro-control,.ideas-canvas *,select[multiple]')) return false;
+    const style = getComputedStyle(n);
+    return n.offsetHeight !== height || style.fontSize !== '14px' || style.borderRadius !== '8px';
+  }).map(n => [n.id || n.className || n.tagName, n.offsetHeight, getComputedStyle(n).fontSize, getComputedStyle(n).borderRadius]);
+}
+
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
   for (const mode of ['card', 'pixel']) {
@@ -49,10 +60,10 @@ try {
           await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
           const sample = document.createElement('div');
           sample.className = 'ui-section';
-          sample.innerHTML = '<div class="ui-stack"><p>이름</p><div class="ui-actions"><button class="btn">저장</button><button>취소</button></div></div>';
+          sample.innerHTML = '<div class="ui-stack ui-card"><p>이름</p><input aria-label="이름"><select aria-label="항목"><option>항목</option></select><div class="ui-actions"><button class="btn">저장</button><button>취소</button></div></div>';
           element.append(sample);
           const gaps = [sample, ...sample.querySelectorAll('div')].map(n => getComputedStyle(n).gap);
-          const controls = [...sample.querySelectorAll('button')];
+          const controls = [...sample.querySelectorAll('button,input,select')];
           const heights = controls.map(n => n.offsetHeight);
           const inconsistentType = [...element.querySelectorAll('*')].filter(n => {
             if (!n.getClientRects().length || n.closest('.room-hint text,#sketchSource,.sketch-code-view pre')) return false;
@@ -61,17 +72,28 @@ try {
             const style = getComputedStyle(n);
             return !style.fontFamily.startsWith('"Pretendard Variable"') || style.fontVariantNumeric !== 'tabular-nums';
           }).map(n => n.id || n.tagName).slice(0, 5);
+          const card = getComputedStyle(sample.firstElementChild);
+          const cardStyle = [card.padding, card.borderRadius];
           sample.remove();
-          return { gaps, heights, inconsistentType, overflow: document.documentElement.scrollWidth - innerWidth };
+          return { gaps, heights, cardStyle, inconsistentType, overflow: document.documentElement.scrollWidth - innerWidth };
         });
         const label = [mode, width, screen, JSON.stringify(metrics)].join(' ');
-        assert.deepEqual(metrics.gaps, ['24px', '16px', '8px'], label);
-        assert.ok(metrics.heights.every(h => h >= (width <= 760 ? 48 : 40)), label);
+        assert.deepEqual(metrics.gaps, [width <= 760 ? '16px' : '24px', '16px', '8px'], label);
+        assert.ok(metrics.heights.every(h => h === (width <= 760 ? 36 : 40)), label);
+        assert.deepEqual(metrics.cardStyle, [width <= 760 ? '16px' : '24px', '12px'], label);
+        assert.deepEqual(await panel.evaluate(inconsistentControls), [], label);
         assert.deepEqual(metrics.inconsistentType, [], label);
         assert.ok(metrics.overflow <= 0, label);
       }
     }
-    console.log(mode, screens.length, 'screens passed');
+    await page.goto(origin + '/hardware/index.html');
+    await page.waitForSelector('#root .tools');
+    for (const width of [360, 390, 760, 1366]) {
+      await page.setViewportSize({ width, height: 850 });
+      assert.deepEqual(await page.locator('#root').evaluate(inconsistentControls), [], mode + ' hardware ' + width);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), mode + ' hardware overflow ' + width);
+    }
+    console.log(mode, screens.length, 'screens and purchase sheet passed');
     await page.close();
   }
 } finally {

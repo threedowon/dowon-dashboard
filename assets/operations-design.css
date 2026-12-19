@@ -1,11 +1,11 @@
 /* Operations palette and layouts. Keep the notebook navigation and pixel shell intact. */
 html[data-active-page=operations] {
- --ops-ok:#27834b; --ops-error:#c83f38; --ops-neutral:#85858e;
- --ops-lime:#cbd87d; --ops-lavender:#a6a0d0; --ops-lilac:#eeecf9; --ops-ink:#262628;
- --ops-line:#dedee1; --ops-muted:#51515b; --ops-paper:#fff;
+ --ops-ok:var(--ui-ok); --ops-error:var(--ui-error); --ops-neutral:var(--ui-neutral);
+ --ops-lime:var(--ui-lime); --ops-lavender:var(--ui-purple); --ops-lilac:var(--ui-lilac); --ops-ink:var(--ui-ink);
+ --ops-line:var(--ui-line); --ops-muted:#51515b; --ops-paper:var(--ui-paper);
  & .workspace-nav .workspace-link[data-page=operations][aria-current=page]{background:var(--ops-lime)!important;color:var(--ops-ink)!important}
  & #operationsPage[data-ops-view] {
-  --ops-ink:#262628;--ops-muted:#51515b;--ops-line:#dedee1;--ops-paper:#fff;--ops-accent:#50447d;
+  --ops-ink:var(--ui-ink);--ops-muted:#51515b;--ops-line:var(--ui-line);--ops-paper:var(--ui-paper);--ops-accent:#50447d;
   background-color:var(--ops-paper);color:var(--ops-ink);font:500 var(--ui-body)/1.5 var(--ui-font);
   & [hidden]{display:none!important}
   & :is(.ops-panel,.ops-pc-dialog,.ops-form,.ops-tag,select,input:not([type=checkbox]),textarea){background-color:var(--ops-paper);color:var(--ops-ink);border-color:var(--ops-line)}
@@ -101,7 +101,6 @@ html[data-active-page=operations] {
 /* The compact monitor uses the approved smaller controls without changing desktop or other workspaces. */
 @media(max-width:760px){
  html[data-active-page=operations] #operationsPage[data-ops-view]{
-  & :is(.ops-appbar,.ops-shell,.ops-pc-dialog,.ops-display-toggle){--ui-control:calc(var(--ui-space-2) * 2 + var(--ui-space-half))}
   background-color:#f6f6f7;min-height:0;
   &.monitor-only :is(.ops-admin,#opsProjectGear,#opsRegistrationActions,#opsPrimaryAction,.ops-resolve-one,#opsLogSelectAll,#opsReviewBar,.ops-log-row td:first-child,.ops-empty a,.ops-log-detail-row form){display:none!important}
   &.monitor-only .monitor-title{display:block}
@@ -161,7 +160,7 @@ html[data-active-page=operations] {
 }
 html[data-active-page=operations] #operationsPage[data-ops-view]{
  background:var(--ops-paper)!important;
- & .card-page-tabs [aria-current=page]{background:var(--ops-lime)!important;color:#262628!important}
+ & .card-page-tabs [aria-current=page]{background:var(--ops-lime)!important;color:var(--ui-ink)!important}
  & #opsLogsPage #opsRecent .ops-log-row[data-record]{background:var(--ops-paper)}
  & #opsLogsPage #opsRecent .ops-log-row[data-record] td{background:transparent}
  & #opsPcStream{--visit-blue:#615498}
@@ -275,12 +274,11 @@ html[data-active-page=operations] #operationsPage[data-ops-view]{
    exceptions local to Operations so other workspaces retain their own shell. */
 html[data-active-page=operations][data-home-graphic] {
  --card-font:var(--ui-font);
- --ops-xs:calc(var(--ui-body) - 1px);
- --ops-heading:calc(var(--ui-section) + 1px);
+ --ops-heading:var(--ui-section);
  --ops-name:calc(var(--ui-section) - 1px);
  --ops-row:calc(var(--ui-space-1) + var(--ui-space-half));
  --ops-inset:calc(var(--ui-space-2) - 2px);
- --ops-radius:var(--ops-row);
+ --ops-radius:var(--ui-card-radius);
  &[data-home-graphic=card]:not([data-active-page=home]){
   --card-stock:#e9e9ea;
   & .app{padding:var(--ops-inset) calc(var(--ui-control) + var(--ui-space-2)) var(--ops-inset) var(--ops-inset)!important}
@@ -294,7 +292,6 @@ html[data-active-page=operations][data-home-graphic] {
   }
  }
  & #operationsPage[data-ops-view]{
-  --ui-caption:var(--ops-xs);
   font:560 var(--ui-body)/1.4 var(--ui-font);font-variant-numeric:tabular-nums;
   & :is(button,input,select,textarea,label,a,table,h1,h2,h3,strong,small,summary,.ops-button,.btn,.ops-badge,.ops-tag){letter-spacing:normal}
   & :is(button,a,.btn,.ops-button,select){font-weight:650}
@@ -320,8 +317,7 @@ html[data-active-page=operations][data-home-graphic] {
   & #opsAppActions #opsSyncStatus{font:690 var(--ui-caption)/1.4 var(--ui-font);color:#51515b}
   & #opsAppActions #opsSyncStatus[data-state=ok]{color:#206239}
   & #opsPcTools{padding:0 0 var(--ops-row)}
-  & #opsPcTools #opsContentScope{border-radius:100vmax;font-weight:650;padding:0 var(--ops-inset);width:auto}
-  & #opsPcTools .ops-button{padding-inline:var(--ops-inset)}
+  & #opsPcTools #opsContentScope{font-weight:600;width:auto}
   & #opsPcGroups .ops-pc-card{background:#fff}
   & #opsPcGroups .pc-summary{width:100%;display:flex;align-items:center;gap:var(--ui-space-2);background:#f3f1fb;padding:var(--ui-space-1) var(--ui-space-2);flex-wrap:wrap}
   & #opsPcGroups .pc-summary>.pc-name{padding:0;min-width:0;gap:var(--ui-space-1)}
@@ -365,7 +361,6 @@ html[data-active-page=operations][data-home-graphic] {
 }
 
 html[data-active-page=operations][data-home-graphic] #operationsPage[data-ops-view]{
- & #opsPcTools #opsScopeBar #opsContentScope{border-radius:100vmax!important;padding-inline:var(--ops-inset) var(--ui-control);font-size:var(--ui-body)}
  & #opsProgramsPage .ops-preview-table thead th:nth-child(1){width:13%}
  & #opsProgramsPage .ops-preview-table thead th:nth-child(2){width:14%}
  & #opsProgramsPage .ops-preview-table thead th:nth-child(3){width:21%}
@@ -395,7 +390,7 @@ html[data-active-page=operations][data-home-graphic] #operationsPage[data-ops-vi
   & .ops-appbar .ops-project-switch{grid-area:1/2;min-width:0;display:flex;justify-content:flex-start}
   & .ops-appbar:has(#opsProjectGear) #opsProjectSwitch{font:740 var(--ops-name)/1.5 var(--ui-font);letter-spacing:-.02em;padding:0;min-height:0;height:auto;appearance:none;text-align:left;text-align-last:left;background:none;max-width:100%}
   & .ops-appbar:has(#opsSyncStatus) #opsAppActions{display:contents}
-  & .ops-appbar #opsAppActions #opsSyncStatus{grid-area:2/2;color:var(--ops-muted);font:500 calc(var(--ui-caption) - 1px)/1.5 var(--ui-font);justify-self:start}
+  & .ops-appbar #opsAppActions #opsSyncStatus{grid-area:2/2;color:var(--ops-muted);font:500 var(--ui-caption)/1.5 var(--ui-font);justify-self:start}
   & .ops-appbar #opsProjectGear{grid-area:1/3/3/4}
   & .ops-appbar #opsRefresh{grid-area:1/4/3/5;min-height:var(--ui-control)}
   & .ops-appbar #opsPcHeading{grid-area:1/2/3/-1}

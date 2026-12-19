@@ -16,5 +16,8 @@ test('UI spacing and responsive controls retain the documented scale', () => {
   for (const step of [1, 2, 3]) {
     assert.ok(css.includes(`--ui-space-${step}: ${step * 8}px;`));
   }
-  assert.match(css, /--ui-control:\s*40px;[\s\S]*@media \(max-width: 760px\)\s*\{\s*:root\s*\{[^}]*--ui-control:\s*48px;/);
+  for (const [role,size] of Object.entries({body:14,caption:13,section:18,title:20,'card-radius':12})) {
+    assert.ok(css.includes(`--ui-${role}: ${size}px;`));
+  }
+  assert.match(css, /--ui-control:\s*40px;[\s\S]*@media \(max-width: 760px\)\s*\{\s*:root\s*\{[^}]*--ui-control:\s*36px;/);
 });

@@ -83,6 +83,8 @@ if(design){
  }
 }
 const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
+// Only serve public dashboard entry points and compiled purchase-sheet assets.
+const publicFiles=new Set(['index.html','library.css','library.js','hardware/index.html','downloads/pc-monitor-setup.exe'].map(name=>resolve(root,name)));
 createServer(async(req,res)=>{
  try{
   if(req.headers.host!=='127.0.0.1:'+port||(req.headers.origin&&req.headers.origin!==origin))return res.writeHead(403).end();
@@ -96,8 +98,8 @@ createServer(async(req,res)=>{
    const result=await (native?operationsNative:operationsAdmin)(request,env);
    res.writeHead(result.status,Object.fromEntries(result.headers));return res.end(Buffer.from(await result.arrayBuffer()));
   }
-  const file=resolve(root,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));
-  if(file!==resolve(root,'downloads/pc-monitor-setup.exe')&&file!==resolve(root,'index.html')&&!file.startsWith(resolve(root,'assets')+sep))return res.writeHead(404).end();
+  const file=resolve(root,'.'+decodeURIComponent(['/','/hardware/'].includes(url.pathname)?url.pathname+'index.html':url.pathname));
+  if(!publicFiles.has(file)&&!file.startsWith(resolve(root,'assets')+sep)&&!file.startsWith(resolve(root,'hardware/dist')+sep))return res.writeHead(404).end();
   const bytes=readFileSync(file);
   res.writeHead(200,{'content-type':types[extname(file)]||'application/octet-stream'});res.end(bytes);
  }catch{res.writeHead(404).end();}
