@@ -1,7 +1,7 @@
 /* Shared date geometry for the screen, image, and standalone share document. */
 globalThis.Roadmap = (() => {
   const DAY = 86400000;
-  const colors = { green: ['개발', '#dcebd8'], blue: ['제작', '#d5e5fc'], orange: ['테스트', '#ffe4b8'], red: ['주요 일정', '#f2d5cc'], gray: ['기타', '#e5e8de'] };
+  const colors = { green: ['개발', '#dcebd8'], blue: ['제작', '#d5e5fc'], orange: ['테스트', '#ffe4b8'], red: ['현장 설치', '#f2d5cc'] };
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function lines(value, maxWidth, size) {
     const result = ['']; let used = 0;
@@ -34,6 +34,11 @@ globalThis.Roadmap = (() => {
   }
   function layout(items, today) {
     const pending = [], groups = new Map(), dated = [];
+    // A project stays together, with the same four work categories in a predictable order.
+    for(const item of items)if(item.projectId!=null)for(const [color,[name]] of Object.entries(colors)){
+      const key=JSON.stringify([item.projectId,color]);
+      if(!groups.has(key))groups.set(key,{name,color,projectId:item.projectId,projectName:item.projectName,lanes:[],items:[]});
+    }
     items.forEach(item => {
       const end = date(item.due), start = date(item.start) ?? end;
       if (end === null || start > end) { pending.push(item); return; }
@@ -58,8 +63,9 @@ globalThis.Roadmap = (() => {
       t = next;
     }
     dated.sort((a, b) => a.startTime - b.startTime || a.endTime - b.endTime).forEach(m => {
-      const name = m.group || '전체 일정';
-      const key = m.groupKey || name;
+      const color=Object.hasOwn(colors,m.color)?m.color:'blue';
+      const name = m.projectId!=null?colors[color][0]:m.group || '전체 일정';
+      const key = m.projectId!=null?JSON.stringify([m.projectId,color]):m.groupKey || name;
       if (!groups.has(key)) groups.set(key, { name, lanes: [], items: [] });
       const group = groups.get(key);
       let lane = group.lanes.findIndex(end => end < m.startTime);
@@ -70,17 +76,48 @@ globalThis.Roadmap = (() => {
     return { start, end, months, groups: [...groups.values()], pending, dated };
   }
   function svg(project, today, { interactive = false, report = false } = {}) {
-    const model = layout(project.milestones, today);
+    const model = layout(project.projects?project.milestones:portfolio([{...project,id:project.id||'project'}]).milestones, today);
     const left = 196, right = 28, width = Math.max(1120, Math.min(7200, model.months.length * 240 + left + right));
     const titleLines = lines(report ? project.name : '프로젝트 기간 로드맵', width - 56, 24), descriptionLines = lines(report ? project.description : '프로젝트별 작업 기간을 월·주차 단위로 함께 살펴보세요.', width - 56, 12);
     const plot = width - left - right, header = 122 + titleLines.length * 30 + descriptionLines.length * 18, top = header + 90;
-    let bottom = top;
-    model.groups.forEach(g => { g.y = bottom; g.labelLines = lines(g.name, left - 48, 13); g.height = Math.max(92, g.lanes.length * 58 + 32, g.labelLines.length * 18 + 64); bottom += g.height + 10; });
-    if (!model.groups.length) bottom += 110;
     const x = time => left + (time - model.start) / (model.end - model.start) * plot;
-    const barLabel = m => (m.status === 'done' ? '완료 · ' : m.status === 'doing' ? '진행중 · ' : '') + m.title;
-    const short = model.dated.filter(m => { const w = x(m.endTime + DAY) - x(m.startTime) - 16; return w < 30 || lines(barLabel(m), w, 11).length > 2; });
-    const notes = [...short.map((m, i) => ({ ...m, note: `${i + 1}. ${m.title} · ${m.start || m.due} ~ ${m.due}` })), ...model.pending.map(m => ({ ...m, note: `날짜 미정 · ${m.group || '전체 일정'} / ${m.title}` }))];
+    for(const group of model.groups){
+      const laneEnds=[],laneHeights=[];
+      for(const m of group.items){
+        m.barX=x(m.startTime)+2;m.barWidth=Math.max(6,x(m.endTime+DAY)-x(m.startTime)-4);
+        const insideLines=lines(m.title,Math.max(1,m.barWidth-12),11);
+        const inside=m.barWidth>=60&&insideLines.length<=2;
+        const labelWidth=inside?m.barWidth:Math.min(180,Math.max(80,Array.from(m.title).reduce((w,c)=>w+(c.charCodeAt(0)>255?11:6.6),0)));
+        const labelX=inside?m.barX:Math.max(left,Math.min(m.barX,width-right-labelWidth));
+        const labelLines=inside?insideLines:lines(m.title,labelWidth,11);
+        m.titleLayout={inside,x:labelX,width:labelWidth,lines:labelLines};
+        m.visualLeft=Math.min(m.barX,labelX);m.visualRight=Math.max(m.barX+m.barWidth,labelX+labelWidth);
+        let lane=laneEnds.findIndex(end=>end+12<=m.visualLeft);if(lane<0)lane=laneEnds.length;
+        m.displayLane=lane;laneEnds[lane]=m.visualRight;
+        const h=inside?42:labelLines.length*15+22;
+        laneHeights[lane]=Math.max(laneHeights[lane]||0,h);
+      }
+      for(const m of group.items)m.visualY=10+laneHeights.slice(0,m.displayLane).reduce((sum,h)=>sum+h+12,0);
+      group.visualHeight=20+laneHeights.reduce((sum,h)=>sum+h+12,0)-12;
+    }
+    let bottom = top;
+    const sections=[];
+    for(const group of model.groups){
+      let section=sections.at(-1);
+      if(!section||section.id!==group.projectId){
+        section={id:group.projectId,name:group.projectName||project.name,y:bottom,groups:[]};
+        section.labelLines=lines(section.name,width-80,15);section.headerHeight=20+section.labelLines.length*20;
+        sections.push(section);bottom+=section.headerHeight;
+      }
+      group.y=bottom;group.height=Math.max(64,group.visualHeight);
+      section.groups.push(group);bottom+=group.height;
+      section.height=bottom-section.y;
+      const next=model.groups[model.groups.indexOf(group)+1];
+      if(!next||next.projectId!==group.projectId)bottom+=18;
+    }
+    model.sections=sections;
+    if (!model.groups.length) bottom += 110;
+    const notes = model.pending.map(m => ({ ...m, note: `날짜 미정 · ${m.group || '전체 일정'} / ${m.title}` }));
     const pendingTop = bottom + 22;
     let noteHeight = 0;
     notes.forEach(m => { m.lines = lines(m.note, width - 56, 13); m.offset = noteHeight; noteHeight += m.lines.length * 20 + 12; });
@@ -114,35 +151,37 @@ globalThis.Roadmap = (() => {
         out += text((x(ws) + x(we)) / 2, header + 59, weekLabel, fontSize, '#43594c', 'text-anchor="middle" font-weight="700"') + '</g>';
       }
     });
+    sections.forEach(section=>{
+      out+=`<g class="timeline-project" data-project-id="${escape(section.id)}" aria-label="${escape(section.name)}">`;
+      out+=rect(14,section.y,width-28,section.height,'#fffdf2',5,'stroke="#b1c0b2"');
+      out+=rect(15,section.y+1,width-30,section.headerHeight-1,'#e3eade',4);
+      section.labelLines.forEach((line,i)=>{out+=text(30,section.y+26+i*20,line,15,'#11563f','font-weight="700"');});
+      out+='</g>';
+    });
     model.groups.forEach((group, gi) => {
-      out += rect(14, group.y, width-28, group.height, '#fffdf2', 5, 'stroke="#c5c4af" stroke-dasharray="4 5"');
-      const labelHeight=group.labelLines.length*18+18;
-      out += rect(24, group.y+16, left-40, labelHeight, '#43594c', 5);
-      out += `<clipPath id="group-${gi}"><rect x="30" y="${group.y+16}" width="${left-52}" height="${labelHeight}"/></clipPath>`;
-      group.labelLines.forEach((line, i) => { out += text(36,group.y+37+i*18,line,12,'#fff',`font-weight="600" clip-path="url(#group-${gi})"`); });
-      out += text(30,group.y+labelHeight+35,`${group.items.length}개 일정`,10,'#537264');
+      out+=`<path d="M24 ${group.y}H${width-24}" stroke="#d9dfcf" stroke-dasharray="3 5"/>`;
+      out+=rect(30,group.y+22,12,12,colors[group.color][1],4,'stroke="#9ca995"');
+      out+=text(52,group.y+33,group.name,12,'#43594c','font-weight="600"');
       model.months.forEach(month=>month.weeks.forEach(week=>{
         const active=date(today)>=week.start&&date(today)<week.end;
         if(active)out+=rect(x(week.start),group.y+1,x(week.end)-x(week.start),group.height-2,'#f5edcb',0,'fill-opacity=".4"');
         out+=`<path d="M${x(week.start)} ${group.y+1}v${group.height-2}" stroke="#c5c4af" stroke-opacity=".6" stroke-dasharray="2 6"/>`;
       }));
       group.items.forEach((m, mi) => {
-        const bx = x(m.startTime) + 2, bw = Math.max(6, x(m.endTime + DAY) - x(m.startTime) - 4), by = group.y + 22 + m.lane * 58;
+        const bx=m.barX,bw=m.barWidth,title=m.titleLayout,labelY=group.y+m.visualY;
+        const by=title.inside?labelY:labelY+title.lines.length*15+6,barHeight=title.inside?42:14;
         const label = `${m.title} · ${m.start || m.due} ~ ${m.due} · ${{todo:'시작 전',doing:'진행중',done:'완료'}[m.status] || '시작 전'}${interactive && m.details ? ' · ' + m.details : ''}`;
         out += `<g ${interactive ? `data-m="${escape(m.id)}" tabindex="0" role="button" aria-label="${escape(label)}" style="cursor:pointer"` : ''}><title>${escape(label)}</title>`;
-        out += rect(bx, by, bw, 42, (Object.hasOwn(colors, m.color) ? colors[m.color] : colors.blue)[1], 5, 'stroke="#9ca995"');
-        out += `<clipPath id="bar-${gi}-${mi}"><rect x="${bx + 4}" y="${by}" width="${Math.max(0,bw - 8)}" height="42"/></clipPath>`;
-        const number = short.findIndex(s => s.id === m.id);
-        if (number >= 0) out += text(bx + bw / 2, by - 5, number + 1, 10, '#537264', 'text-anchor="middle" font-weight="700"');
-        else {
-          const labelLines = lines(barLabel(m), bw - 12, 11);
-          labelLines.forEach((line, i) => { out += text(bx + bw / 2, by + 25 + (i - (labelLines.length - 1) / 2) * 14, line, 11, '#253b30', `text-anchor="middle" font-weight="600" clip-path="url(#bar-${gi}-${mi})"`); });
-        }
+        out += rect(bx, by, bw, barHeight, (Object.hasOwn(colors, m.color) ? colors[m.color] : colors.blue)[1], 5, 'class="timeline-bar" stroke="#9ca995"');
+        title.lines.forEach((line,i)=>{
+          const tx=title.inside?bx+bw/2:title.x,ty=title.inside?by+25+(i-(title.lines.length-1)/2)*14:labelY+12+i*15;
+          out+=text(tx,ty,line,11,'#253b30',`class="timeline-title" text-anchor="${title.inside?'middle':'start'}" font-weight="600"`);
+        });
         out += '</g>';
       });
     });
     if (!model.groups.length) out += text(left + plot / 2, top + 58, '시작일과 종료일을 지정해 첫 일정을 그려 보세요.', 16, '#537264', 'text-anchor="middle"');
-    // A compact key preserves titles for single-day and short bars in shared images too.
+    // Only undated schedules need a separate list; every dated bar carries its title.
     if (notes.length) {
       out+=rect(14,pendingTop-4,width-28,noteHeight+10,'#fffdf2',5,'stroke="#c5c4af" stroke-dasharray="4 5"');
       notes.forEach((m, i) => {
@@ -152,7 +191,7 @@ globalThis.Roadmap = (() => {
       });
     }
     out += text(28, height - 23, '일요일–토요일 기준 · W1은 매월 1일이 포함된 주 · 월 경계에서 나누어 표시', 11, '#537264');
-    out += text(width - 28, height - 23, '일정 색상 = 업무 구분 · 옅은 노랑 = 이번 주', 11, '#537264', 'text-anchor="end"');
+    out += text(width - 28, height - 23, '일정 색상 = 일정 유형 · 옅은 노랑 = 이번 주', 11, '#537264', 'text-anchor="end"');
     return { markup: out + '</svg>', width, height, model };
   }
   return { colors, escape, date, layout, svg, selectedProjects, portfolio };

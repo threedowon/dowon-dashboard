@@ -136,6 +136,7 @@ html[data-active-page="home"] .side{display:none}
 <link rel="stylesheet" href="assets/roadmap.css?v=20261122-win98-map">
 <script src="assets/roadmap.js?v=20261119-project-regions"></script>
 <script src="assets/dependency-map.js?v=20261122-win98-map"></script>
+<script src="assets/local-preview.js?v=20261119"></script>
 <script src="assets/dependency-editor.js?v=20261122-win98-map"></script>
 <link rel="stylesheet" href="assets/ideas-board.css?v=20261122-snap-v1">
 <script src="assets/ideas-board.js?v=20261122-reference-toolbar-v1"></script>
@@ -489,7 +490,7 @@ html[data-active-page="home"] .side{display:none}
 <script type="module" src="assets/pdf-thumbnails.mjs?v=20261122-v1"></script>
 <script type="application/json" id="seed">null</script>
 <script>
-(function(){
+(async function(){
 "use strict";
 document.querySelectorAll("[data-window-link]").forEach(link=>link.addEventListener("click",event=>{
  if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
@@ -502,6 +503,9 @@ const id=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random
 function fresh(){let t=iso(),p={id:id(),name:"첫 번째 프로젝트",description:"프로젝트 목표와 마일스톤을 기록해 보세요.",updatedAt:t,milestones:[],history:[]};return {version:1,selectedId:p.id,projects:[p]};}
 function safe(v){if(!v||!Array.isArray(v.projects))throw Error("지원하지 않는 데이터 형식");return {version:1,selectedId:v.selectedId,mapColumns:DependencyMap.columnCount(v.mapColumns),mapView:v.mapView==="timeline"?"timeline":"connections",roadmapIds:Array.isArray(v.roadmapIds)?v.roadmapIds.map(String):null,projects:v.projects.map(p=>({id:String(p.id||id()),name:String(p.name||"제목 없음"),flowColumns:Number.isInteger(p.flowColumns)&&DependencyMap.column(p.flowColumns-1)!==null?p.flowColumns:null,description:String(p.description||""),updatedAt:p.updatedAt||iso(),milestones:Array.isArray(p.milestones)?p.milestones.map(m=>({id:String(m.id||id()),title:String(m.title||""),details:String(m.details||""),due:String(m.due||""),dependsOn:DependencyMap.normalize(m.dependsOn),flowColumn:DependencyMap.column(m.flowColumn),flowProjectColumn:DependencyMap.column(m.flowProjectColumn),start:String(m.start||""),group:String(m.group||""),color:Object.hasOwn(Roadmap.colors,m.color)?m.color:"blue",status:status[m.status]?m.status:"todo"})):[],history:Array.isArray(p.history)?p.history:[]}))};}
 let state;try{state=safe(JSON.parse($("seed").textContent)||JSON.parse(localStorage.getItem(key)));}catch{state=fresh();}
+const localPreview=globalThis.LocalMilestonePreview?.enabled(location.hostname,readonly)||false;
+let previewError="";
+if(localPreview){try{state=await LocalMilestonePreview.load({storage:localStorage,key,normalize:safe,fetcher:fetch.bind(window)})||state;}catch(error){previewError=error.message;}}
 const editableSnapshot=()=>({projects:state.projects,mapColumns:DependencyMap.columnCount(state.mapColumns)});
 let editHistory=EditHistory.create(editableSnapshot());
 let milestoneCloud=null;
@@ -791,7 +795,22 @@ ideasBoard=IdeasBoard.attach({getProjects:()=>state.projects,isActive:()=>docume
  createProject:name=>{const project={id:id(),name,description:"",updatedAt:iso(),milestones:[],history:[]};record(project,"프로젝트 생성");state.projects.push(project);if(Array.isArray(state.roadmapIds))state.roadmapIds.push(project.id);persist();render();return project;}
 });
 render();persist();route();
-if(!readonly&&globalThis.MilestoneCloud){
+if(localPreview){
+ $("connectGithub").hidden=true;$("cloudRestore").hidden=true;
+ $("cloudStatus").textContent="● 로컬 테스트";
+ $("cloudStatus").title=previewError||"운영 일정의 로컬 사본입니다. 변경은 이 브라우저에만 저장됩니다.";
+ $("cloudSave").textContent="운영 일정 사본 불러오기";
+ $("cloudSave").title="이 컴퓨터에 준비된 운영 일정 사본으로 되돌립니다. 현재 로컬 일정은 백업됩니다.";
+ $("cloudSave").onclick=async()=>{
+  $("cloudSave").disabled=true;
+  try{const next=await LocalMilestonePreview.load({storage:localStorage,key,normalize:safe,fetcher:fetch.bind(window),force:true});flowEditor.cancel();state=next;editHistory=EditHistory.create(editableSnapshot());persist();render();$("cloudStatus").title="운영 일정 사본을 불러왔습니다. 변경은 로컬에만 저장됩니다.";}
+  catch(error){$("cloudStatus").title=error.message;$("saveState").textContent=error.message;}
+  finally{$("cloudSave").disabled=false;}
+ };
+ $("cloudBackup").hidden=!localStorage.getItem(key+":before-preview");
+ $("cloudBackup").onclick=()=>{const saved=localStorage.getItem(key+":before-preview");if(saved)download("dowon-local-backup-"+day()+".json",saved,"application/json");};
+}
+if(!readonly&&!localPreview&&globalThis.MilestoneCloud){
  milestoneCloud=MilestoneCloud.create({read:()=>state,normalize:safe,key,
   canApply:()=>!$("modal").open&&!$("ideasModal").open&&!flowEditor?.busy&&!document.activeElement?.closest('input,textarea,select,[contenteditable="true"]'),
   apply:next=>{localStorage.setItem(key,JSON.stringify(next));flowEditor?.cancel();state=next;editHistory=EditHistory.create(editableSnapshot());syncUndo();render();},
