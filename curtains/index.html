@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#211e1c">
+<title>aespa · Curtains | DFESTA</title>
+<style>
+[hidden]{display:none!important}*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#564436,#211e1c 72%);color:#fff6ec;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100dvh}
+main{width:min(88vw,24rem);text-align:center;padding:var(--ui-space-3) 0}
+small{letter-spacing:.45em;color:#f0d2aa}
+h1{font:italic 3.5rem Georgia,serif;margin:var(--ui-space-1) 0}
+form{margin-top:var(--ui-space-3);display:grid;gap:var(--ui-space-2)}
+.ui-field{display:grid;text-align:left;gap:var(--ui-space-1)}
+input,.btn{width:100%;border:1px solid #a88e74;border-radius:.75rem;background:#211e1c;color:white;padding:.8em;font:inherit}
+.btn{color:#302215;background:#f0d2aa;font-weight:bold;cursor:pointer}
+#message{min-height:1.5em;color:#eedbc3;font-size:.9rem}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#211e1c}
+</style>
+<link rel="stylesheet" href="/assets/ui-system.css">
+<main>
+<small>AESPA</small><h1>Curtains</h1>
+<form>
+<label class="ui-field">관람 비밀번호<input type="password" autocomplete="current-password" required maxlength="128" autocapitalize="none"></label>
+<button class="btn">전시 관람하기</button>
+</form>
+<p id="message" role="status"></p>
+</main>
+<script>
+const form=document.querySelector('form'),input=form.querySelector('input'),message=document.querySelector('#message')
+let payload
+async function openShow(password){
+ if(form.hidden)return
+ form.hidden=true
+ input.value=''
+ message.textContent='전시 영상을 준비하고 있습니다…'
+ try{
+  if(!window.crypto?.subtle)throw Error('Safari 또는 Chrome에서 열어주세요.')
+  if(!payload){
+   const response=await fetch('./show.bin',{cache:'no-store'})
+   if(!response.ok)throw Error('영상을 불러오지 못했습니다. 다시 시도해 주세요.')
+   payload=new Uint8Array(await response.arrayBuffer())
+  }
+  const api=crypto.subtle
+  const material=await api.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey'])
+  const key=await api.deriveKey({name:'PBKDF2',salt:payload.slice(0,16),iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['decrypt'])
+  const data=await api.decrypt({name:'AES-GCM',iv:payload.slice(16,28)},key,payload.subarray(28))
+  payload=null
+  const frame=document.createElement('iframe')
+  frame.title='Curtains 전시'
+  frame.setAttribute('sandbox','allow-scripts')
+  frame.allow='autoplay'
+  frame.srcdoc=new TextDecoder().decode(data)
+  document.body.replaceChildren(frame)
+ }catch(err){
+  message.textContent=err.name==='OperationError'?'비밀번호 또는 공유 링크를 확인해 주세요.':err.name==='Error'?err.message:'연결을 확인하고 다시 시도해 주세요.'
+  form.hidden=false
+ }
+}
+form.onsubmit=e=>{e.preventDefault();openShow(input.value.trim())}
+function handleLink(){
+ const pass=location.hash.slice(1)
+ if(!pass)return
+ history.replaceState(null,'',location.pathname)
+ if(/^[\w-]{24}$/.test(pass))openShow(pass)
+}
+handleLink()
+</script>
+</html>
+
