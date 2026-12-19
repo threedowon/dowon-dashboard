@@ -859,7 +859,7 @@ html[data-signed-in][data-home-graphic] #operationsPage[data-ops-view] #opsStatu
   & #opsLiveRows {
    --log-pad:var(--ui-space-2);
    border-radius:var(--ui-card-radius);line-height:1.5;color:var(--ui-ink);
-   &[data-view=visits]{background:none;border:0;overflow:visible}
+   &[data-view=visits],&:has(>.ops-panel-message:only-child){background:none;border:0;overflow:visible}
    &>.ops-live-row,&>.ops-panel-message{background:white;border:1px solid var(--ui-line);border-radius:var(--ui-card-radius);margin:0;padding:var(--ui-space-row) var(--log-pad)}
    & :is(summary,div.ops-live-row):not(.visit-card summary){padding:0;grid-template-columns:auto auto minmax(0,1fr);gap:var(--ui-space-half) var(--ui-space-1)}
    & div.ops-live-row{padding:var(--ui-space-row) var(--log-pad)!important}
@@ -889,7 +889,7 @@ html[data-signed-in][data-home-graphic] #operationsPage[data-ops-view] #opsStatu
    & .visit-step small{text-align:right;color:inherit;font-weight:500}
    & .visit-extra{display:block;width:100%;border:0!important;border-top:1px solid var(--ui-line)!important;background:white!important;color:var(--ops-accent)!important;font-size:var(--ui-caption)!important}
    & .visit-extra[aria-expanded=false]+.visit-detail{display:none}
-   &[data-view=time]{gap:0;padding-inline:var(--log-pad)}
+   &[data-view=time]:has(>.visit-event){gap:0;padding-inline:var(--log-pad)}
    & .visit-event{grid-template-columns:8ch minmax(0,1fr);align-items:baseline;gap:var(--ui-space-row);padding-block:var(--ui-space-row);font-size:var(--ui-body)}
    & .visit-event:last-child{border-bottom:0}
    & .visit-event>div{display:flex;flex-direction:column;gap:0}
