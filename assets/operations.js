@@ -276,7 +276,7 @@
   const step=Math.max(1,Math.ceil(Math.max(...values)/6)),axis=node('div',undefined,'hour-axis');
   for(let n=6;n>=0;n--)axis.append(node('span',String(n*step)));
   chart.replaceChildren(axis);
-  chart.style.gridTemplateColumns='auto repeat('+(last-first+1)+',minmax(0,1fr))';
+  chart.style.gridTemplateColumns='max-content repeat('+(last-first+1)+',minmax(var(--hour-min,0px),1fr))';
   chart.setAttribute('aria-label','시간대별 체험 '+c.started+'회 · UTC+09');
   for(let hour=first;hour<=last;hour++){
    const col=node('div',undefined,'hour-col'),bar=node('span'),count=values[hour];
@@ -423,7 +423,7 @@
   if(!pc){navigate({page:'programs'},true);return;}
   const changed=selectedPc!==pc.id;
   if(changed){
-   liveScope='';
+   liveScope='';clearedLogs.clear();
    selectedPc=pc.id;paused=false;liveFilter='';
    for(const b of $('opsLiveFilters').children)b.setAttribute('aria-pressed',String(!b.dataset.type));
   }
@@ -434,7 +434,7 @@
   $('opsPcHeading').replaceChildren(...pcIdentity(pc));
  }
  $('opsLiveDevice').onchange=()=>{paused=false;renderPcDetail();};
- $('opsPause').onclick=()=>{paused=!paused;liveRevision++;livePending='';if(paused)$('opsLiveState').textContent='일시정지';renderPcDetail();};
+ $('opsPause').onclick=()=>{paused=!paused;liveRevision++;livePending='';if(paused)$('opsLiveState').textContent='일시정지';if(!liveSteps.length&&clearedLogs.size)paintLive();renderPcDetail();};
  function downloadProgram(config){const url=URL.createObjectURL(new Blob([JSON.stringify(config,null,2)],{type:'application/json'})),a=node('a');a.href=url;a.download='operations-'+config.source+'-'+config.deviceId.slice(0,8)+'.connection.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}
  function registerOnPc(pc){
   pcDialog.close();
@@ -1201,6 +1201,11 @@
  function paintLive(){
   const host=$('opsLiveRows'),groups=new Map();
   host.dataset.view=liveView;
+  $('opsClearLive').disabled=!liveSteps.length;
+  if(!liveSteps.length&&clearedLogs.size){
+   host.replaceChildren(node('p',paused?'화면을 지웠습니다. 수신이 일시정지되었습니다.':'화면을 지웠습니다. 새 로그를 기다리고 있습니다.','ops-panel-message'));
+   return;
+  }
   if(liveView==='time')return timeline(host);
   for(const step of liveSteps){
    if(!groups.has(step.trace_id))groups.set(step.trace_id,[]);
@@ -1278,7 +1283,17 @@
  function logKey(s){
   return JSON.stringify([s.child||s.trace_id,s.device_id,s.stage,s.at,s.target,s.port,s.count,s.message]);
  }
+ // Clear only this PC view. Remember seen events across polls and filter changes.
+ const clearedLogs=new Set();
+ $('opsClearLive').append(icon('trash'));
+ $('opsClearLive').onclick=()=>{
+  for(const step of liveSteps)clearedLogs.add(logKey(step));
+  for(const step of latestSteps)clearedLogs.add(logKey(step));
+  latestSteps=[];
+  showLatest(true);
+ };
  function receiveLogs(next){
+  if(clearedLogs.size)next=next.filter(step=>!clearedLogs.has(logKey(step)));
   trackLogScroll();
   const previous=latestSteps;
   latestSteps=next;
@@ -1309,7 +1324,7 @@
  async function readLive(){
   if(!active()||route.page!=='live'||paused||!route.pc||readonly)return;
   const key=liveKey();
-  if(liveScope!==key){liveScope=key;livePending='';liveRevision++;latestSteps=liveSteps=[];unread=0;$('opsNewLogs').hidden=true;$('opsLiveRows').replaceChildren();$('opsLiveState').textContent='불러오는 중';}
+  if(liveScope!==key){liveScope=key;livePending='';liveRevision++;latestSteps=liveSteps=[];unread=0;$('opsNewLogs').hidden=true;$('opsClearLive').disabled=true;$('opsLiveRows').replaceChildren();$('opsLiveState').textContent='불러오는 중';}
   if(livePending===key)return;
   const revision=liveRevision;livePending=key;
   const current=()=>active()&&route.page==='live'&&!paused&&liveKey()===key&&revision===liveRevision;

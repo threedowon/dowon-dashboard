@@ -266,8 +266,6 @@ html[data-active-page=operations] #operationsPage[data-ops-view]{
   & #opsLogsPage #opsRecent tr.ops-log-row[data-record] td:nth-child(5){padding-right:var(--ui-space-3)}
   &.monitor-only #opsLogsPage #opsRecent tr.ops-log-row[data-record] td:nth-child(5){padding-right:0}
   & .ops-appbar #opsProjectGear:not([hidden]){width:var(--ui-control)}
-  & #opsHours:has(.hour-col:nth-child(13)) .hour-col:nth-child(odd) small{display:none}
-  & #opsHours:has(.hour-col:nth-child(21)) .hour-col:nth-child(4n) small{display:none}
   &.monitor-only #opsPcGroups .pc-members tr td:first-child .pc-program-name{overflow-wrap:anywhere}
   &.monitor-only #opsPcGroups .pc-members td:nth-child(2){max-width:7em}
  }
@@ -912,4 +910,25 @@ html[data-signed-in][data-home-graphic] #operationsPage[data-ops-view] #opsStatu
   #opsPcStream .visit-extra{border-radius:0!important;border:0!important;border-top:1px solid var(--ui-line)!important}
   #opsPcStream #opsLiveRows .visit-card>summary{padding:var(--ui-space-row) var(--ui-space-2)!important}
  }
+}
+
+#operationsPage #opsPcStream .live-title #opsClearLive {
+ display:inline-flex;align-items:center;justify-content:center;flex:none;
+ & svg {width:var(--ui-label-icon);height:var(--ui-label-icon)}
+}
+@media (max-width:760px){
+ /* Keep each hour readable while the count scale stays in view during a swipe. */
+ #operationsPage #opsStatsPage #opsChart {
+  min-width:0;grid-template-columns:minmax(0,1fr);
+  & #opsHours{--hour-min:calc(var(--ui-control) + var(--ui-space-1));min-width:0;max-width:100%;overscroll-behavior-x:contain;scrollbar-width:thin}
+  & .hour-axis{position:sticky;left:0;z-index:1;background:var(--ui-paper);padding-right:var(--ui-space-1);min-width:var(--ui-control)}
+  & .hour-axis::after{content:"";position:absolute;inset:100% 0 auto;height:var(--ui-space-3);background:inherit}
+  & .hour-col small{white-space:nowrap;font-size:var(--ui-caption)}
+ }
+ #operationsPage #opsPcStream .live-title {flex-wrap:nowrap}
+ #operationsPage #opsPcStream .live-title h2{flex:none}
+ #operationsPage #opsPcStream #opsLiveState{min-width:0}
+}
+@media (max-width:359px){
+ #operationsPage #opsPcStream .live-title {gap:var(--ui-space-half)!important}
 }
