@@ -35,9 +35,9 @@ test('countdown handles numeric and ISO expiry, ticks without replacing rows, an
  const {el,timers}=preview(async()=>{calls++;return Response.json({documents:[{id:'one',filename:'<script>.pdf',size:1024,expiresAt:clock.now+1000},{id:'two',filename:'Layout.png',size:3*1024**3,expiresAt:new Date(clock.now+600000).toISOString()}]});},clock);
  await settle();const html=el('transferList').innerHTML;
  assert.match(html,/<th scope="col">Status<\/th>/);assert.match(html,/Expires in 00:01/);assert.match(html,/Expires in 10:00/);assert.match(html,/3.00 GB/);assert.match(html,/&lt;script&gt;.pdf/);
- const download={disabled:false},ready={textContent:'Ready to download'},label={dataset:{expires:String(clock.now+1000)},textContent:'Expires in 00:01',closest:()=>({querySelector:selector=>selector==='[data-download]'?download:ready})};
+ const download={disabled:false},label={dataset:{expires:String(clock.now+1000)},textContent:'Expires in 00:01',closest:()=>({querySelector:()=>download})};
  el('transferList').querySelectorAll=()=>[label];clock.now+=1000;timers[0]();
- assert.equal(label.textContent,'Expired');assert.equal(download.disabled,true);assert.equal(ready.textContent,'File expired');assert.equal(el('transferList').innerHTML,html);
+ assert.equal(label.textContent,'Expired');assert.equal(download.disabled,true);assert.doesNotMatch(html,/Ready to download/);assert.equal(el('transferList').innerHTML,html);
  await el('transferList').onclick({target:{closest:()=>({dataset:{download:'one'}})}});
  assert.equal(calls,1);assert.equal(el('transferStatus').textContent,'This file has expired.');
 });
@@ -52,7 +52,7 @@ test('cancel aborts active parts and server upload, skips queued files, and neve
   if(url.endsWith('/complete')){completes++;return Response.json({});}
  });
  await settle();const file={name:'test.zip',size:40,slice:()=>new Blob(['part'])};el('transferFiles').files=[file,{...file,name:'queued.zip'}];el('transferFiles').onchange();await settle();
- assert.match(el('transferList').innerHTML,/Uploading 0%/);assert.match(el('transferList').innerHTML,/<progress/);assert.equal(partRequests,4);
+ assert.match(el('transferList').innerHTML,/<\/progress><span>0%<\/span>/);assert.match(el('transferList').innerHTML,/<progress/);assert.equal(partRequests,4);
  await el('transferList').onclick({target:{closest:()=>({dataset:{cancel:'1'}})}});
  await el('transferList').onclick({target:{closest:()=>({dataset:{cancel:'0'}})}});await settle();
  assert.equal(starts,1);assert.equal(aborts,1);assert.equal(completes,0);assert.equal(el('transferRetry').hidden,true);assert.match(el('transferList').innerHTML,/Cancelled/);assert.equal(el('transferUpload').disabled,false);

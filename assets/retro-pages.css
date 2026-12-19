@@ -200,21 +200,41 @@ html:not([data-active-page="home"]) dialog :is(input,select,textarea){border-rad
 #transfersPage .transfer-folder-icon{width:46px;height:42px;background:center/contain no-repeat;display:inline-block}
 #transfersPage #transferStatus{color:#555;overflow-wrap:anywhere}
 #transfersPage #transferStatus:empty{display:none}
-#transfersPage .transfer-list{overflow-x:auto;border:2px solid;border-color:#808080 #fff #fff #808080;background:#faf8ef}
-#transfersPage .transfer-table{width:100%;border-collapse:collapse;table-layout:fixed;}
-#transfersPage .transfer-table th{background:#c0c0c0;border:1px solid #808080;box-shadow:inset 1px 1px #fff;text-align:left;color:#111}
-#transfersPage .transfer-table td{border:1px solid #aaa;vertical-align:middle;color:#111}
+#transfersPage .transfer-list {
+  --transfer-rule:color-mix(in srgb,var(--ui-ink) 24%,var(--ui-paper));
+  overflow-x:auto;
+}
+#transfersPage .transfer-table {
+  width:100%;border-collapse:collapse;table-layout:fixed;color:var(--ui-ink);
+  & :is(th,td) {border:1px solid var(--transfer-rule);vertical-align:middle;text-align:left}
+  & th {background:#ece9e2;font-weight:600}
+}
 #transfersPage .transfer-file{display:flex;align-items:center;min-width:0}
 #transfersPage .transfer-file>span:last-child{overflow-wrap:anywhere;}
-#transfersPage .transfer-file-icon{display:block;flex:0 0 38px;width:38px;height:46px;background:center/contain no-repeat}
+#transfersPage .transfer-file-icon{display:block;flex:0 0 var(--ui-space-2);width:var(--ui-space-2);height:var(--ui-space-2);background:center/contain no-repeat}
 #transfersPage .transfer-countdown{display:block;font-variant-numeric:tabular-nums;white-space:nowrap}
-#transfersPage .transfer-table .is-uploading{background:#000080}
-#transfersPage .transfer-table .is-uploading td{color:white}
-#transfersPage .transfer-table progress{appearance:none;display:block;width:100%;max-width:290px;height:22px;border:2px solid;border-color:#808080 #fff #fff #808080;background:#c0c0c0;}
-#transfersPage .transfer-table progress::-webkit-progress-bar{background:repeating-linear-gradient(90deg,transparent 0 19px,#fff 19px 22px),#c0c0c0}
-#transfersPage .transfer-table progress::-webkit-progress-value{background:repeating-linear-gradient(90deg,#0000ad 0 19px,#fff 19px 22px)}
-#transfersPage .transfer-table progress::-moz-progress-bar{background:repeating-linear-gradient(90deg,#0000ad 0 19px,#fff 19px 22px)}
-#transfersPage .transfer-actions .transfer-delete{display:block;min-width:0;min-height:0;border:0;box-shadow:none;background:transparent;text-decoration:underline;color:#666;}
+#transfersPage .transfer-upload-status {
+  display:flex;align-items:center;gap:var(--ui-space-1);
+  --transfer-track:color-mix(in srgb,var(--ui-ink) 12%,transparent);
+  --transfer-fill:#173b87;
+  & progress {
+    appearance:none;display:block;flex:1;min-width:0;height:3px;
+    border:0;border-radius:var(--ui-radius);overflow:hidden;background:var(--transfer-track);
+  }
+  & progress::-webkit-progress-bar {background:transparent}
+  & progress::-webkit-progress-value {background:var(--transfer-fill)}
+  & progress::-moz-progress-bar {background:var(--transfer-fill)}
+}
+/* Text actions retain the shared control height and keyboard focus ring. */
+@layer ui-scale {
+  #transfersPage .transfer-actions .btn {
+    background:transparent!important;border:0!important;box-shadow:none!important;
+    padding-inline:0!important;color:var(--ui-ink)!important;font-weight:400!important;
+  }
+  #transfersPage .transfer-actions .transfer-delete {color:#646575!important}
+  #transfersPage .transfer-actions .btn:enabled:hover {text-decoration:underline}
+  #transfersPage .transfer-actions .ui-actions {gap:var(--ui-space-2)!important}
+}
 
 #transfersPage .transfer-error{display:block;color:#a31313;overflow-wrap:anywhere}
 #transfersPage .transfer-empty{text-align:center;color:#555}
@@ -235,7 +255,7 @@ html:not([data-active-page="home"]) dialog :is(input,select,textarea){border-rad
     & .retro-page-body {padding-block:var(--ui-space-2) 0;gap:var(--ui-space-2)}
     & .library-toolbar {background:transparent;border:0;box-shadow:none}
     & .transfer-dropzone {padding:calc(var(--ui-space-3) + var(--ui-space-1)) var(--ui-space-2)}
-    & .transfer-table tr th {padding:var(--ui-space-1) var(--ui-space-2);font-weight:600;background:#d1d0cb;color:var(--ui-ink)}
+    & .transfer-table tr th {padding:var(--ui-space-1) var(--ui-space-2);font-weight:600;color:var(--ui-ink)}
     & .transfer-table tr td.transfer-empty {padding:var(--ui-page) var(--ui-space-2);color:var(--ui-ink)}
     & .transfer-list {background:transparent}
   }
@@ -252,22 +272,23 @@ html:not([data-active-page="home"]) dialog :is(input,select,textarea){border-rad
   & .transfer-dropzone p {margin:var(--ui-space-1) auto 0;max-width:60ch}
   & :is(.transfer-dropzone p,.transfer-table th,.transfer-error) {font-size:var(--ui-caption)}
   & .transfer-table {font:var(--ui-body)/1.5 var(--ui-font)}
-  & .transfer-table :is(th,td) {padding:var(--ui-space-row) var(--ui-space-1);overflow-wrap:anywhere}
-  & .transfer-table :is(th,td):first-child {padding-left:var(--ui-page)}
-  & .transfer-table :is(th,td):last-child {padding-right:var(--ui-page)}
+  & .transfer-table :is(th,td) {padding:var(--ui-space-1) var(--ui-space-2)}
+  & .transfer-table td {height:var(--ui-control);padding-block:0}
+  & .transfer-table td:nth-child(2) {white-space:nowrap}
   & .transfer-table th:first-child {width:32%}
   & .transfer-table th:nth-child(2) {width:16%}
   & .transfer-file>span:last-child {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   & .transfer-actions {text-align:left}
   & .transfer-actions .btn {margin:0}
-  & .transfer-table progress, & .transfer-error {margin-top:var(--ui-space-half)}
+  & .transfer-error {margin-top:var(--ui-space-half)}
   @media(max-width:760px) {
+    & .transfer-actions:empty {display:none!important}
     & .library-toolbar>label {width:100%;margin:0}
     & #transferMinutes {flex:1;min-width:0}
     & .transfer-table thead {display:none}
     & .transfer-table tbody {display:block}
     & .transfer-table tr {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--ui-space-1);padding:var(--ui-space-row) var(--ui-page);border-bottom:1px solid var(--ui-line)}
-    & .transfer-table tr td:is(:first-child,:last-child,:nth-child(2),:nth-child(3)) {display:block;min-width:0;padding:0;border:0}
+    & .transfer-table tr td:is(:first-child,:last-child,:nth-child(2),:nth-child(3)) {display:block;min-width:0;height:auto;padding:0;border:0}
     & .transfer-table td:not(:nth-child(2)) {grid-column:1/-1}
     & .transfer-table td:first-child:not([colspan]) {grid-column:1}
   }
@@ -278,9 +299,9 @@ html:not([data-active-page="home"]) dialog :is(input,select,textarea){border-rad
 
 #transfersPage .transfer-icon-pdf{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2046%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M4%201h18l9%209v33H4z%22/%3E%3Cpath%20fill%3D%22%23ccc%22%20d%3D%22M22%201v9h9%22/%3E%3Cpath%20fill%3D%22%23e00000%22%20d%3D%22M4%2025h27v18H4z%22/%3E%3Ctext%20x%3D%226%22%20y%3D%2238%22%20fill%3D%22white%22%20stroke%3D%22none%22%20font-family%3D%22Arial%22%20font-weight%3D%22bold%22%20font-size%3D%2212%22%3EPDF%3C/text%3E%3C/svg%3E")}
 
-#transfersPage .transfer-icon-image{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2046%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M4%201h18l9%209v33H4z%22/%3E%3Cpath%20fill%3D%22%23ccc%22%20d%3D%22M22%201v9h9%22/%3E%3Cpath%20fill%3D%22%2358bcff%22%20stroke%3D%22none%22%20d%3D%22M7%2018h21v21H7z%22/%3E%3Cpath%20fill%3D%22%23258c35%22%20stroke%3D%22none%22%20d%3D%22m7%2034%208-11%206%208%203-4%204%206v6H7z%22/%3E%3Cpath%20fill%3D%22white%22%20stroke%3D%22none%22%20d%3D%22M9%2020h6v4H9z%22/%3E%3C/svg%3E")}
+#transfersPage .transfer-icon-image{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Crect%20x%3D%22.5%22%20y%3D%221.5%22%20width%3D%2215%22%20height%3D%2213%22%20rx%3D%221.5%22%20fill%3D%22%23abe0ff%22%20stroke%3D%22%2380a6bc%22%2F%3E%3Ccircle%20cx%3D%2211.5%22%20cy%3D%225%22%20r%3D%222%22%20fill%3D%22%23ffcf4b%22%2F%3E%3Cpath%20fill%3D%22%2363a95a%22%20d%3D%22M1%2013V10l4-4%205%205%202-2%203%203v1q0%201-1%201H2q-1%200-1-1%22%2F%3E%3C%2Fsvg%3E")}
 
-#transfersPage .transfer-icon-archive{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2046%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22%23ffe569%22%20d%3D%22M2%209h13l4%204h15v29H2z%22/%3E%3Cpath%20fill%3D%22%23fff7a6%22%20d%3D%22M3%2013h29v4H3z%22/%3E%3Cpath%20fill%3D%22%23aaa%22%20d%3D%22M15%209h5v25h-5z%22/%3E%3Cpath%20stroke%3D%22white%22%20stroke-width%3D%222%22%20stroke-dasharray%3D%222%202%22%20d%3D%22M17%2010v22%22/%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M14%2032h7v7h-7z%22/%3E%3C/svg%3E")}
+#transfersPage .transfer-icon-archive{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20fill%3D%22%23ffc739%22%20stroke%3D%22%23db9616%22%20d%3D%22M.5%2013V3l1-1h5l2%202H15v9z%22%2F%3E%3Cpath%20fill%3D%22%23ffdf69%22%20d%3D%22M1%206h14v7H1z%22%2F%3E%3Cpath%20stroke%3D%22%238b6634%22%20stroke-dasharray%3D%221%201%22%20stroke-width%3D%222%22%20d%3D%22M10%204v7%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%2210%22%20width%3D%223%22%20height%3D%223%22%20fill%3D%22%23947743%22%2F%3E%3C%2Fsvg%3E")}
 
 #transfersPage .transfer-folder-icon, #transfersPage #transferUpload:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2046%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22%23ffe35e%22%20d%3D%22M2%209h13l4%204h15v29H2z%22/%3E%3Cpath%20fill%3D%22%23fff7a6%22%20d%3D%22M3%2013h29v4H3z%22/%3E%3C/svg%3E")}
 

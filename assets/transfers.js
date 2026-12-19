@@ -13,14 +13,15 @@
   const fileIcon=name=>{const ext=name.split('.').pop().toLowerCase(),kind=/^(zip|rar|7z|gz|tar)$/.test(ext)?'archive':ext==='pdf'?'pdf':/^(png|jpg|jpeg|gif|webp|svg|avif)$/.test(ext)?'image':'file';return '<span class="transfer-file-icon transfer-icon-'+kind+'" aria-hidden="true"></span>';};
   function renderRows(){
     const uploading=jobs.filter(j=>j.state!=='done').map(j=>{
-      const active=j.state==='uploading'||j.state==='finishing',status=j.state==='queued'?'Waiting to upload':j.state==='cancelled'?'Cancelled':j.state==='failed'?'Upload failed':j.state==='finishing'?'Finishing upload…':'Uploading '+j.progress+'%';
+      const active=j.state==='uploading';
+      const status=j.state==='queued'?'Waiting to upload':j.state==='cancelled'?'Cancelled':j.state==='failed'?'Upload failed':j.state==='finishing'?'Finishing upload…':j.progress+'%';
       const progress=active?'<progress max="100" value="'+j.progress+'" aria-label="Upload progress for '+esc(j.file.name)+'"></progress>':'';
-      const action=j.state==='queued'||j.state==='uploading'?'<button class="btn" data-cancel="'+jobs.indexOf(j)+'">Cancel</button>':j.state==='failed'?'<span>Use Retry upload</span>':j.state==='finishing'?'<span>Finishing…</span>':'—';
-      return '<tr class="'+(active?'is-uploading':'')+'"><td><div class="transfer-file">'+fileIcon(j.file.name)+'<span>'+esc(j.file.name)+'</span></div></td><td>'+sizeLabel(j.file.size)+'</td><td><div class="transfer-upload-status">'+status+'</div>'+progress+(j.error?'<small class="transfer-error">'+esc(j.error)+'</small>':'')+'</td><td class="transfer-actions">'+action+'</td></tr>';
+      const action=j.state==='queued'||j.state==='uploading'?'<button class="btn" data-cancel="'+jobs.indexOf(j)+'">Cancel</button>':j.state==='failed'?'<span>Use Retry upload</span>':'';
+      return '<tr><td><div class="transfer-file">'+fileIcon(j.file.name)+'<span>'+esc(j.file.name)+'</span></div></td><td>'+sizeLabel(j.file.size)+'</td><td><div class="transfer-upload-status">'+progress+'<span>'+status+'</span></div>'+(j.error?'<small class="transfer-error">'+esc(j.error)+'</small>':'')+'</td><td class="transfer-actions">'+action+'</td></tr>';
     }).join('');
     const rows=documents.map(d=>{
       const expiry=expires(d),expired=!Number.isFinite(expiry)||expiry<=Date.now();
-      return '<tr><td><div class="transfer-file">'+fileIcon(d.filename)+'<span>'+esc(d.filename)+'</span></div></td><td>'+sizeLabel(d.size)+'</td><td><span data-ready="'+esc(d.id)+'">'+(expired?'File expired':'Ready to download')+'</span><time class="transfer-countdown" data-expires="'+expiry+'" data-file="'+esc(d.id)+'">'+countdown(expiry)+'</time></td><td class="transfer-actions"><div class="ui-actions"><button class="btn" data-download="'+esc(d.id)+'"'+(busy||expired||!ready?' disabled':'')+'>Download</button><button class="btn transfer-delete editable" data-delete="'+esc(d.id)+'"'+(busy||!ready?' disabled':'')+' aria-label="Delete '+esc(d.filename)+'">Delete</button></div></td></tr>';
+      return '<tr><td><div class="transfer-file">'+fileIcon(d.filename)+'<span>'+esc(d.filename)+'</span></div></td><td>'+sizeLabel(d.size)+'</td><td><time class="transfer-countdown" data-expires="'+expiry+'" data-file="'+esc(d.id)+'">'+countdown(expiry)+'</time></td><td class="transfer-actions"><div class="ui-actions"><button class="btn" data-download="'+esc(d.id)+'"'+(busy||expired||!ready?' disabled':'')+'>Download</button><button class="btn transfer-delete editable" data-delete="'+esc(d.id)+'"'+(busy||!ready?' disabled':'')+' aria-label="Delete '+esc(d.filename)+'">Delete</button></div></td></tr>';
     }).join('');
     const empty='<tr><td colspan="4" class="transfer-empty">'+(readonly?'Temporary files are not included in shared documents.':ready?'No files yet. Add files or drop them here.':'Sign in to send and receive files.')+'</td></tr>';
     $('transferList').innerHTML='<table class="transfer-table" aria-label="File transfers"><thead><tr><th scope="col">File</th><th scope="col">Size</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody>'+((uploading+rows)||empty)+'</tbody></table>';
@@ -29,7 +30,7 @@
     for(const el of $('transferList').querySelectorAll('[data-expires]')){
       const text=countdown(Number(el.dataset.expires));if(el.textContent!==text)el.textContent=text;
       if(text==='Expired'){
-        const row=el.closest('tr');row.querySelector('[data-download]').disabled=true;row.querySelector('[data-ready]').textContent='File expired';
+        const row=el.closest('tr');row.querySelector('[data-download]').disabled=true;
       }
     }
   }
@@ -61,7 +62,7 @@
     for(const job of jobs){
       if(job.state==='cancelled')continue;
       const file=job.file,signal=job.controller.signal;job.state='uploading';renderRows();
-      message('Uploading ('+(jobs.indexOf(job)+1)+'/'+selected.length+'): '+file.name);
+      message('');
       try{
         if(file.size>5*1024**3)throw Error('File exceeds the 5GB limit.');
         const post=async(path,data)=> (await request(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)})).json();
@@ -92,7 +93,7 @@
                 const part=await retry(async()=> (await request('/uploads/'+session.id+'/part?number='+(index+1),{method:'POST',headers:{'content-type':'application/octet-stream'},body:chunk,signal:AbortSignal.any([signal,AbortSignal.timeout(120000)])})).json());
                 session.parts[index]=part;
                 showProgress();
-                message('Uploading: '+file.name+' · '+job.progress+'%');
+                message('');
               }catch(e){failed=e;}
             }
           };
