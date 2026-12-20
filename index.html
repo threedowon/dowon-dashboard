@@ -155,7 +155,7 @@ html[data-active-page="home"] .side{display:none}
 <link rel="stylesheet" href="assets/arduino-sketchbook.css?v=20261125-sketch-explorer-v1">
 <link rel="stylesheet" href="assets/operations-workspace.css?v=live-10">
 <link rel="stylesheet" href="assets/operations-mobile.css?v=20261217-compact-v1">
-<link rel="stylesheet" href="assets/operations-design.css?v=31">
+<link rel="stylesheet" href="assets/operations-design.css?v=32">
 <link rel="stylesheet" href="assets/archive.css?v=cabinet-1">
 <link rel="stylesheet" href="assets/folio-home.css?v=classic-desktop">
 <link rel="stylesheet" href="assets/home-graphic.css?v=2">
@@ -331,7 +331,21 @@ html[data-active-page="home"] .side{display:none}
 <div id="opsScreens">
 <section data-ops-screen="live" id="opsPcPage" aria-label="PC 실시간 로그" tabindex="-1" hidden>
 <div id="opsPcStream" class="ui-stack">
-<div class="ui-actions live-title"><h2 class="ui-heading">실시간 로그</h2><small id="opsLiveState"></small><button class="btn" id="opsPause" type="button">일시정지</button><button type="button" class="btn ui-icon-button" id="opsClearLive" title="화면 지우기 · 서버 기록은 유지됩니다" aria-label="실시간 로그 화면 지우기" disabled></button></div>
+<div class="ui-actions live-title"><h2 class="ui-heading">실시간 로그</h2><small id="opsLiveState"></small><button class="btn ui-icon-label" type="button" id="oscToggle" aria-expanded="false" aria-controls="oscPanel">OSC 테스트</button><button class="btn" id="opsPause" type="button">일시정지</button><button type="button" class="btn ui-icon-button" id="opsClearLive" title="화면 지우기 · 서버 기록은 유지됩니다" aria-label="실시간 로그 화면 지우기" disabled></button></div>
+<form id="oscPanel" class="ui-stack" hidden autocomplete="off">
+<div class="ui-actions osc-top"><strong>OSC 테스트</strong><span class="ui-caption">관리자 전용</span><button type="button" class="ui-close" aria-label="닫기"></button></div>
+<div class="osc-fields">
+<label class="ui-field">도착지<select id="oscDevice" required></select></label>
+<label class="ui-field">수신 포트<select id="oscPort" required></select></label>
+<div class="ui-field osc-address"><label for="oscAddress">OSC 주소</label><div><input id="oscAddress" list="oscSuggestions" maxlength="100" placeholder="/sensor/near" required><datalist id="oscSuggestions"></datalist><button id="oscStar" class="btn ui-icon-button" type="button" aria-label="즐겨찾기" aria-pressed="false"></button></div></div>
+<label class="ui-field">타입<select id="oscType"><option>Int</option><option>Float</option><option>String</option><option>Bool</option></select></label>
+<label class="ui-field">값<input id="oscValue" maxlength="100" value="1" required><select id="oscBool" hidden><option>true</option><option>false</option></select></label>
+<button type="submit" class="btn primary ui-icon-label" id="oscSend" disabled>신호 전송</button>
+</div>
+<div class="osc-shortcuts" hidden></div>
+<p class="ui-caption osc-warning">실제 영상이나 장치가 작동할 수 있습니다. 전송 기록이 남으며 테스트로 식별된 체험만 통계에서 제외됩니다.</p>
+<div class="osc-result" role="status" hidden></div>
+</form>
 <div class="live-controls">
 <select id="opsLiveProfile" aria-label="프로필"><option value="">전체 프로필</option></select>
 <select id="opsLiveDelay" aria-label="지연 상태"><option value="">전체 지연 상태</option><option value="normal">정상</option><option value="warning">주의</option><option value="slow">지연</option><option value="unknown">미확인</option></select></div>
@@ -546,8 +560,9 @@ html[data-active-page="home"] .side{display:none}
 <link rel="stylesheet" href="assets/ui-system.css?v=icon-spacing-2">
 <script src="assets/software.js?v=2" defer></script>
 <script src="assets/content-files.js?v=2" defer></script>
-<script src="assets/live-timeline.js?v=1" defer></script>
-<script src="assets/operations.js?v=layout-19" defer></script>
+<script src="assets/live-timeline.js?v=2" defer></script>
+<script src="assets/osc-panel.js?v=1" defer></script>
+<script src="assets/operations.js?v=layout-20" defer></script>
 <script src="assets/archive.js?v=cabinet-1" defer></script>
 <script src="assets/transfers.js?v=compact-files" defer></script>
 <script src="library.js?v=20261122-pdf-previews-v1" defer></script>

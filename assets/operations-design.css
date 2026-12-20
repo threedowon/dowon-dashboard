@@ -1020,12 +1020,12 @@ html[data-signed-in][data-home-graphic] #operationsPage[data-ops-view] #opsStatu
   background:var(--ui-paper);font:500 var(--ui-body)/1.5 var(--ui-font);font-variant-numeric:tabular-nums;color:var(--ui-ink);
   & .tl-row,.tl-sample,.tl-part{
    display:grid;align-items:center;gap:var(--ui-space-1);overflow-wrap:anywhere;
-   grid-template-columns:8em 1fr 1.2fr 1.7fr minmax(3em,.6fr) 5em 8em;
+   grid-template-columns:8em 1fr 1.4fr 1.7fr minmax(3em,.6fr) 5em 8em var(--ui-space-3);
    padding:var(--ui-space-half) var(--ui-inset);min-height:calc(var(--ui-control) + var(--ui-space-1));
   }
   & .tl-row:not(.tl-head),.tl-sample{border-top:1px solid #e4e4e9}
   & .tl-row>:nth-child(n+6){justify-self:end}
-  & .tl-head{background:#f1f1f3;font-size:var(--ui-caption);font-weight:650;min-height:var(--ui-control);grid-template-columns:calc(8 * var(--ui-body)) 1fr 1.2fr 1.7fr minmax(calc(3 * var(--ui-body)),.6fr) calc(5 * var(--ui-body)) calc(8 * var(--ui-body))}
+  & .tl-head{background:#f1f1f3;font-size:var(--ui-caption);font-weight:650;min-height:var(--ui-control);grid-template-columns:calc(8 * var(--ui-body)) 1fr 1.4fr 1.7fr minmax(calc(3 * var(--ui-body)),.6fr) calc(5 * var(--ui-body)) calc(8 * var(--ui-body)) var(--ui-space-3)}
   & .tl-source{justify-self:start;font-size:var(--ui-caption)}
   & .tl-purple,.tl-lime{background:var(--ui-lilac);color:#50447d;padding:0 var(--ui-space-1);border-radius:var(--ui-radius);line-height:2;font-weight:650}
   & .tl-lime{background:#eff4d6;color:#424b1d}
@@ -1078,5 +1078,65 @@ html[data-signed-in][data-home-graphic] #operationsPage[data-ops-view] #opsStatu
   & button.tl-normal{color:#237344!important}
   & button.tl-warning{color:#905e00!important}
   & button.tl-slow,.tl-error{color:var(--ui-error)!important}
+ }
+}
+
+/* Remote OSC tests share the live feed. Keep the repeat action inline so
+   selecting a recorded value never looks like the primary send button. */
+#operationsPage #opsPcStream{
+ & #oscToggle svg,#oscPanel svg,.osc-replay svg{width:var(--ui-label-icon);height:var(--ui-label-icon);flex:none}
+ & #oscPanel[hidden],#oscPanel [hidden],#oscToggle[hidden]{display:none!important}
+ & #oscPanel{
+  background:#f5f4fb;border:1px solid #dfdced;border-radius:var(--ui-card-radius);
+  padding:var(--ui-page);color:var(--ui-ink);overflow-wrap:anywhere;
+  & .osc-top{flex-wrap:nowrap}
+  & .osc-top>svg{color:#625091}
+  & .osc-top strong{font-size:var(--ui-section)}
+  & .osc-top span{background:white;color:#514580;border-radius:100vmax;padding:var(--ui-space-half) var(--ui-space-1);font-weight:600}
+  & .ui-close{margin-left:auto}
+  & .osc-fields{display:grid;align-items:end;gap:var(--ui-space-2);grid-template-columns:1.4fr .76fr 2fr .76fr .75fr auto}
+  & .ui-field{min-width:0;font-size:var(--ui-caption);font-weight:600}
+  & :is(input,select){width:100%;font-weight:500}
+  & .osc-address>div{position:relative}
+  & .osc-shortcuts{display:flex;flex-wrap:wrap;gap:var(--ui-space-2)}
+  & .osc-shortcuts .ui-actions{min-width:0;max-width:100%}
+  & .osc-shortcuts button{display:flex;align-items:center;gap:var(--ui-icon-gap)}
+  & .osc-shortcuts button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  & #oscStar{position:absolute;right:0;top:0;display:grid;place-items:center}
+  & #oscStar[aria-pressed=true] svg,.osc-shortcuts svg{fill:var(--ui-lime);color:#544784}
+  & .osc-warning{display:flex;align-items:baseline;gap:var(--ui-space-1);color:#575565;word-break:keep-all}
+  & .osc-result{display:flex;align-items:center;justify-content:space-between;gap:var(--ui-space-1);flex-wrap:wrap;background:var(--ui-paper);border:1px solid var(--ui-line);border-radius:var(--ui-radius);padding:var(--ui-space-row);font-size:var(--ui-caption);font-weight:600;word-break:keep-all}
+  & .osc-result span{color:#574b82;min-width:0}
+  & .osc-result[data-state=received]{color:#256638}
+  & .osc-result:is([data-state=failed],[data-state=expired]){color:var(--ui-error)}
+ }
+ & #opsLiveRows .osc-replay{border:none;background:transparent;display:grid;place-items:center;padding:0;width:var(--ui-space-3);height:var(--ui-space-3);color:#604e98;cursor:pointer;border-radius:var(--ui-radius)}
+ & #opsLiveRows .osc-replay:hover{background:var(--ui-lilac)}
+ & .osc-tag{display:inline-block;font-size:var(--ui-caption);color:#534487;background:var(--ui-lilac);padding-inline:var(--ui-space-half);border-radius:var(--ui-space-half);margin-right:var(--ui-space-half);white-space:nowrap}
+ @media(max-width:1000px){
+  & #oscPanel .osc-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--ui-space-1)}
+  & .osc-fields>:first-child,& .osc-fields>:nth-child(5){grid-column:span 2}
+  & .osc-fields>:is(:nth-child(3),button){grid-column:1/-1}
+ }
+ @media(max-width:760px){
+  & #oscPanel{padding:var(--ui-space-row)}
+  & #oscPanel .osc-shortcuts{gap:var(--ui-space-1)}
+  & #oscToggle svg,& #opsPause span:last-child{display:none}
+  & #opsPause{display:grid;place-items:center}
+  & #opsLiveRows .tl-row:has(.osc-replay){
+    grid-template-columns:7em minmax(0,1fr) auto var(--ui-space-3);
+    grid-template-areas:'tm act end end' 'src des val replay';
+    & .osc-replay{grid-area:replay}
+    & .tl-value{max-width:5em}
+  }
+ }
+ @media(max-width:359px){& #opsLiveState{font-size:0!important;overflow:hidden}}
+}
+@layer ui-scale{
+ #oscPanel #oscAddress{padding-right:var(--ui-control)!important}
+ #oscPanel #oscStar{color:#5f518e!important;background:transparent!important;border:0!important}
+ @media(max-width:760px){
+  #opsPcStream #opsPause{padding-inline:0!important;width:var(--ui-control)!important;flex:none}
+  #opsPcStream #oscPanel.ui-stack{gap:var(--ui-space-row)!important}
  }
 }

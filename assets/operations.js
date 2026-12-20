@@ -186,6 +186,7 @@
   bell:'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4z M10 20h4',
   calendar:'M3 5h18v16H3z M3 10h18 M7 2v6 M17 2v6',
   layers:'M2 8l10-5 10 5-10 5z M2 13l10 5 10-5',
+  send:'M21 3 9 15m12-12-7 18-5-6-6-5z',star:'M12 2l3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1z',again:'M4 11h10a5 5 0 0 1 0 10 M10 5l-6 6 6 6',
   folder:'M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
   check:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M7 12l3 3 7-7',
   search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6',
@@ -423,12 +424,13 @@
   if(!pc){navigate({page:'programs'},true);return;}
   const changed=selectedPc!==pc.id;
   if(changed){
-   liveScope='';clearedLogs.clear();
+   liveScope='';clearedLogs.clear();osc.reset();
    selectedPc=pc.id;paused=false;liveFilter='';
    profiles=[];expanded.clear();paintKey='';
    selectOptions('opsLiveProfile',[],'','전체 프로필');$('opsLiveDelay').value='';
   }
-  $('opsPause').textContent=paused?'다시 시작':'Ⅱ 일시정지';
+  $('opsPause').setAttribute('aria-label',paused?'다시 시작':'일시정지');
+  $('opsPause').replaceChildren(node('span',paused?'▷':'Ⅱ'),node('span',paused?'다시 시작':'일시정지'));
   readLive();
   $('opsPcHeading').replaceChildren(...pcIdentity(pc));
  }
@@ -1080,6 +1082,8 @@
  const stepNames={'sensor.start':'센서 감지','sensor.end':'감지 종료','rule.met':'규칙 충족','osc.tx':'OSC 전송','osc.rx':'Player 수신','video.ended':'재생 완료','video.interrupted':'재생 중단','osc.sent':'OSC 전송','osc.failed':'OSC 전송 실패','video.request':'전송 시도','video.ack':'수신기 응답','video.unconfirmed':'응답 미확인','video.blocked':'전송 생략','video.received':'Player 수신','video.result':'신호 처리','video.playing':'영상 재생 확인','video.failed':'영상 재생 실패','light.command':'조명 출력 명령','light.failed':'조명 출력 실패'};
  let liveScope='',livePending='',liveSteps=[],liveFilter='',liveRevision=0;
  const liveKey=()=>JSON.stringify([route.project,route.pc]);
+ const osc=window.createOscPanel({$,node,icon,request,readonly,clock,
+  scope:()=>active()&&route.page==='live'?{projectId:route.project,pcId:route.pc}:null,logs:()=>liveSteps});
  const expanded=new Map();
  let profiles=[],paintKey='';
  function matchesStage(s){
@@ -1147,13 +1151,14 @@
    host.replaceChildren(node('p',empty?(paused?'화면을 지웠습니다. 수신이 일시정지되었습니다.':'화면을 지웠습니다. 새 로그를 기다리고 있습니다.'):'조건에 맞는 로그가 없습니다.','ops-panel-message'));return;
   }
   const header=node('div',undefined,'tl-row tl-head'),fragment=document.createDocumentFragment();
-  for(const label of ['시간','프로그램 / 프로필','동작','OSC 주소 / 카드 이름','값','횟수','추가 지연'])header.append(node('span',label));
+  for(const label of ['시간','프로그램 / 프로필','동작','OSC 주소 / 카드 이름','값','횟수','추가 지연',''])header.append(node('span',label));
   fragment.append(header);
   for(const s of rows){
    const row=node('div',undefined,'tl-row'),profile=s.info?.profile;
    const src=node('span',profile||(s.source==='player'?'Player':s.source==='signal-tester'?'Signal Tester':s.label),'tl-source');
    if(profile)src.classList.add(profiles.indexOf(profile)%2?'tl-lime':'tl-purple');
    const action=node('strong',s.stage==='osc.rx'?'OSC 수신':stepNames[s.stage]||kindNames[s.kind]||s.stage,'tl-action');
+   if(s.info?.testId)action.prepend(node('span','테스트','osc-tag'));
    if(s.kind==='error'||/failed|unconfirmed/.test(s.stage))action.classList.add('tl-error');
    const detail=node('span',undefined,'tl-description');
    if(s.info?.card)detail.append(icon('play'),document.createTextNode(s.info.card));
@@ -1178,6 +1183,8 @@
     const b=toggle(ms(s.extra),'tl-delay tl-'+s.delayState,delayDetails);
     b.title=({normal:'정상',warning:'주의',slow:'지연'})[s.delayState]+' · 단계별 지연 보기';row.append(b);
    }else row.append(node('span',s.delayState?'미확인':'—',s.delayState?'tl-delay':'tl-blank'));
+   const replay=osc.replay(s);
+   if(replay)row.append(replay);
    fragment.append(row);
    if(row.querySelector('.tl-toggle'))fragment.append(panel);
   }
@@ -1193,7 +1200,7 @@
   return document.scrollingElement;
  }
  function showLatest(jump=false){
-  liveSteps=latestSteps;
+  liveSteps=latestSteps;osc.suggest();
   unread=0;
   $('opsNewLogs').hidden=true;
   paintLive();
@@ -1268,7 +1275,7 @@
  $('opsLiveProfile').onchange=$('opsLiveDelay').onchange=()=>{liveFilter=$('opsLiveDelay').value;showLatest(true);};
  function render(){
   if(!data)return;
-  if(route.page!=='live'){selectedPc='';$('opsLiveRows').replaceChildren();}
+  if(route.page!=='live'){osc.reset();selectedPc='';$('opsLiveRows').replaceChildren();}
   if(location.hash==='#operations'&&route.page==='stats'){navigate({page:'overview'},true);return;}
   prepareForms();chrome();refreshPcDetails();
   if(!matches())return;

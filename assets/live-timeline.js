@@ -17,7 +17,7 @@ globalThis.liveTimeline=function liveTimeline(events){
     sent.get(k).push(...s.samples.map(a=>a[0]));
    }
    if(s.samples.length&&info.value){
-    const k=JSON.stringify([s.device_id,s.stage,info.profile,route(s)]);
+    const k=JSON.stringify([s.device_id,s.stage,info.profile,info.testId,route(s)]);
     const last=groups.get(k);
     if(last&&s.samples[0][0]-Date.parse(last.at)<=300){
      (last.batchIds??=[last.event_id]).push(s.event_id);last.samples.push(...s.samples);last.count+=s.count;last.at=s.at;continue;

@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {database} from './operations.test.js';
+import {operationsNative,operationsAdmin} from './src/operations.js';
+import {oscPacket} from './src/osc-tests.js';
+const uuid=()=>crypto.randomUUID();
+const post=(path,body,headers={})=>new Request('https://api.3dowon.com/'+path,{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body)});
+test('typed OSC byte encoding and range checks',()=>{
+ const packet=(t,v)=>Buffer.from(oscPacket('/a',t,v),'base64').toString('hex');
+ assert.equal(packet('Int',-1),'2f6100002c690000ffffffff');
+ assert.equal(packet('Float',1),'2f6100002c6600003f800000');
+ assert.equal(packet('Bool',false),'2f6100002c460000');
+ assert.equal(packet('String','abc'),'2f6100002c73000061626300');
+ for(const [t,v] of [['Bool',0],['Float',Infinity],['Int',2147483648],['String','x'.repeat(101)]])assert.throws(()=>packet(t,v));
+ assert.throws(()=>oscPacket('/*','Int',1));
+});
+for(const source of ['player','signal-tester'])test('OSC target capabilities, scope, single claim, receipt and audit '+source,async t=>{
+ const db=database(),env={OPERATIONS_DB:db};t.after(()=>db.sql.close());
+ const admin=(path,data,actor='admin')=>operationsAdmin(post('api/operations/'+path,data),env,{},actor);
+ const projectId='dfesta-japan',boot=uuid(),profile=source==='player'?'PlayerA':'';
+ const {pcId}=await (await admin('pcs',{projectId,name:'TEST'})).json();
+ const d=await (await admin('devices',{source,projectId,pcId,label:'Test'})).json();
+ const scope={projectId,pcId},port=9000,key='1';
+ let sequence=0;
+ const beat=async(ack,events=[])=>{
+  const response=await operationsNative(post('native/operations/events',{events,heartbeat:{bootId:boot,mode:'running',state:'running',sequence:++sequence,osc:{profile,ports:[{port,key,addresses:['/test']}],ack}}},{authorization:'Bearer '+d.token}),env);
+  const out=await response.json();assert.equal(response.status,200,JSON.stringify(out));return out;
+ };
+ await beat();
+ const send={...scope,action:'send',id:uuid(),deviceId:d.deviceId,boot,profile,key,port,address:'/test',type:'Int',value:1};
+ const list=async()=>await (await admin('osc-test',{...scope,id:send.id,action:'list',watch:true})).json();
+ assert.equal((await list()).devices[0].ports[0].port,9000);
+ assert.equal((await admin('osc-test',send,null)).status,403);
+ for(const bad of [{port:1234},{key:'bad'},{profile:'other'},{boot:uuid()},{pcId:uuid()}])assert.equal((await admin('osc-test',{...send,...bad})).status,409);
+ const accepted=await admin('osc-test',send);assert.equal(accepted.status,200,await accepted.text());
+ assert.equal((await admin('osc-test',send)).status,409);
+ const res=await beat();assert.equal(res.command.id,send.id);assert.equal(res.watch,true);
+ assert.equal((await beat()).command,undefined);
+ assert.equal((await list()).state,'sent');
+ const at=Date.now();
+ await beat({id:send.id,ok:true},[{kind:'live.step',code:'osc.rx',at:new Date(at).toISOString(),deviceId:d.deviceId,contentId:null,source,bootId:boot,id:uuid(),traceId:send.id,target:'/test',message:JSON.stringify([9000,1,at,0]),info:{testId:send.id}}]);
+ assert.equal((await list()).state,'received');
+ assert.match(db.sql.prepare("SELECT message FROM operation_history WHERE code='osc.test'").get().message,/admin.*9000.*test.*Int 1/);
+ db.sql.exec("UPDATE operation_osc_commands SET created=0");
+ send.id=uuid();assert.equal((await admin('osc-test',send)).status,200);
+ db.sql.exec("UPDATE operation_osc_commands SET expires=0");
+ assert.equal((await beat()).command,undefined);assert.equal((await list()).state,'expired');
+});

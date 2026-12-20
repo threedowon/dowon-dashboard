@@ -1,3 +1,4 @@
+import {oscAdmin,oscHeartbeat} from './osc-tests.js';
 import {assembleVisits,counter} from './live-visits.js';
 import {prepareProgram} from './operation-enrollment.js';
 import {operationError} from './operation-errors.js';
@@ -32,7 +33,7 @@ const text=(v,max)=>typeof v==='string'&&v.length<=max;
 function liveInfo(info){
  if(!info||typeof info!=='object'||Array.isArray(info)||new TextEncoder().encode(JSON.stringify(info)).length>4096)fail('Invalid live metadata');
  const out={};
- for(const [key,max] of Object.entries({profile:100,card:128,value:1024,types:128})){
+ for(const [key,max] of Object.entries({testId:36,profile:100,card:128,value:1024,types:128})){
   if(info[key]===undefined)continue;
   if(!text(info[key],max))fail('Invalid live field');
   out[key]=info[key];
@@ -60,7 +61,7 @@ export function validateEvent(event,device,now=Date.now()){
  if(!event||!uuid.test(event.id)||!uuid.test(event.bootId)||event.deviceId!==device.id||event.source!==device.source||event.contentId!==device.content_id||!kinds.has(event.kind))fail('Invalid event identity or kind');
  if(!text(event.at,30)||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(event.at)||!Number.isFinite(Date.parse(event.at))||new Date(event.at).toISOString()!==event.at||Date.parse(event.at)>now+300000||Date.parse(event.at)<Date.UTC(2020,0,1))fail('Invalid event time; check PC clock');
  if(event.kind==='live.step'){
-   const stages=device.source==='player'?['video.received','video.result','video.playing','video.failed','video.ended','video.interrupted','video.active','osc.rx']:device.source==='signal-tester'?['video.request','video.ack','video.unconfirmed','video.blocked','light.command','light.failed','osc.sent','osc.failed','sensor.start','sensor.end','sensor.active','rule.met','visit.link','osc.tx']:[];
+   const stages=device.source==='player'?['video.received','video.result','video.playing','video.failed','video.ended','video.interrupted','video.active','osc.rx']:device.source==='signal-tester'?['video.request','video.ack','video.unconfirmed','video.blocked','light.command','light.failed','osc.sent','osc.failed','sensor.start','sensor.end','sensor.active','rule.met','visit.link','osc.tx','osc.rx']:[];
    if(!uuid.test(event.traceId)||!stages.includes(event.code)||!text(event.target,100)||!text(event.message,240))fail('Invalid live step');
    if(['osc.tx','osc.rx'].includes(event.code)&&!counter({...event,stage:event.code}))fail('Invalid OSC counts');
    if(event.code==='visit.link'&&!uuid.test(event.target))fail('Invalid visit link');
@@ -123,7 +124,8 @@ export async function operationsNative(req,env,ctx){
   statements.push(...heartbeatStatements(db,device,input.heartbeat,monitor,now));
   await db.batch(statements);
   if(ctx&&env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID)ctx.waitUntil(deliverOperationAlerts(env));
-  return response({accepted:events.map(e=>e.id),receivedAt:received});
+  const remote=input.heartbeat.osc?await oscHeartbeat(db,device,input.heartbeat):{};
+  return response({accepted:events.map(e=>e.id),receivedAt:received,...remote});
  }catch(e){const failure=operationError(e,'운영 기록 저장에 실패했습니다. 다시 전송하세요.');return response(failure.body,failure.status,failure.headers);}
 }
 
@@ -134,9 +136,10 @@ export function japanDay(value){
  if(!Number.isFinite(+start)||new Date(+start+9*3600000).toISOString().slice(0,10)!==date)fail('Invalid date');
  return {date,start:start.toISOString(),end:new Date(+start+86400000).toISOString()};
 }
-export async function operationsAdmin(req,env,headers={}){
+export async function operationsAdmin(req,env,headers={},actor=null){
  try{
   const db=requireDB(env),url=new URL(req.url),route=url.pathname.replace('/api/operations','');
+  if(route==='/osc-test'&&req.method==='POST')return response(await oscAdmin(db,await body(req,4096),actor),200,headers);
   if(route==='/live'&&req.method==='GET'){
    const project=url.searchParams.get('projectId'),content=url.searchParams.get('contentId')||'';
    if(!identifier(project)||(content&&!identifier(content)))fail('Invalid project or content');
