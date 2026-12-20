@@ -80,6 +80,29 @@ export function validateEvent(event,device,now=Date.now()){
  return {id:event.id,at:event.at,bootId:event.bootId,kind:event.kind,sessionId:event.sessionId||null,code:event.code||null,target:event.target||'',message:event.message||'',sceneId:event.sceneId||'',...(connection?{connection}:{})};
 }
 
+const playerStages={
+ process:'Player 프로세스 시작',profile:'프로필 설정 로드 완료',launch:'출력 요청',display:'디스플레이 확인 완료',
+ waiting:'디스플레이 연결 대기',osc:'OSC 수신 준비 완료',oscOff:'OSC 수신 꺼짐',oscFailed:'OSC 수신 실패',
+ media:'영상 파일 검증 완료',native:'네이티브 엔진 시작',frame:'첫 프레임 출력 확인',black:'BLACK 대기 화면 표시',
+ retry:'자동 복구 시도',restore:'출력 복구 시작',ready:'전시 운영 준비 완료',failed:'출력 준비 실패',limited:'출력 중 · OSC 수신 불가'
+};
+function playerStartup(input,device,now){
+ const {id,bootId,steps,profile}=input||{};
+ if(device.source!=='player'||!uuid.test(id)||!uuid.test(bootId)||!text(profile,64)||!Array.isArray(steps)||!steps.length||steps.length>Object.keys(playerStages).length)fail('Invalid Player startup');
+ const seen=new Set(),messages=[];
+ let last=Date.UTC(2020,0,1);
+ for(const row of steps){
+   if(!Array.isArray(row)||row.length!==2)fail('Invalid Player startup step');
+   const [stage,at]=row;
+   if(typeof stage!=='string'||!Object.hasOwn(playerStages,stage)||seen.has(stage)||!Number.isSafeInteger(at)||at<last||at>now+300000)fail('Invalid Player startup step');
+   seen.add(stage);last=at;
+   const time=new Date(at+9*3600000).toISOString().slice(11,19);
+   messages.push('['+time+'] '+playerStages[stage]);
+ }
+ if(!['ready','failed','limited'].includes(steps.at(-1)[0]))fail('Incomplete Player startup');
+ return {id,bootId,at:new Date(last).toISOString(),kind:'normal',code:'player-startup',sessionId:null,target:profile,message:messages.join(' · ')};
+}
+
 export async function operationsNative(req,env,ctx){
  try{
   if(req.headers.has('origin')||req.headers.has('cookie'))return response({error:'Native client required'},403);
@@ -98,6 +121,10 @@ export async function operationsNative(req,env,ctx){
   const launches=input.launches===undefined?[]:input.launches;
   if(!Array.isArray(launches)||input.events.length+launches.length>40||launches.some(e=>e?.kind!=='program.autostart'))fail('Invalid launch records');
   const now=Date.now(),received=new Date(now).toISOString(),events=[...input.events,...launches].map(e=>validateEvent(e,device,now)),statements=[];
+  if(input.startup!==undefined){
+    if(events.length>=40)fail('Send at most 40 events');
+    events.push(playerStartup(input.startup,device,now));
+  }
   if(new Set(events.map(e=>e.id)).size!==events.length)fail('Duplicate IDs in batch');
   const liveWrites=[];
   for(const event of events){

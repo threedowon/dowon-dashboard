@@ -34,6 +34,25 @@ async function fixture(t){
  const summary=async date=>(await operationsAdmin(new Request('https://api.3dowon.com/api/operations/summary'+(date?'?date='+date:'')),env)).json();
  return {db,env,register,send,event,summary};
 }
+test('Player startup is one idempotent general log, without alerts, credentials or experience counts',async t=>{
+ const f=await fixture(t),d=await f.register(),tester=await f.register('signal-tester');
+ const now=Date.now(),bootId=crypto.randomUUID();
+ const startup={id:crypto.randomUUID(),bootId,profile:'Player A',steps:[['process',now-1000],['frame',now],['ready',now]],extra:'discard me'};
+ const send=(record,device=d)=>operationsNative(new Request('https://api.3dowon.com/native/operations/events',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+device.token},body:JSON.stringify({events:[],startup:record,heartbeat:{bootId,mode:'live'}})}),f.env);
+ for(let i=0;i<2;i++)assert.deepEqual((await (await send(startup)).json()).accepted,[startup.id]);
+ const summary=await f.summary();
+ assert.equal(summary.counts.started,0);
+ assert.equal(summary.recent.length,1);
+ assert.equal(summary.recent[0].kind,'normal');
+ assert.equal(summary.recent[0].target,'Player A');
+ assert.match(summary.recent[0].message,/Player 프로세스 시작.*첫 프레임 출력 확인.*전시 운영 준비 완료/);
+ assert.equal(f.db.sql.prepare('SELECT count(*) AS n FROM operation_alerts').get().n,0);
+ assert.ok(!f.db.sql.prepare('SELECT body FROM operation_events').get().body.includes('discard me'));
+ assert.equal((await send(startup,tester)).status,400);
+ for(const steps of [[['private-path',now]],[['frame',now]],[['frame',now],['ready',now-1]],[['ready',now],['ready',now]]]){
+   assert.equal((await send({...startup,steps})).status,400);
+ }
+});
 test('Player counts are idempotent across duplicate batches and out-of-order terminal events',async t=>{
  const f=await fixture(t),d=await f.register(),sessionId=crypto.randomUUID();
  const start=f.event(d,{kind:'experience.start',sessionId}),end=f.event(d,{kind:'experience.complete',sessionId});
