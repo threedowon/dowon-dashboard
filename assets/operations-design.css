@@ -805,12 +805,22 @@ html[data-home-graphic] #operationsPage {
  }
  & :is(#opsSettingsContents,.content-dialog) .file-icon:hover{background:var(--ui-lilac)}
  & .content-file .file-icon:hover{background:var(--ui-paper)}
- & .content-dialog{width:min(94vw,32rem);color:var(--ui-ink);max-height:90dvh;overflow:auto;overflow-wrap:anywhere}
+ & .content-dialog{background:var(--ui-paper)!important;border:1px solid var(--ui-line)!important;box-shadow:none!important;width:min(94vw,32rem);color:var(--ui-ink);max-height:90dvh;overflow:auto;overflow-wrap:anywhere}
  & .content-dialog::backdrop{background:rgb(30 30 40 / 40%)}
  & .content-dialog .ui-actions{justify-content:space-between;flex-wrap:nowrap}
  & .content-dialog .file-version{border-top:1px solid var(--ui-line);padding-top:var(--ui-space-2)}
  & .file-drop{border:1px dashed var(--ui-purple);border-radius:var(--ui-radius);padding:var(--ui-space-2);background:var(--ui-lilac)}
- & .file-drop input[type=file]{width:100%;padding:0;line-height:var(--ui-control)}
+ & .content-dialog .file-heading{display:flex;align-items:center;gap:var(--ui-space-1);min-width:0}
+ & .file-heading strong{white-space:nowrap}
+ & .file-heading span{background:var(--ui-lilac);color:#50447d;border-radius:var(--ui-radius);padding:var(--ui-space-half) var(--ui-space-1);font-weight:600;min-width:0}
+ & .content-dialog .file-drop{justify-items:center;text-align:center;padding:var(--ui-page);word-break:keep-all}
+ & .content-dialog .file-drop.dragging{background:var(--ui-lime);border-color:var(--ui-ink)}
+ & .content-dialog .file-drop input[hidden]{display:none}
+ & .content-dialog .file-selection>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:var(--ui-space-1);align-items:center}
+ & .file-selection>div+div{border-top:1px solid var(--ui-line)}
+ & .file-selection small,.file-drop .ui-caption{color:#54545f}
+ & .content-dialog label{font-weight:600}
+ & .content-dialog textarea{width:100%;resize:vertical;font-weight:400}
  & :is(.file-status,.content-dialog p):empty{display:none}
  @media(max-width:760px){
   & .content-file{grid-template-columns:minmax(0,1fr) auto auto;gap:0;padding-inline:var(--ui-space-1)}

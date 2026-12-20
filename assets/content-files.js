@@ -95,19 +95,43 @@ window.createContentFiles=({root,base,node,icon,renameContent})=>{
  }
  function upload(c,prior=null,initial=[]){
   const form=panel(prior?'파일 교체':'파일 추가'),scope={project,content:c.id};
-  let selected=initial;
-  const pick=node('input'),drop=node('label',undefined,'file-drop ui-field');
-  pick.type='file';pick.multiple=!prior;pick.setAttribute('aria-label','파일 선택');
-  const hint=node('span',prior?'새 파일을 선택하거나 여기에 놓으세요.':'파일을 선택하거나 여기에 놓으세요. 여러 개를 추가할 수 있어요.');
-  const names=node('div',undefined,'ui-caption');
-  const refresh=()=>{names.replaceChildren(...selected.map(f=>node('div',f.name+' · '+size(f.size))));};
-  pick.onchange=()=>{selected=Array.from(pick.files);refresh();};
-  drop.ondragover=e=>e.preventDefault();
-  drop.ondrop=e=>{e.preventDefault();if(!saving){selected=Array.from(e.dataTransfer.files);pick.value='';refresh();}};
-  drop.append(hint,pick,names);refresh();
+  const selected=[...initial],head=form.firstElementChild;
+  const heading=node('div',undefined,'file-heading');
+  heading.append(head.firstElementChild,node('span',c.name,'ui-caption'));
+  head.prepend(heading);
+  if(prior)form.append(node('p',prior.name+'의 이전 버전은 보관됩니다.','ui-caption'));
+  const pick=node('input'),drop=node('div',undefined,'file-drop ui-field');
+  pick.type='file';pick.multiple=!prior;pick.hidden=true;
+  const choose=btn('파일 선택',()=>pick.click(),'btn ui-icon-label');
+  choose.prepend(icon('folder'));
+  const hint=node('span',prior?'교체할 파일 하나를 여기에 놓으세요.':'파일을 여기에 끌어다 놓거나 여러 개를 선택하세요.','ui-caption');
+  const names=node('div',undefined,'file-selection');
+  names.setAttribute('aria-live','polite');
+  const refresh=()=>{
+   names.hidden=!selected.length;
+   names.replaceChildren(...selected.map((f,i)=>{
+    const row=node('div'),remove=btn('',()=>{
+     selected.splice(i,1);refresh();
+     (names.children[i]?.lastElementChild||names.lastElementChild?.lastElementChild||choose).focus();
+    },'ui-close');
+    remove.setAttribute('aria-label',f.name+' 선택 해제');
+    row.append(node('span',f.name),node('small',size(f.size),'ui-caption'),remove);
+    return row;
+   }));
+  };
+  const select=files=>{
+   if(saving||!files.length)return;
+   if(prior)selected.length=0;
+   selected.push(...files);refresh();
+  };
+  pick.onchange=()=>{select(pick.files);pick.value='';};
+  drop.ondragover=e=>{e.preventDefault();drop.classList.add('dragging');};
+  drop.ondragleave=e=>{if(!drop.contains(e.relatedTarget))drop.classList.remove('dragging');};
+  drop.ondrop=e=>{e.preventDefault();e.stopPropagation();drop.classList.remove('dragging');select(e.dataTransfer.files);};
+  drop.append(choose,hint,pick);refresh();
   const label=node('label','파일 설명 (선택)','ui-field'),description=node('textarea');
   description.maxLength=500;description.rows=2;description.value=prior?current(prior).description:'';
-  label.append(description);form.append(node('div',c.name+(prior?' · '+prior.name+'의 이전 버전은 보관됩니다.':'')),drop,label);
+  label.append(description);form.append(drop,names,label);
   commit(form,prior?'교체':'업로드',async message=>{
    if(!selected.length||prior&&selected.length!==1)throw Error(prior?'파일 하나를 선택하세요.':'파일을 선택하세요.');
    const total=selected.length;
