@@ -28,6 +28,33 @@ async function body(req,max=262144){
 }
 const fail=message=>{throw Object.assign(Error(message),{status:400});};
 const text=(v,max)=>typeof v==='string'&&v.length<=max;
+// The legacy message (including the counter tuple) remains readable by older clients.
+function liveInfo(info){
+ if(!info||typeof info!=='object'||Array.isArray(info)||new TextEncoder().encode(JSON.stringify(info)).length>4096)fail('Invalid live metadata');
+ const out={};
+ for(const [key,max] of Object.entries({profile:100,card:128,value:1024,types:128})){
+  if(info[key]===undefined)continue;
+  if(!text(info[key],max))fail('Invalid live field');
+  out[key]=info[key];
+ }
+ for(const key of ['port','requested','play','frame','wait','load','ready']){
+  if(info[key]===undefined)continue;
+  if(!Number.isSafeInteger(info[key])||info[key]<0||info[key]>(key==='port'?65535:8640000000000000))fail('Invalid measurement');
+  out[key]=info[key];
+ }
+ if(info.samples!==undefined){
+  if(!Array.isArray(info.samples)||info.samples.length>64||!info.samples.every(a=>Array.isArray(a)&&a.length===3&&a.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=8640000000000000)))fail('Invalid samples');
+  out.samples=info.samples;
+ }
+ return out;
+}
+function unpackLive(row){
+ if(!row.message?.startsWith('@live2:'))return;
+ try{
+  const {message,info}=JSON.parse(row.message.slice(7));
+  if(text(message,240)){row.info=liveInfo(info);row.message=message;}
+ }catch{} // Plain text from older senders.
+}
 export function validateEvent(event,device,now=Date.now()){
  if(event?.projectId!==undefined&&event.projectId!==(device.project_id||legacyProject))fail('Invalid project identity');
  if(!event||!uuid.test(event.id)||!uuid.test(event.bootId)||event.deviceId!==device.id||event.source!==device.source||event.contentId!==device.content_id||!kinds.has(event.kind))fail('Invalid event identity or kind');
@@ -37,7 +64,7 @@ export function validateEvent(event,device,now=Date.now()){
    if(!uuid.test(event.traceId)||!stages.includes(event.code)||!text(event.target,100)||!text(event.message,240))fail('Invalid live step');
    if(['osc.tx','osc.rx'].includes(event.code)&&!counter({...event,stage:event.code}))fail('Invalid OSC counts');
    if(event.code==='visit.link'&&!uuid.test(event.target))fail('Invalid visit link');
-   return {id:event.id,at:event.at,kind:event.kind,traceId:event.traceId,code:event.code,target:event.target,message:event.message};
+   return {id:event.id,at:event.at,kind:event.kind,traceId:event.traceId,code:event.code,target:event.target,message:event.message,...(event.info?{info:liveInfo(event.info)}:{})};
  }
  if(event.kind==='connection.open'&&(device.source!=='signal-tester'||!event.connection))fail('Invalid connection');
  if(event.kind==='program.autostart' &&(device.source!=='signal-tester'||event.id!==event.bootId||event.code!=='windows-login'))fail('Invalid login launch');
@@ -72,10 +99,10 @@ export async function operationsNative(req,env,ctx){
   if(new Set(events.map(e=>e.id)).size!==events.length)fail('Duplicate IDs in batch');
   for(const event of events){
    if(event.kind==='live.step'){
-     const values=[device.project_id,device.content_id,device.id,event.id,event.traceId,event.code,event.at,event.target,event.message];
+     const values=[device.project_id,device.content_id,device.id,event.id,event.traceId,event.code,event.at,event.target,event.info?'@live2:'+JSON.stringify({message:event.message,info:event.info}):event.message];
      // Sample repetitive OSC success reports per device/target/message per minute.
      // Keep errors, recoveries, experiences and cross-program video traces complete.
-     if(event.code==='osc.sent'){
+     if(event.code==='osc.sent'&&!event.info){
        const start=new Date(Math.floor(Date.parse(event.at)/60000)*60000).toISOString(),end=new Date(Date.parse(start)+60000).toISOString();
        statements.push(db.prepare("INSERT INTO operation_live_steps SELECT ?,?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM operation_devices WHERE id=? AND revoked=0) AND NOT EXISTS (SELECT 1 FROM operation_live_steps WHERE project_id=? AND at>=? AND at<? AND device_id=? AND stage='osc.sent' AND target=? AND message=?) ON CONFLICT DO NOTHING")
         .bind(...values,device.id,device.project_id,start,end,device.id,event.target,event.message));
@@ -121,8 +148,18 @@ export async function operationsAdmin(req,env,headers={}){
    const recent=visits?`SELECT trace_id,latest FROM (SELECT trace_id,latest,row_number() OVER (PARTITION BY priority ORDER BY latest DESC,trace_id) AS rank FROM
      (SELECT trace_id,MAX(at) AS latest,MAX(CASE WHEN stage IN ('sensor.start','osc.tx','osc.rx') THEN 2 WHEN stage IN ('video.playing','video.failed','video.ended') THEN 1 ELSE 0 END) AS priority FROM operation_live_steps WHERE ${where} GROUP BY trace_id)) WHERE rank<=100`:
      `SELECT trace_id,MAX(at) AS latest FROM operation_live_steps WHERE ${where} GROUP BY trace_id ORDER BY latest DESC,trace_id LIMIT 100`;
-   const {results}=await db.prepare(`WITH recent AS (${recent})
+   const timeline=pc&&url.searchParams.get('timeline')==='1';
+   const {results}=timeline?await db.prepare(`SELECT s.event_id,s.trace_id,s.device_id,s.content_id,d.source,s.at,s.stage,s.target,s.message,d.label,s.at AS latest
+    FROM (SELECT * FROM operation_live_steps WHERE ${where} AND stage NOT IN ('visit.link','video.active','sensor.active') ORDER BY at DESC,event_id DESC LIMIT 500) s
+    JOIN operation_devices d ON s.device_id=d.id`).bind(...args).all():await db.prepare(`WITH recent AS (${recent})
     SELECT s.trace_id,s.device_id,s.content_id,d.source,s.at,s.stage,s.target,s.message,d.label,recent.latest FROM (SELECT * FROM operation_live_steps WHERE ${where}) s JOIN recent USING(trace_id) JOIN operation_devices d ON s.device_id=d.id ORDER BY latest DESC,s.trace_id,s.at,s.event_id`).bind(...args,...args).all();
+   results.forEach(unpackLive);
+   if(timeline){
+    for(const s of results)if(['osc.tx','osc.rx'].includes(s.stage)){
+     const m=counter(s);
+     if(m)Object.assign(s,m,{message:''});
+    }
+   }
    if(!pc)return response({steps:results},200,headers);
    const records=await db.prepare(`
     SELECT e.id,e.device_id,e.at,e.kind,e.message,d.program_name AS label,
@@ -132,7 +169,7 @@ export async function operationsAdmin(req,env,headers={}){
     WHERE d.project_id=? AND x.pc_id=? AND (?='' OR d.id=?) AND e.at>=?
     ORDER BY e.at DESC LIMIT 100
    `).bind(project,pc,device,device,args[1]).all();
-   return response({steps:visits?assembleVisits(results):results,records:records.results},200,headers);
+   return response({steps:visits&&!timeline?assembleVisits(results):results,records:records.results},200,headers);
   }
   const pc=await pcAdmin(route,req,db,body);if(pc)return response(pc,route==='/pcs'?201:200,headers);
   const program=await programAdmin(route,req,db,body);if(program)return response(program,200,headers);

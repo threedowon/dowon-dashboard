@@ -205,17 +205,13 @@ await page('programs');await run("document.getElementById('opsContentScope').val
  await click('.pc-more');await page('live');
  assert.equal(await run("document.querySelector('#opsPcStream').checkVisibility()"),true);
  assert.doesNotMatch(await run("document.querySelector('#opsPcPage').innerText"),/기본 정보|등록된 프로그램/);
- const filterStage=phase=>run(`document.getElementById('opsLiveStage').value=${JSON.stringify(phase)};document.getElementById('opsLiveStage').dispatchEvent(new Event('change'))`);
- await wait("document.querySelector('#opsLiveRows details')");await click('#opsLiveRows summary');
- assert.match(await run("document.querySelector('#opsLiveRows details').innerText"),/수신 확인 · 재생 미확인/);
+ await wait("document.querySelector('#opsLiveRows .tl-action')");
+ assert.equal(await run("document.querySelectorAll('#opsPcStream .live-controls select').length"),2);
  sql.prepare('INSERT INTO operation_live_steps VALUES(?,?,?,?,?,?,?,?,?)').run('dfesta-japan','SKZ',player.deviceId,crypto.randomUUID(),liveTrace,'video.playing',new Date().toISOString(),'scene-a','재생 시작');
- await wait("document.querySelector('#opsLiveRows details[open] summary').textContent.includes('재생 확인')");
+ await wait("document.querySelector('#opsLiveRows').textContent.includes('영상 재생 확인')");
  assert.equal(await run("document.documentElement.scrollWidth<=window.innerWidth"),true,'mobile live log must fit');
- for(const phase of ['receive','executed']){
-  await filterStage(phase);
-  assert.match(await run("document.querySelector('#opsLiveRows details[open] summary').textContent"),/재생 확인/);
- }
- await filterStage('exception');await wait("!document.querySelector('#opsLiveRows details')");
+ await run("const el=document.getElementById('opsLiveDelay');el.value='unknown';el.dispatchEvent(new Event('change'))");
+ assert.match(await run("document.querySelector('#opsLiveRows').innerText"),/미확인/);
  await click('#opsPause');assert.equal(await run("document.querySelector('#opsPause').textContent"),'다시 시작');
  await click('#opsBackToList');await page('programs');
  await click('.pc-settings');await delay(300);await shot('-pc-settings');assert.equal(await run("document.querySelector('.pc-count').textContent"),'1');

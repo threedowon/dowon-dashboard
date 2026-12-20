@@ -425,15 +425,14 @@
   if(changed){
    liveScope='';clearedLogs.clear();
    selectedPc=pc.id;paused=false;liveFilter='';
-   $('opsLiveStage').value='';
+   profiles=[];expanded.clear();paintKey='';
+   selectOptions('opsLiveProfile',[],'','전체 프로필');$('opsLiveDelay').value='';
   }
-  const members=data.devices.filter(d=>d.pc_id===pc.id&&!d.revoked);
-  selectOptions('opsLiveDevice',members.map(d=>({id:d.id,name:programTitle(d)})),changed?'':$('opsLiveDevice').value,'전체 프로그램');
   $('opsPause').textContent=paused?'다시 시작':'Ⅱ 일시정지';
   readLive();
   $('opsPcHeading').replaceChildren(...pcIdentity(pc));
  }
- $('opsLiveDevice').onchange=()=>{paused=false;renderPcDetail();};
+
  $('opsPause').onclick=()=>{paused=!paused;liveRevision++;livePending='';if(paused)$('opsLiveState').textContent='일시정지';if(!liveSteps.length&&clearedLogs.size)paintLive();renderPcDetail();};
  function downloadProgram(config){const url=URL.createObjectURL(new Blob([JSON.stringify(config,null,2)],{type:'application/json'})),a=node('a');a.href=url;a.download='operations-'+config.source+'-'+config.deviceId.slice(0,8)+'.connection.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}
  function registerOnPc(pc){
@@ -1080,180 +1079,109 @@
  }
  const stepNames={'sensor.start':'센서 감지','sensor.end':'감지 종료','rule.met':'규칙 충족','osc.tx':'OSC 전송','osc.rx':'Player 수신','video.ended':'재생 완료','video.interrupted':'재생 중단','osc.sent':'OSC 전송','osc.failed':'OSC 전송 실패','video.request':'전송 시도','video.ack':'수신기 응답','video.unconfirmed':'응답 미확인','video.blocked':'전송 생략','video.received':'Player 수신','video.result':'신호 처리','video.playing':'영상 재생 확인','video.failed':'영상 재생 실패','light.command':'조명 출력 명령','light.failed':'조명 출력 실패'};
  let liveScope='',livePending='',liveSteps=[],liveFilter='',liveRevision=0;
- const liveStageFilters={
-  send:new Set(['osc.tx','video.request','osc.sent','light.command']),
-  receive:new Set(['osc.rx','video.received','video.ack','video.result']),
-  executed:new Set(['video.playing','video.ended']),
-  exception:new Set(['video.interrupted','video.failed','light.failed','osc.failed','video.blocked','video.unconfirmed'])
- };
- const liveKey=()=>JSON.stringify([route.project,route.pc,$('opsLiveDevice').value]);
- let liveView='visits';
- $('opsLiveViews').onclick=e=>{
-  if(!e.target.dataset.view)return;
-  liveView=e.target.dataset.view;
-  for(const b of $('opsLiveViews').children)b.setAttribute('aria-pressed',String(b===e.target));
-  showLatest();
- };
- const countLabel=n=>n.toLocaleString('ko-KR')+'회';
+ const liveKey=()=>JSON.stringify([route.project,route.pc]);
+ const expanded=new Map();
+ let profiles=[],paintKey='';
  function matchesStage(s){
-  return !liveFilter||liveStageFilters[liveFilter].has(s.stage)||
-    (liveFilter==='exception'&&(s.kind==='error'||s.blocked>0));
+  const profile=$('opsLiveProfile').value;
+  return (!profile||s.info?.profile===profile)&&(!liveFilter||s.delayState===liveFilter);
  }
- function liveSource(s){
-  return s.source==='player'?'Player':s.source==='signal-tester'?'Signal Tester':s.label;
+ function stamp(at){
+  const el=node('time',clock(at));
+  el.append(node('span','.'+String(new Date(at).getMilliseconds()).padStart(3,'0'),'tl-ms'));
+  return el;
  }
- function liveAction(s){
-  return (s.stage==='osc.rx'?'OSC 수신':stepNames[s.stage]||kindNames[s.kind]||s.stage)+(s.count?' × '+s.count.toLocaleString('ko-KR'):'');
+ const ms=n=>n==null?'—':n.toLocaleString('ko-KR')+' ms';
+ function oscValue(s,typed=false){
+  const info=s.info;
+  if(!info?.value)return '—';
+  try{
+   const types={i:'int',f:'float',s:'string',T:'true',F:'false',d:'double'};
+   return JSON.parse(info.value).map((v,i)=>{
+    const tag=info.types?.[i],value=tag==='f'&&typeof v==='number'?Number(v.toPrecision(7)):JSON.stringify(v);
+    return (typed&&tag?(types[tag]||tag)+' ':'')+value;
+   }).join(', ')||'인자 없음';
+  }catch{return '—';}
  }
- function timeline(host){
-  const rows=[];
-  for(const s of liveSteps.filter(matchesStage).sort((a,b)=>b.at.localeCompare(a.at))){
-   if(s.stage==='sensor.active')continue;
-   const row=node('div',undefined,'visit-event'),body=node('div');
-   if(s.kind==='error'||/failed|unconfirmed/.test(s.stage))row.classList.add('live-fault');
-   const source=node('small',liveSource(s),s.source==='player'?'via-player':'via-tester');
-   const meta=node('div',undefined,'event-meta');
-   meta.append(source);
-   body.append(meta);
-   body.append(node('strong',liveAction(s)));
-   const detail=s.count?s.target+' · '+s.port+(s.blocked?' · 쿨다운 '+countLabel(s.blocked):''):[s.target,s.message].filter(Boolean).join(' · ');
-   if(detail)meta.append(node('small',detail));
-   row.append(node('time',clock(s.at)),body);rows.push(row);
+ function sampleDetails(panel,s,key){
+  const samples=s.samples,total=Math.ceil(samples.length/5);
+  const page=Math.min(expanded.get(key)||0,total-1);
+  const title=node('div',undefined,'tl-detail-title');
+  title.append(node('strong',(s.stage==='osc.rx'?'수신':'전송')+' 상세 · '+s.count+'회'));
+  if(total>1){
+   const change=(delta,label)=>{
+    const b=node('button',label,'btn');b.type='button';b.disabled=page+delta<0||page+delta>=total;
+    b.onclick=()=>{expanded.set(key,page+delta);sampleDetails(panel,s,key);};return b;
+   };
+   title.append(change(-1,'이전'),node('span',(page+1)+' / '+total),change(1,'다음'));
   }
-  if(rows.length){
-   const header=node('div',undefined,'event-head');
-   for(const label of ['시간','프로그램','동작','상세 내용'])header.append(node('span',label));
-   rows.unshift(header);
+  panel.replaceChildren(title);
+  for(const [at,blocked,hits] of samples.slice(page*5,page*5+5)){
+   const r=node('div',undefined,'tl-sample');
+   const status=s.stage!=='osc.rx'?'전송':hits?'매칭 '+hits+'건':blocked?'쿨다운':'매칭 없음';
+   r.append(stamp(at),node('span',s.target),node('strong',oscValue(s,true)),node('span','UDP '+s.port),node('span',status));
+   panel.append(r);
   }
-  host.replaceChildren(...(rows.length?rows:[node('p','조건에 맞는 로그가 없습니다.','ops-panel-message')]));
  }
- function visitCard(id,steps,start){
-  const first=stage=>steps.find(s=>s.stage===stage);
-  const end=first('sensor.end'),rule=first('rule.met'),last=steps.filter(s=>s.stage==='sensor.active').at(-1)||start;
-  const active=!end&&Date.now()-Date.parse(last.at)<30000;
-  const total=(stage,field='count')=>steps.reduce((n,s)=>n+(s.stage===stage?s[field]||0:0),0);
-  const tx=total('osc.tx'),rx=total('osc.rx'),blocked=total('osc.rx','blocked');
-  const plays=steps.filter(s=>s.stage==='video.playing').map(s=>{
-   const finish=steps.find(f=>f.child===s.child&&f.device_id===s.device_id&&f.at>=s.at&&['video.ended','video.failed','video.interrupted'].includes(f.stage));
-   const result=finish?finish.stage==='video.ended'?'완료':finish.stage==='video.failed'?'실패':'중단':
-    Date.now()-Date.parse(s.confirmedAt||s.at)<30000?'재생 중':'종료 미확인';
-   return {s,result};
-  });
-  const playing=plays.some(p=>p.result==='재생 중');
-  let status='재생 미확인',tone='neutral';
-  if(playing||active){status=playing?'재생 중':'감지 중';tone='active';}
-  else if(first('video.failed')||first('osc.failed')){status=first('video.failed')?'재생 실패':'전송 실패';tone='error';}
-  else if(first('video.interrupted')){status='재생 중단';tone='warn';}
-  else if(plays.some(p=>p.result==='종료 미확인')){status='종료 미확인';tone='warn';}
-  else if(plays.length){status='재생 완료';tone='done';}
-  else if(blocked||first('video.blocked')){status='쿨다운 적용';tone='warn';}
-  else if((tx&&!rx)||first('video.unconfirmed')){status='수신 미확인';tone='error';}
-  else if(!end){status='감지 상태 미확인';}
-  else if(!rule){status='조건 미충족';}
-  else if(rx||first('video.received')){status='수신 확인';tone='done';}
-  const signature=JSON.stringify([status,plays,steps]);
-  let card=document.getElementById('trace-'+id);
-  if(!card?.classList.contains('visit-card')){
-   card=node('details',undefined,'visit-card');card.id='trace-'+id;card.append(node('summary'),node('div',undefined,'visit-detail'));
+ function delayDetails(panel,s){
+  panel.append(node('strong',(s.hasTx?'전송':'수신')+' → 첫 프레임 '+ms(s.total)+' − 설정 대기 '+ms(s.wait)+' = 추가 지연 '+ms(s.extra)));
+  for(const [label,n] of s.parts){
+   const r=node('div',undefined,'tl-part'),bar=node('span'),fill=node('i');
+   fill.style.width=(100*n/Math.max(1,s.total))+'%';bar.append(fill);
+   r.append(node('span',label),bar,node('strong',ms(n)));panel.append(r);
   }
-  if(card.signature===signature)return card;
-  card.signature=signature;card.dataset.tone=tone;
-  const [head,body]=card.children;
-  const compact=node('div',undefined,'visit-compact');
-  const counts=node('div',undefined,'visit-totals');
-  for(const [label,n] of [['전송',tx],['수신',rx],['재생',plays.length]])counts.append(node('span',label+' '+countLabel(n)));
-  compact.append(node('time',clock(start.at)),node('span',status,'visit-status'),counts);
-  head.replaceChildren(compact);
-  body.replaceChildren();
-  function line(label,value,cls=''){
-   const row=node('div',undefined,'visit-line '+cls);row.append(node('span',label),node('strong',value));body.append(row);
-  }
-  line('센서 감지',[start.target,start.message].filter(Boolean).join(' · ')||clock(start.at));
-  line('신호 규칙',rule?'충족 '+rule.message:end?'미충족':'조건 확인 중');
-  if(tx||rx){
-   line('OSC 전송',countLabel(tx));line('Player 수신',rx?countLabel(rx):'미확인',rx?'':'pending');
-   const paths=[...new Set(steps.filter(s=>s.stage==='osc.tx').map(s=>s.target+' · '+s.port))];
-   body.append(node('small',paths.join(', ')+' · 주소·포트·시간 기준'));
-  }
-  if(blocked)line('쿨다운 차단',countLabel(blocked));
-  if(active&&plays.length)line('감지 상태','감지 중','running');
-  for(const s of steps.filter(s=>['video.failed','osc.failed','video.unconfirmed','video.blocked'].includes(s.stage)))line(stepNames[s.stage],s.message,'pending');
-  if(!plays.length&&first('video.result'))line('Player',steps.filter(s=>s.stage==='video.result').at(-1).message);
-  line('영상 재생',countLabel(plays.length),'visit-total');
-  plays.forEach(({s,result},i)=>line('▶ '+clock(s.at)+'　재생 '+(i+1),result,'visit-play'+(result==='재생 중'?' running':'')));
-  if(end)line(end.message,clock(end.at),'ended');
-  // Keep the full sensor and route diagnostics available below the mobile timeline.
-  const flow=node('div',undefined,'visit-flow');
-  for(const step of steps){
-   if(step.stage==='sensor.active')continue;
-   const item=node('div',undefined,'visit-step');
-   item.append(node('time',clock(step.at)),node('strong',liveAction(step)),node('small',liveSource(step)));
-   flow.append(item);
-  }
-  const extra=node('button','상세 정보','visit-extra');
-  extra.type='button';
-  extra.setAttribute('aria-expanded',String(card.showInfo||false));
-  extra.onclick=()=>extra.setAttribute('aria-expanded',String(card.showInfo=!card.showInfo));
-  const info=node('div',undefined,'visit-detail');
-  info.append(...body.childNodes);
-  body.className='visit-body';
-  body.replaceChildren(flow,extra,info);
-  return card;
  }
  function paintLive(){
-  const host=$('opsLiveRows'),groups=new Map();
-  host.dataset.view=liveView;
+  const host=$('opsLiveRows'),selected=$('opsLiveProfile').value;
   $('opsClearLive').disabled=!liveSteps.length;
-  if(!liveSteps.length&&clearedLogs.size){
-   host.replaceChildren(node('p',paused?'화면을 지웠습니다. 수신이 일시정지되었습니다.':'화면을 지웠습니다. 새 로그를 기다리고 있습니다.','ops-panel-message'));
-   return;
+  const next=[...new Set([...profiles,...liveSteps.map(s=>s.info?.profile).filter(Boolean)])].sort();
+  if(next.length!==profiles.length){
+   profiles=next;selectOptions('opsLiveProfile',profiles.map(id=>({id,name:id})),selected,'전체 프로필');
   }
-  if(liveView==='time')return timeline(host);
-  for(const step of liveSteps){
-   if(!groups.has(step.trace_id))groups.set(step.trace_id,[]);
-   groups.get(step.trace_id).push(step);
+  const rows=liveSteps.filter(matchesStage);
+  const signature=JSON.stringify([paused,clearedLogs.size,rows]);
+  if(paintKey===signature&&host.childElementCount)return;
+  paintKey=signature;
+  if(!rows.length){
+   const empty=!liveSteps.length&&clearedLogs.size;
+   host.replaceChildren(node('p',empty?(paused?'화면을 지웠습니다. 수신이 일시정지되었습니다.':'화면을 지웠습니다. 새 로그를 기다리고 있습니다.'):'조건에 맞는 로그가 없습니다.','ops-panel-message'));return;
   }
-  const keep=new Set();
-  for(const [id,steps] of groups){
-   const start=steps.find(s=>s.stage==='sensor.start');
-   if(start){
-    if(!steps.some(matchesStage)&&!(liveFilter==='exception'&&steps.some(s=>s.stage==='osc.tx')&&!steps.some(s=>s.stage==='osc.rx')))continue;
-    const card=visitCard(id,steps,start);
-    if(host.children[keep.size]!==card)host.insertBefore(card,host.children[keep.size]||null);
-    keep.add(card);continue;
+  const header=node('div',undefined,'tl-row tl-head'),fragment=document.createDocumentFragment();
+  for(const label of ['시간','프로그램 / 프로필','동작','OSC 주소 / 카드 이름','값','횟수','추가 지연'])header.append(node('span',label));
+  fragment.append(header);
+  for(const s of rows){
+   const row=node('div',undefined,'tl-row'),profile=s.info?.profile;
+   const src=node('span',profile||(s.source==='player'?'Player':s.source==='signal-tester'?'Signal Tester':s.label),'tl-source');
+   if(profile)src.classList.add(profiles.indexOf(profile)%2?'tl-lime':'tl-purple');
+   const action=node('strong',s.stage==='osc.rx'?'OSC 수신':stepNames[s.stage]||kindNames[s.kind]||s.stage,'tl-action');
+   if(s.kind==='error'||/failed|unconfirmed/.test(s.stage))action.classList.add('tl-error');
+   const detail=node('span',undefined,'tl-description');
+   if(s.info?.card)detail.append(icon('play'),document.createTextNode(s.info.card));
+   else detail.textContent=s.count?s.target:[s.target,s.message].filter(Boolean).join(' · ')||'—';
+   const value=node('strong',undefined,s.count?'tl-value':'tl-blank');
+   if(s.count)value.append(node('span','값 ','tl-mobile'),document.createTextNode(oscValue(s)));
+   else value.textContent='—';
+   row.append(stamp(s.at),src,action,detail,value);
+   const key=s.event_id||logKey(s),panel=node('div',undefined,'tl-detail');
+   function toggle(label,cls,render){
+    const b=node('button',label,'btn tl-toggle '+cls);b.type='button';
+    function update(){
+     panel.hidden=!expanded.has(key);b.setAttribute('aria-expanded',String(!panel.hidden));
+     if(!panel.hidden)render(panel,s,key);
+    }
+    b.onclick=()=>{if(expanded.has(key))expanded.delete(key);else expanded.set(key,0);update();};
+    update();return b;
    }
-   if(steps.every(s=>s.stage==='sensor.active'))continue;
-   const type=steps[0].stage.split('.')[0],light=type==='light',osc=type==='osc';
-   if(type==='record'){
-    const e=steps[0];
-    if(liveFilter&&!(liveFilter==='exception'&&e.kind==='error'))continue;
-    const line=node('div',undefined,'ops-live-row');
-    line.dataset.kind=e.kind;line.append(node('small',clock(e.at)),node('strong',e.label),node('span',e.message||kindNames[e.kind],e.kind==='error'?'ops-warning-text':e.kind==='recovered'?'ops-live':''));
-    host.insertBefore(line,host.children[keep.size]||null);keep.add(line);continue;
-   }
-   if(liveFilter&&!steps.some(step=>liveStageFilters[liveFilter].has(step.stage)))continue;
-   const has=stage=>steps.some(s=>s.stage===stage),first=steps.find(s=>s.stage==='video.request'||s.stage==='video.received')||steps[0];
-   const status=has('osc.rx')?'Player 수신 '+countLabel(steps.reduce((n,s)=>n+(s.count||0),0)):has('video.ended')?'재생 완료':has('video.interrupted')?'재생 중단':osc?(has('osc.failed')?'전송 실패':'UDP 전송'):light?(has('light.failed')?'출력 실패':'출력 명령 전송'):has('video.failed')?'재생 실패':has('video.playing')?'재생 확인':has('video.blocked')?'전송 생략':has('video.received')||has('video.ack')?'수신 확인 · 재생 미확인':'수신 미확인';
-   let card=document.getElementById('trace-'+id);
-   if(!card){
-    card=node('details',undefined,'ops-live-row');card.id='trace-'+id;card.append(node('summary'),node('ol'),node('p'));
-   }
-   keep.add(card);
-   const playing=has('video.playing')&&!has('video.ended')&&!has('video.interrupted')&&!has('video.failed')&&
-    steps.some(s=>s.stage==='video.playing'&&Date.now()-Date.parse(s.confirmedAt||s.at)<30000);
-   const signature=JSON.stringify([playing,steps]);
-   if(card.dataset.signature!==signature){
-    const [summary,list,note]=card.children;
-    summary.dataset.kind=playing?'playing':steps.some(x=>x.stage.endsWith('.failed'))?'error':'recovered';
-    summary.replaceChildren(node('small',clock(first.at)),node('strong',first.label),node('span',playing?'재생 중 · 재생 확인':steps.length===1&&first.message&&first.stage!=='video.received'?first.message:status));
-    list.replaceChildren(...steps.map(s=>{const item=node('li');item.append(node('small',clock(s.at)+' · '+s.label),node('strong',stepNames[s.stage]||s.stage),node('span',s.count?s.target+' · '+countLabel(s.count):s.message));return item;}));
-    note.textContent=has('osc.rx')?'감지 기록과 연결되지 않은 수신입니다.':osc?'OSC 전송에는 수신 확인 응답이 없습니다. Player가 수신한 신호는 수신 필터에서도 확인할 수 있습니다.':light?'등기구의 실제 점등·소등 상태는 미확인입니다.':status.includes('미확인')?'Player 재생 확인 기록을 기다리고 있습니다.':'';
-    note.hidden=!note.textContent;card.dataset.signature=signature;
-   }
-   const index=keep.size-1;if(host.children[index]!==card)host.insertBefore(card,host.children[index]||null);
+   const qty=s.count?s.count.toLocaleString('ko-KR')+'회':'—';
+   row.append(s.count>1&&s.samples?.length?toggle(qty,'tl-count',sampleDetails):node('span',qty,s.count?'tl-count':'tl-blank'));
+   if(s.extra!=null){
+    const b=toggle(ms(s.extra),'tl-delay tl-'+s.delayState,delayDetails);
+    b.title=({normal:'정상',warning:'주의',slow:'지연'})[s.delayState]+' · 단계별 지연 보기';row.append(b);
+   }else row.append(node('span',s.delayState?'미확인':'—',s.delayState?'tl-delay':'tl-blank'));
+   fragment.append(row);
+   if(row.querySelector('.tl-toggle'))fragment.append(panel);
   }
-  for(const row of Array.from(host.children))if(!keep.has(row))row.remove();
-  if(!keep.size)host.append(node('p','조건에 맞는 로그가 없습니다.','ops-panel-message'));
+  host.replaceChildren(fragment);
  }
  // Keep the painted snapshot intact while reading. The API returns a rolling
  // window, so compare adjacent polls rather than subtracting list lengths.
@@ -1283,19 +1211,20 @@
   target(root).addEventListener('scroll',followTop,{passive:true});
  }
  function logKey(s){
-  return JSON.stringify([s.child||s.trace_id,s.device_id,s.stage,s.at,s.target,s.port,s.count,s.message]);
+  return s.batchIds?.at(-1)||s.event_id||JSON.stringify([s.child||s.trace_id,s.device_id,s.stage,s.at,s.target,s.port,s.count,s.message]);
  }
  // Clear only this PC view. Remember seen events across polls and filter changes.
  const clearedLogs=new Set();
  $('opsClearLive').append(icon('trash'));
  $('opsClearLive').onclick=()=>{
-  for(const step of liveSteps)clearedLogs.add(logKey(step));
-  for(const step of latestSteps)clearedLogs.add(logKey(step));
+  for(const step of liveSteps)for(const id of step.batchIds||[logKey(step)])clearedLogs.add(id);
+  for(const step of latestSteps)for(const id of step.batchIds||[logKey(step)])clearedLogs.add(id);
   latestSteps=[];
   showLatest(true);
  };
  function receiveLogs(next){
   if(clearedLogs.size)next=next.filter(step=>!clearedLogs.has(logKey(step)));
+  next=liveTimeline(next);
   trackLogScroll();
   const previous=latestSteps;
   latestSteps=next;
@@ -1331,12 +1260,12 @@
   const revision=liveRevision;livePending=key;
   const current=()=>active()&&route.page==='live'&&!paused&&liveKey()===key&&revision===liveRevision;
   try{
-   const result=await request('live?'+new URLSearchParams({visits:'1',projectId:route.project,pcId:route.pc,deviceId:$('opsLiveDevice').value}));
+   const result=await request('live?'+new URLSearchParams({timeline:'1',projectId:route.project,pcId:route.pc}));
    if(current()){receiveLogs([...result.steps,...(result.records||[]).map(e=>({...e,stage:'record.'+e.kind,trace_id:'event-'+e.id,latest:e.at}))].sort((a,b)=>b.latest.localeCompare(a.latest)));$('opsLiveState').textContent='● 수신 중';$('opsLiveState').title=clock(Date.now())+' 갱신';}
   }catch(error){if(current())$('opsLiveState').textContent='갱신 실패 · '+error.message;}
   finally{if(revision===liveRevision)livePending='';}
  }
- $('opsLiveStage').onchange=e=>{liveFilter=e.target.value;showLatest();};
+ $('opsLiveProfile').onchange=$('opsLiveDelay').onchange=()=>{liveFilter=$('opsLiveDelay').value;showLatest(true);};
  function render(){
   if(!data)return;
   if(route.page!=='live'){selectedPc='';$('opsLiveRows').replaceChildren();}

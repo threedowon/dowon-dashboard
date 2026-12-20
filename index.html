@@ -155,7 +155,7 @@ html[data-active-page="home"] .side{display:none}
 <link rel="stylesheet" href="assets/arduino-sketchbook.css?v=20261125-sketch-explorer-v1">
 <link rel="stylesheet" href="assets/operations-workspace.css?v=live-10">
 <link rel="stylesheet" href="assets/operations-mobile.css?v=20261217-compact-v1">
-<link rel="stylesheet" href="assets/operations-design.css?v=29">
+<link rel="stylesheet" href="assets/operations-design.css?v=30">
 <link rel="stylesheet" href="assets/archive.css?v=20261126-large">
 <link rel="stylesheet" href="assets/folio-home.css?v=classic-desktop">
 <link rel="stylesheet" href="assets/home-graphic.css?v=2">
@@ -332,8 +332,9 @@ html[data-active-page="home"] .side{display:none}
 <section data-ops-screen="live" id="opsPcPage" aria-label="PC 실시간 로그" tabindex="-1" hidden>
 <div id="opsPcStream" class="ui-stack">
 <div class="ui-actions live-title"><h2 class="ui-heading">실시간 로그</h2><small id="opsLiveState"></small><button class="btn" id="opsPause" type="button">일시정지</button><button type="button" class="btn ui-icon-button" id="opsClearLive" title="화면 지우기 · 서버 기록은 유지됩니다" aria-label="실시간 로그 화면 지우기" disabled></button></div>
-<div class="live-controls"><div id="opsLiveViews" role="group" aria-label="실시간 로그 보기"><button class="btn" type="button" data-view="visits" aria-pressed="true">체험별</button><button class="btn" type="button" data-view="time" aria-pressed="false">시간순</button></div>
-<select id="opsLiveDevice" aria-label="프로그램 선택"></select><select id="opsLiveStage" aria-label="단계 필터"><option value="">전체 단계</option><option value="send">전송</option><option value="receive">수신</option><option value="executed">실행 확인</option><option value="exception">예외</option></select></div>
+<div class="live-controls">
+<select id="opsLiveProfile" aria-label="프로필"><option value="">전체 프로필</option></select>
+<select id="opsLiveDelay" aria-label="지연 상태"><option value="">전체 지연 상태</option><option value="normal">정상</option><option value="warning">주의</option><option value="slow">지연</option><option value="unknown">미확인</option></select></div>
 <div class="live-feed"><div class="live-notice"><button type="button" class="btn" id="opsNewLogs" aria-live="polite" hidden></button></div><div id="opsLiveRows"></div></div></div></section>
 <section data-ops-screen="projects" id="opsProjectsPage" tabindex="-1" aria-label="프로젝트 목록"><div class="ops-list-tools"><div id="opsProjectFilters" class="ops-segments"><button type="button" data-project-state="active" aria-pressed="true">운영 중</button><button type="button" data-project-state="all">전체</button><button type="button" data-project-state="archived">운영 종료</button></div></div><div id="opsProjects" class="ui-stack"></div></section>
 <section data-ops-screen="programs" id="opsProgramsPage" hidden>
@@ -540,7 +541,8 @@ html[data-active-page="home"] .side{display:none}
 <link rel="stylesheet" href="assets/ui-system.css?v=icon-spacing-2">
 <script src="assets/software.js?v=2" defer></script>
 <script src="assets/content-files.js?v=1" defer></script>
-<script src="assets/operations.js?v=layout-18" defer></script>
+<script src="assets/live-timeline.js?v=1" defer></script>
+<script src="assets/operations.js?v=layout-19" defer></script>
 <script src="assets/archive.js?v=20261126-large" defer></script>
 <script src="assets/transfers.js?v=compact-files" defer></script>
 <script src="library.js?v=20261122-pdf-previews-v1" defer></script>

@@ -34,3 +34,18 @@ test('repeated OSC successes are sampled but failures, changed payloads and inde
  await send(a,repeated);assert.equal(f.db.sql.prepare('SELECT count(*) n FROM operation_live_steps').get().n,1);
  const keep=[event(a,{message:'changed'}),event(a,{target:'other'}),event(a,{at:new Date(minute-60000).toISOString()}),event(a,{code:'osc.failed'}),event(a,{code:'osc.failed'})];assert.equal((await send(a,keep)).status,200);assert.equal((await send(b,[event(b)])).status,200);assert.equal(f.db.sql.prepare('SELECT count(*) n FROM operation_live_steps').get().n,7);
 });
+
+test('PC timeline returns bounded OSC samples without changing the legacy tuple',async t=>{
+ const f=fixture(t),projectId='dfesta-japan';
+ const pc=await (await f.admin('pcs',{projectId,name:'Timeline'})).json();
+ const d=await (await f.admin('devices',{projectId,pcId:pc.pcId,source:'player',label:'Player'})).json();
+ const stamp=Date.now(),info={profile:'B',types:'i',value:'[0]',samples:[[stamp,0,1]]};
+ const e={id:crypto.randomUUID(),bootId:crypto.randomUUID(),deviceId:d.deviceId,source:d.source,contentId:null,at:new Date(stamp).toISOString(),kind:'live.step',traceId:crypto.randomUUID(),code:'osc.rx',target:'/zone',message:JSON.stringify([9000,1,stamp,0]),info};
+ const send=()=>operationsNative(post('/native/operations/events',{events:[e],heartbeat:{bootId:e.bootId,mode:'running'}},{authorization:'Bearer '+d.token}),f.env);
+ assert.equal((await send()).status,200);
+ const live=async query=>(await (await operationsAdmin(new Request('https://test/api/operations/live?projectId='+projectId+'&pcId='+pc.pcId+query),f.env)).json()).steps[0];
+ assert.equal((await live('')).message,e.message);
+ const step=await live('&timeline=1');
+ assert.deepEqual(step.info,info);assert.equal(step.port,9000);
+ info.samples=Array(65).fill([stamp,0,0]);assert.equal((await send()).status,400);
+});
