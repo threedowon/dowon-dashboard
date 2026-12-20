@@ -1,3 +1,4 @@
+import {liveFeed} from './live-feed.js';
 import {oscAdmin,oscHeartbeat} from './osc-tests.js';
 import {assembleVisits,counter} from './live-visits.js';
 import {prepareProgram} from './operation-enrollment.js';
@@ -98,8 +99,10 @@ export async function operationsNative(req,env,ctx){
   if(!Array.isArray(launches)||input.events.length+launches.length>40||launches.some(e=>e?.kind!=='program.autostart'))fail('Invalid launch records');
   const now=Date.now(),received=new Date(now).toISOString(),events=[...input.events,...launches].map(e=>validateEvent(e,device,now)),statements=[];
   if(new Set(events.map(e=>e.id)).size!==events.length)fail('Duplicate IDs in batch');
+  const liveWrites=[];
   for(const event of events){
    if(event.kind==='live.step'){
+     liveWrites.push([statements.length,event]);
      const values=[device.project_id,device.content_id,device.id,event.id,event.traceId,event.code,event.at,event.target,event.info?'@live2:'+JSON.stringify({message:event.message,info:event.info}):event.message];
      // Sample repetitive OSC success reports per device/target/message per minute.
      // Keep errors, recoveries, experiences and cross-program video traces complete.
@@ -122,11 +125,27 @@ export async function operationsNative(req,env,ctx){
      SELECT device_id,id,device_id||':'||kind||':'||code||':'||target,CASE WHEN EXISTS(SELECT 1 FROM operation_devices d WHERE d.id=device_id AND d.maintenance_until>${now}) THEN 'suppressed' ELSE 'pending' END FROM operation_events WHERE device_id=? AND id=? AND kind IN ('error','recovered','program.autostart') ON CONFLICT DO NOTHING`).bind(device.id,event.id));
   }
   statements.push(...heartbeatStatements(db,device,input.heartbeat,monitor,now));
-  await db.batch(statements);
+  const saved=await db.batch(statements);
+  // Only publish newly committed rows. A stream failure must not fail ingestion.
+  const feed=env.LIVE_FEEDS&&device.pc_id&&input.heartbeat.debugFeed===true&&input.heartbeat.state==='running'
+   ?publishSteps(env,device,liveWrites,saved).catch(()=>false):false;
   if(ctx&&env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID)ctx.waitUntil(deliverOperationAlerts(env));
   const remote=input.heartbeat.osc?await oscHeartbeat(db,device,input.heartbeat):{};
-  return response({accepted:events.map(e=>e.id),receivedAt:received,...remote});
+  return response({accepted:events.map(e=>e.id),receivedAt:received,...remote,...(await feed?{debugFeed:true}:{})});
  }catch(e){const failure=operationError(e,'운영 기록 저장에 실패했습니다. 다시 전송하세요.');return response(failure.body,failure.status,failure.headers);}
+}
+
+async function publishSteps(env,d,events,saved){
+ const rows=[];
+ for(const [index,e] of events){
+  if(!saved[index]?.meta?.changes||['visit.link','video.active','sensor.active'].includes(e.code))continue;
+  const row={event_id:e.id,trace_id:e.traceId,device_id:d.id,content_id:d.content_id,source:d.source,
+   at:e.at,latest:e.at,stage:e.code,target:e.target,message:e.message,label:d.label,info:e.info};
+  if(['osc.tx','osc.rx'].includes(row.stage))Object.assign(row,counter(row),{message:''});
+  rows.push(row);
+ }
+ const res=await liveFeed(env,d.project_id,d.pc_id).fetch('https://feed/publish',{method:'POST',body:JSON.stringify(rows),signal:AbortSignal.timeout(1200)});
+ return res.status===200;
 }
 
 export function japanDay(value){
@@ -136,10 +155,18 @@ export function japanDay(value){
  if(!Number.isFinite(+start)||new Date(+start+9*3600000).toISOString().slice(0,10)!==date)fail('Invalid date');
  return {date,start:start.toISOString(),end:new Date(+start+86400000).toISOString()};
 }
-export async function operationsAdmin(req,env,headers={},actor=null){
+export async function operationsAdmin(req,env,headers={},actor=null,ctx=null){
  try{
   const db=requireDB(env),url=new URL(req.url),route=url.pathname.replace('/api/operations','');
   if(route==='/osc-test'&&req.method==='POST')return response(await oscAdmin(db,await body(req,4096),actor),200,headers);
+  if(route==='/live-stream'&&['GET','POST'].includes(req.method)){
+   if(!actor||!env.LIVE_FEEDS)return response({error:'Unavailable'},403,headers);
+   const project=url.searchParams.get('projectId'),pc=url.searchParams.get('pcId');
+   const viewer=url.searchParams.get('viewer');
+   if(!uuid.test(viewer)||!identifier(project)||!uuid.test(pc)||!await db.prepare('SELECT id FROM operation_pcs WHERE project_id=? AND id=? AND revoked=0').bind(project,pc).first())fail('Invalid PC');
+   const stream=await liveFeed(env,project,pc).fetch('https://feed/listen?viewer='+viewer,{method:req.method==='POST'?'DELETE':'GET'});
+   return new Response(stream.body,{status:stream.status,headers:{...Object.fromEntries(stream.headers),...headers}});
+  }
   if(route==='/live'&&req.method==='GET'){
    const project=url.searchParams.get('projectId'),content=url.searchParams.get('contentId')||'';
    if(!identifier(project)||(content&&!identifier(content)))fail('Invalid project or content');
@@ -172,6 +199,10 @@ export async function operationsAdmin(req,env,headers={},actor=null){
     WHERE d.project_id=? AND x.pc_id=? AND (?='' OR d.id=?) AND e.at>=?
     ORDER BY e.at DESC LIMIT 100
    `).bind(project,pc,device,device,args[1]).all();
+   const viewer=url.searchParams.get('viewer');
+   if(actor&&ctx&&timeline&&env.LIVE_FEEDS&&uuid.test(pc)&&uuid.test(viewer)){
+    ctx.waitUntil(liveFeed(env,project,pc).fetch('https://feed/listen?viewer='+viewer,{method:'PUT'}).catch(()=>{}));
+   }
    return response({steps:visits&&!timeline?assembleVisits(results):results,records:records.results},200,headers);
   }
   const pc=await pcAdmin(route,req,db,body);if(pc)return response(pc,route==='/pcs'?201:200,headers);

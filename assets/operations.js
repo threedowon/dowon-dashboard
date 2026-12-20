@@ -63,6 +63,7 @@
  function enterRoute(){
   const previous=route;
   route=readRoute();
+  if(route.page!==previous.page||liveKey()!==JSON.stringify([previous.project,previous.pc]))stopFeed();
   if(route.page!=='program'||route.project!==previous.project)exitProgramDialog();
   if(route.page==='program'&&previous.device!==route.device)editForm.dataset.device='';
   pendingSection='';
@@ -1259,16 +1260,53 @@
   }
  }
  $('opsNewLogs').onclick=()=>showLatest(true);
+ // The durable stream carries only committed deltas. Keep the normal snapshot
+ // for older programs, reconnects, and events outside the live-step table.
+ let feed=null,rawSteps=[],duringPoll=[],reopenAt=0;
+ const watching=()=>active()&&route.page==='live'&&!paused&&route.pc&&!readonly;
+ function stopFeed(){
+  if(feed){
+   feed.close();
+   void fetch(feed.url,{method:'POST',credentials:'include',keepalive:true}).catch(()=>{});
+  }
+  feed=null;reopenAt=0;
+ }
+ function mergeSteps(snapshot,updates){
+  const rows=new Map();
+  for(const s of [...snapshot,...updates])rows.set(s.event_id||logKey(s),s);
+  const sorted=[...rows.values()].sort((a,b)=>b.latest.localeCompare(a.latest)||(b.event_id||'').localeCompare(a.event_id||''));
+  let live=0,records=0;
+  rawSteps=sorted.filter(s=>s.event_id?++live<=500:++records<=100);
+  receiveLogs(rawSteps);
+ }
+ function openFeed(key){
+  if(feed||!window.EventSource||!crypto.randomUUID||Date.now()<reopenAt)return;
+  const viewer=crypto.randomUUID();
+  const query=new URLSearchParams({projectId:route.project,pcId:route.pc,viewer});
+  const channel=feed=new EventSource(base+'/api/operations/live-stream?'+query,{withCredentials:true});
+  channel.viewer=viewer;
+  channel.onmessage=event=>{
+   if(feed!==channel||!watching()||key!==liveKey())return;
+   const batch=JSON.parse(event.data);
+   if(livePending===key)duringPoll=duringPoll.concat(batch).slice(-500);
+   mergeSteps(rawSteps,batch);
+  };
+  channel.onerror=()=>{
+   if(feed===channel&&channel.readyState===EventSource.CLOSED){stopFeed();reopenAt=Date.now()+10000;}
+  };
+ }
  async function readLive(){
-  if(!active()||route.page!=='live'||paused||!route.pc||readonly)return;
+  if(!watching()){stopFeed();return;}
   const key=liveKey();
-  if(liveScope!==key){liveScope=key;livePending='';liveRevision++;latestSteps=liveSteps=[];unread=0;$('opsNewLogs').hidden=true;$('opsClearLive').disabled=true;$('opsLiveRows').replaceChildren();$('opsLiveState').textContent='불러오는 중';}
+  if(liveScope!==key){stopFeed();rawSteps=[];liveScope=key;livePending='';liveRevision++;latestSteps=liveSteps=[];unread=0;$('opsNewLogs').hidden=true;$('opsClearLive').disabled=true;$('opsLiveRows').replaceChildren();$('opsLiveState').textContent='불러오는 중';}
+  openFeed(key);
   if(livePending===key)return;
+  duringPoll=[];
   const revision=liveRevision;livePending=key;
-  const current=()=>active()&&route.page==='live'&&!paused&&liveKey()===key&&revision===liveRevision;
+  const current=()=>watching()&&liveKey()===key&&revision===liveRevision;
   try{
-   const result=await request('live?'+new URLSearchParams({timeline:'1',projectId:route.project,pcId:route.pc}));
-   if(current()){receiveLogs([...result.steps,...(result.records||[]).map(e=>({...e,stage:'record.'+e.kind,trace_id:'event-'+e.id,latest:e.at}))].sort((a,b)=>b.latest.localeCompare(a.latest)));$('opsLiveState').textContent='● 수신 중';$('opsLiveState').title=clock(Date.now())+' 갱신';}
+   const result=await request('live?'+new URLSearchParams({timeline:'1',projectId:route.project,pcId:route.pc,viewer:feed?.viewer||''}));
+   if(current()){mergeSteps([...result.steps,...(result.records||[]).map(e=>({...e,stage:'record.'+e.kind,trace_id:'event-'+e.id,latest:e.at}))],duringPoll);$('opsLiveState').textContent='● 수신 중';$('opsLiveState').title=clock(Date.now())+' 갱신';}
   }catch(error){if(current())$('opsLiveState').textContent='갱신 실패 · '+error.message;}
   finally{if(revision===liveRevision)livePending='';}
  }
@@ -1403,10 +1441,13 @@
  function renderProjectPreview(){const host=$('opsNewProjectPreview');host.replaceChildren(node('strong',$('opsProjectName').value||'프로젝트 이름'),node('p',$('opsNewDescription').value||'프로그램 상태와 운영 기록'),node('span',$('opsFirstContent').value||'콘텐츠 없이 시작','ops-tag'),node('p',$('opsTrackExperiences').checked?'체험 통계 사용':'상태 모니터링'),node('small',$('opsNewZone').value));}
  $('opsProjectForm').addEventListener('input',renderProjectPreview);renderProjectPreview();
  const active=()=>location.hash==='#operations'&&document.visibilityState!=='hidden';
- function restore(){if(location.hash==='#operations')enterRoute();else exitProgramDialog();}
+ function restore(){if(location.hash==='#operations')enterRoute();else {stopFeed();exitProgramDialog();}}
  window.addEventListener('popstate',restore);window.addEventListener('hashchange',restore);
  setInterval(()=>{if(active()&&!['register','new-project'].includes(route.page))load();},15000);
  if(readonly)for(const form of root.querySelectorAll('form'))for(const c of form.elements)c.disabled=true;
+ document.addEventListener('visibilitychange',()=>document.hidden?stopFeed():readLive());
+ window.addEventListener('pagehide',stopFeed);
+ window.addEventListener('pageshow',()=>{if(watching())readLive();});
  setInterval(readLive,2000);
  chrome();if(active())load();
 })();

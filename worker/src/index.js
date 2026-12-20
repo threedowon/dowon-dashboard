@@ -1,3 +1,4 @@
+export {LiveFeed} from './live-feed.js';
 import {software} from './software.js';
 import {inbox} from './inbox.js';
 import {runPcWatch} from './operation-pc-watch.js';
@@ -108,7 +109,7 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(Promise.all([
  }
  if(u.pathname==="/api/me")return j({login:session.login},200,cors);
   if(u.pathname==='/api/content-files'||u.pathname.startsWith('/api/content-files/'))return contentFiles(req,env,cors);
-  if(u.pathname.startsWith('/api/operations/'))return operationsAdmin(req,env,cors,session.login);
+  if(u.pathname.startsWith('/api/operations/'))return operationsAdmin(req,env,cors,session.login,ctx);
  if(u.pathname==='/api/hardware-projects')return hardwareProjects(req,env,cors);
  if(u.pathname==='/api/hardware-purchases')return hardwarePurchases(req,env,cors);
  if(u.pathname==='/api/archive'||u.pathname.startsWith('/api/archive/'))return archive(req,env,cors);

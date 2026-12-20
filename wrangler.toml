@@ -25,3 +25,11 @@ binding = "OPERATIONS_DB"
 database_name = "dowon-operations"
 database_id = "28c051b2-278f-4f8e-9388-217998a23492"
 migrations_dir = "worker/migrations"
+
+[[durable_objects.bindings]]
+name = "LIVE_FEEDS"
+class_name = "LiveFeed"
+
+[[migrations]]
+tag = "live-feed-v1"
+new_sqlite_classes = ["LiveFeed"]

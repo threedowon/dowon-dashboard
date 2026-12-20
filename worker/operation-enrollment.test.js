@@ -49,3 +49,31 @@ test('PC timeline returns bounded OSC samples without changing the legacy tuple'
  assert.deepEqual(step.info,info);assert.equal(step.port,9000);
  info.samples=Array(65).fill([stamp,0,0]);assert.equal((await send()).status,400);
 });
+
+test('only signed in viewers on the sending PC receive committed live deltas, once',async t=>{
+ const {LiveFeed}=await import('./src/live-feed.js');
+ const f=fixture(t),projectId='dfesta-japan',objects=new Map();
+ f.env.LIVE_FEEDS={idFromName:s=>s,get(key){
+  if(!objects.has(key))objects.set(key,new LiveFeed());
+  return {fetch:(url,opts)=>objects.get(key).fetch(new Request(url,opts))};
+ }};
+ const pc=await (await f.admin('pcs',{projectId,name:'Fast'})).json();
+ const d=await (await f.admin('devices',{projectId,pcId:pc.pcId,source:'player',label:'Player'})).json();
+ const url='https://test/api/operations/live-stream?viewer='+crypto.randomUUID()+'&projectId='+projectId+'&pcId='+pc.pcId;
+ const open=(u,actor)=>operationsAdmin(new Request(u),f.env,{},actor);
+ assert.equal((await open(url)).status,403);
+ assert.equal((await open(url.replace(projectId,'other'),'owner')).status,400);
+ const feed=await open(url,'owner'),reader=feed.body.getReader();
+ t.after(()=>reader.cancel());await reader.read();
+ const bootId=crypto.randomUUID(),stamp=Date.now();
+ const e={id:crypto.randomUUID(),bootId,deviceId:d.deviceId,source:d.source,contentId:null,at:new Date(stamp).toISOString(),kind:'live.step',traceId:crypto.randomUUID(),code:'osc.rx',target:'/zone',message:JSON.stringify([9000,1,stamp,0])};
+ // Supply D1 write metadata for this fixture.
+ f.db.batch=async statements=>Promise.all(statements.map(s=>s.run()));
+ const send=async sequence=>(await operationsNative(post('/native/operations/events',{events:[e],heartbeat:{bootId,mode:'running',state:'running',sequence,debugFeed:true}},{authorization:'Bearer '+d.token}),f.env)).json();
+ assert.equal((await send(1)).debugFeed,true);
+ const row=JSON.parse(new TextDecoder().decode((await reader.read()).value).slice(6))[0];
+ assert.equal(row.event_id,e.id);assert.equal(row.port,9000);
+ await send(2);
+ await reader.cancel();
+ assert.equal((await send(3)).debugFeed,undefined);
+});
