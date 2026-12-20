@@ -18,9 +18,9 @@ test('archive UI uploads files, retains successful files on partial failure, sea
  el('archiveFiles').files=[new File(['ok'],'<한글>.txt'),new File(['fail'],'second.txt')];el('archiveFiles').onchange();await settle();
  assert.equal(posts,2);assert.match(el('archiveStatus').textContent,/1개 파일/);assert.match(el('archiveStatus').textContent,/Storage unavailable/);
  assert.match(el('archiveList').innerHTML,/&lt;한글&gt;.txt/);assert.equal(el('archiveUpload').disabled,false);
- el('archiveSearch').value='missing';el('archiveSearch').oninput();assert.match(el('archiveList').innerHTML,/검색 결과가 없습니다/);
+ el('archiveSearch').value='missing';el('archiveSearch').oninput();assert.match(el('archiveList').innerHTML,/No matching files/);
  el('archiveSearch').value='';el('archiveSearch').oninput();await el('archiveList').onclick({target:{closest:()=>({dataset:{delete:'saved'}})}});
- assert.equal(deletes,1);assert.match(el('archiveUsage').textContent,/0개 파일/);
+ assert.equal(deletes,1);assert.match(el('archiveUsage').textContent,/0 files/);
 });
 test('archive UI blocks oversized files and all network calls in shared or local views',async()=>{
  let calls=0;const fetch=async()=>{calls++;return Response.json({documents:[]});};

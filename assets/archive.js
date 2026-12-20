@@ -10,15 +10,29 @@
   function warnUsage(){if(total()<WARNING_BYTES){warned=false;return;}if(!warned){warned=true;alert('보관함 사용량이 '+size(total())+'입니다. 10GB 이상 보관 중이며 저장 비용이 늘어날 수 있습니다. 불필요한 파일을 정리해주세요.');}}
 
   const status=text=>{$('archiveStatus').textContent=text;};
+  const fileIcon=name=>{const ext=name.split('.').pop().toLowerCase(),kind=/^(zip|rar|7z|gz|tar)$/.test(ext)?'archive':ext==='pdf'?'pdf':/^(png|jpg|jpeg|gif|webp|svg|avif)$/.test(ext)?'image':'file';return '<span class="transfer-file-icon transfer-icon-'+kind+'" aria-hidden="true"></span>';};
+  function dateAdded(value){
+    const date=new Date(value);
+    if(!Number.isFinite(date.getTime()))return '';
+    const pad=n=>String(n).padStart(2,'0');
+    return date.getFullYear()+'.'+pad(date.getMonth()+1)+'.'+pad(date.getDate())+' '+pad(date.getHours())+':'+pad(date.getMinutes());
+  }
   function render(){
     $('archiveCancel').hidden=!controller;
     $('archiveWarning').hidden=!ready||total()<WARNING_BYTES;
     $('archiveUpload').disabled=busy||!ready||readonly||local;
     $('archiveRefresh').disabled=$('archiveConnect').disabled=busy||readonly||local;
-    $('archiveUsage').textContent=ready?documents.length+'개 파일 · '+size(documents.reduce((n,d)=>n+d.size,0))+' 사용 중':'';
+    $('archiveUsage').textContent=ready?documents.length+(documents.length===1?' file':' files')+' · '+size(total())+' used':'';
     const query=$('archiveSearch').value.toLowerCase();
-    const rows=documents.filter(d=>d.filename.toLowerCase().includes(query)).map(d=>'<tr><td>'+esc(d.filename)+'</td><td>'+size(d.size)+'</td><td>'+esc(new Date(d.createdAt).toLocaleString('ko-KR'))+'</td><td class="transfer-actions"><button class="btn" data-download="'+esc(d.id)+'" '+(busy?'disabled':'')+'>다운로드</button><button class="btn editable" data-delete="'+esc(d.id)+'" '+(busy?'disabled':'')+'>삭제</button></td></tr>').join('');
-    $('archiveList').innerHTML='<table class="transfer-table" aria-label="보관된 파일"><thead><tr><th>파일</th><th>크기</th><th>보관일</th><th>작업</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" class="transfer-empty">'+(readonly?'공유 문서에는 보관 파일이 포함되지 않습니다.':ready?(query?'검색 결과가 없습니다.':'보관된 파일이 없습니다.'):'로그인 후 보관 파일을 확인할 수 있습니다.')+'</td></tr>')+'</tbody></table>';
+    const rows=documents.filter(d=>d.filename.toLowerCase().includes(query)).map(d=>{
+      const name=esc(d.filename),id=esc(d.id),disabled=busy?' disabled':'';
+      return '<tr><td><div class="transfer-file">'+fileIcon(d.filename)+'<span title="'+name+'">'+name+'</span></div></td>'+
+        '<td>'+size(d.size)+'</td><td>'+dateAdded(d.createdAt)+'</td>'+
+        '<td class="transfer-actions"><div class="ui-actions">'+
+        '<button class="btn" data-download="'+id+'"'+disabled+'>Download</button>'+
+        '<button class="btn transfer-delete editable" data-delete="'+id+'" aria-label="Delete '+name+'"'+disabled+'>Delete</button></div></td></tr>';
+    }).join('');
+    $('archiveList').innerHTML='<table class="transfer-table" aria-label="보관된 파일"><thead><tr><th>File</th><th>Size</th><th>Date added</th><th>Action</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" class="transfer-empty">'+(readonly?'공유 문서에는 보관 파일이 포함되지 않습니다.':ready?(query?'No matching files.':'No files yet. Add files or drop them here.'):'Sign in to access stored files.')+'</td></tr>')+'</tbody></table>';
   }
   async function request(path='',options={}){
     const response=await fetch(base+'/api/archive'+path,{credentials:'include',...options});

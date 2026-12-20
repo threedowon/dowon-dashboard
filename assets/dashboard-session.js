@@ -48,7 +48,7 @@
  };
  document.addEventListener('DOMContentLoaded',()=>{
   for(const host of document.querySelectorAll('[data-screen] > .retro-page-menu,.sw-tools,.inbox-heading > div:first-child,.memo-tools')){
-   host.append(badge(host.parentElement.id==='transfersPage'));
+   host.append(badge(host.parentElement.matches('#transfersPage,#archivePage')));
   }
   document.getElementById('opsStatusLine')?.prepend(badge());
   refresh(true);

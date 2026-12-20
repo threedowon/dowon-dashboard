@@ -188,32 +188,32 @@ html:not([data-active-page="home"]) dialog :is(input,select,textarea){border-rad
 /* Temporary transfers use a classic file table, with live expiry labels. */
 @media screen {
 
-#transfersPage .library-toolbar{display:flex;align-items:center;flex-wrap:wrap;border:0;background:none}
-#transfersPage .library-toolbar>label{order:2;display:flex;align-items:center;max-width:none;white-space:nowrap}
-#transfersPage #transferUpload,#transfersPage #transferRefresh{display:inline-flex;align-items:center;}
-#transfersPage #transferUpload:before,#transfersPage #transferRefresh:before{content:'';background:center/contain no-repeat}
-#transfersPage #transferConnect{white-space:nowrap}
-#transfersPage .transfer-dropzone{border:2px dashed #666;text-align:center;background:#faf8ef}
-#transfersPage .transfer-dropzone>div{display:flex;align-items:center;justify-content:center;}
+:is(#transfersPage,#archivePage) .library-toolbar{display:flex;align-items:center;flex-wrap:wrap;border:0;background:none}
+:is(#transfersPage,#archivePage) .library-toolbar>label{order:2;display:flex;align-items:center;max-width:none;white-space:nowrap}
+:is(#transfersPage,#archivePage) :is(#transferUpload,#archiveUpload),:is(#transfersPage,#archivePage) :is(#transferRefresh,#archiveRefresh){display:inline-flex;align-items:center;}
+:is(#transfersPage,#archivePage) :is(#transferUpload,#archiveUpload):before,:is(#transfersPage,#archivePage) :is(#transferRefresh,#archiveRefresh):before{content:'';background:center/contain no-repeat}
+:is(#transfersPage,#archivePage) :is(#transferConnect,#archiveConnect){white-space:nowrap}
+:is(#transfersPage,#archivePage) .transfer-dropzone{border:2px dashed #666;text-align:center;background:#faf8ef}
+:is(#transfersPage,#archivePage) .transfer-dropzone>div{display:flex;align-items:center;justify-content:center;}
 
-#transfersPage .transfer-dropzone p{color:#555;}
-#transfersPage .transfer-folder-icon{width:46px;height:42px;background:center/contain no-repeat;display:inline-block}
-#transfersPage #transferStatus{color:#555;overflow-wrap:anywhere}
-#transfersPage #transferStatus:empty{display:none}
-#transfersPage .transfer-list {
+:is(#transfersPage,#archivePage) .transfer-dropzone p{color:#555;}
+:is(#transfersPage,#archivePage) .transfer-folder-icon{width:46px;height:42px;background:center/contain no-repeat;display:inline-block}
+:is(#transfersPage,#archivePage) :is(#transferStatus,#archiveStatus){color:#555;overflow-wrap:anywhere}
+:is(#transfersPage,#archivePage) :is(#transferStatus,#archiveStatus):empty{display:none}
+:is(#transfersPage,#archivePage) .transfer-list {
   --transfer-rule:color-mix(in srgb,var(--ui-ink) 24%,var(--ui-paper));
   overflow-x:auto;
 }
-#transfersPage .transfer-table {
+:is(#transfersPage,#archivePage) .transfer-table {
   width:100%;border-collapse:collapse;table-layout:fixed;color:var(--ui-ink);
   & :is(th,td) {border:1px solid var(--transfer-rule);vertical-align:middle;text-align:left}
   & th {background:#ece9e2;font-weight:600}
 }
-#transfersPage .transfer-file{display:flex;align-items:center;min-width:0}
-#transfersPage .transfer-file>span:last-child{overflow-wrap:anywhere;}
-#transfersPage .transfer-file-icon{display:block;flex:0 0 var(--ui-space-2);width:var(--ui-space-2);height:var(--ui-space-2);background:center/contain no-repeat}
-#transfersPage .transfer-countdown{display:block;font-variant-numeric:tabular-nums;white-space:nowrap}
-#transfersPage .transfer-upload-status {
+:is(#transfersPage,#archivePage) .transfer-file{display:flex;align-items:center;min-width:0}
+:is(#transfersPage,#archivePage) .transfer-file>span:last-child{overflow-wrap:anywhere;}
+:is(#transfersPage,#archivePage) .transfer-file-icon{display:block;flex:0 0 var(--ui-space-2);width:var(--ui-space-2);height:var(--ui-space-2);background:center/contain no-repeat}
+:is(#transfersPage,#archivePage) .transfer-countdown{display:block;font-variant-numeric:tabular-nums;white-space:nowrap}
+:is(#transfersPage,#archivePage) .transfer-upload-status {
   display:flex;align-items:center;gap:var(--ui-space-1);
   --transfer-track:color-mix(in srgb,var(--ui-ink) 12%,transparent);
   --transfer-fill:#173b87;
@@ -227,22 +227,22 @@ html:not([data-active-page="home"]) dialog :is(input,select,textarea){border-rad
 }
 /* Text actions retain the shared control height and keyboard focus ring. */
 @layer ui-scale {
-  #transfersPage .transfer-actions .btn {
+  :is(#transfersPage,#archivePage) .transfer-actions .btn {
     background:transparent!important;border:0!important;box-shadow:none!important;
     padding-inline:0!important;color:var(--ui-ink)!important;font-weight:400!important;
   }
-  #transfersPage .transfer-actions .transfer-delete {color:#646575!important}
-  #transfersPage .transfer-actions .btn:enabled:hover {text-decoration:underline}
-  #transfersPage .transfer-actions .ui-actions {gap:var(--ui-space-2)!important}
+  :is(#transfersPage,#archivePage) .transfer-actions .transfer-delete {color:#646575!important}
+  :is(#transfersPage,#archivePage) .transfer-actions .btn:enabled:hover {text-decoration:underline}
+  :is(#transfersPage,#archivePage) .transfer-actions .ui-actions {gap:var(--ui-space-2)!important}
 }
 
-#transfersPage .transfer-error{display:block;color:#a31313;overflow-wrap:anywhere}
-#transfersPage .transfer-empty{text-align:center;color:#555}
+:is(#transfersPage,#archivePage) .transfer-error{display:block;color:#a31313;overflow-wrap:anywhere}
+:is(#transfersPage,#archivePage) .transfer-empty{text-align:center;color:#555}
 
-#transfersPage {
-  --ui-bookmark:#ffe885;
+:is(#transfersPage,#archivePage) {
+  --ui-bookmark:var(--file-tab,#ffe885);
   & .retro-page-menu {align-items:center;flex-wrap:wrap;gap:var(--ui-space-1)}
-  & #transferConnect {margin-inline-start:auto}
+  & :is(#transferConnect,#archiveConnect) {margin-inline-start:auto}
   & .session-badge {background:transparent;gap:var(--ui-space-1)}
   & .retro-page-menu summary {font:600 var(--ui-body)/1.5 var(--ui-font);padding-inline:var(--ui-inset)}
   & .library-toolbar .btn {gap:var(--ui-space-1)}
@@ -260,8 +260,8 @@ html:not([data-active-page="home"]) dialog :is(input,select,textarea){border-rad
     & .transfer-list {background:transparent}
   }
   & .retro-page-body {display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:var(--ui-page);padding:var(--ui-page)}
-  & .retro-page-body > :is(div,p), & #transfersTitle, & .page-intro {margin:0}
-  & #transfersTitle {font:700 var(--ui-title)/1.3 var(--ui-font);margin-bottom:var(--ui-space-1)}
+  & .retro-page-body > :is(div,p), & :is(#transfersTitle,#archiveTitle), & .page-intro {margin:0}
+  & :is(#transfersTitle,#archiveTitle) {font:700 var(--ui-title)/1.3 var(--ui-font);margin-bottom:var(--ui-space-1)}
   & .library-toolbar {padding:0;gap:var(--ui-space-1)}
   & .library-toolbar>label {margin-left:auto;gap:var(--ui-space-1)}
   & #transferMinutes {width:auto}
@@ -295,20 +295,20 @@ html:not([data-active-page="home"]) dialog :is(input,select,textarea){border-rad
 }
 }
 
-#transfersPage .transfer-icon-file{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2046%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M4%201h18l9%209v33H4z%22/%3E%3Cpath%20fill%3D%22%23ccc%22%20d%3D%22M22%201v9h9%22/%3E%3Cpath%20stroke%3D%22%23777%22%20stroke-width%3D%222%22%20d%3D%22M9%2018h16M9%2023h16M9%2028h16%22/%3E%3C/svg%3E")}
+:is(#transfersPage,#archivePage) .transfer-icon-file{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2046%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M4%201h18l9%209v33H4z%22/%3E%3Cpath%20fill%3D%22%23ccc%22%20d%3D%22M22%201v9h9%22/%3E%3Cpath%20stroke%3D%22%23777%22%20stroke-width%3D%222%22%20d%3D%22M9%2018h16M9%2023h16M9%2028h16%22/%3E%3C/svg%3E")}
 
-#transfersPage .transfer-icon-pdf{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2046%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M4%201h18l9%209v33H4z%22/%3E%3Cpath%20fill%3D%22%23ccc%22%20d%3D%22M22%201v9h9%22/%3E%3Cpath%20fill%3D%22%23e00000%22%20d%3D%22M4%2025h27v18H4z%22/%3E%3Ctext%20x%3D%226%22%20y%3D%2238%22%20fill%3D%22white%22%20stroke%3D%22none%22%20font-family%3D%22Arial%22%20font-weight%3D%22bold%22%20font-size%3D%2212%22%3EPDF%3C/text%3E%3C/svg%3E")}
+:is(#transfersPage,#archivePage) .transfer-icon-pdf{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2046%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22%23fff%22%20d%3D%22M4%201h18l9%209v33H4z%22/%3E%3Cpath%20fill%3D%22%23ccc%22%20d%3D%22M22%201v9h9%22/%3E%3Cpath%20fill%3D%22%23e00000%22%20d%3D%22M4%2025h27v18H4z%22/%3E%3Ctext%20x%3D%226%22%20y%3D%2238%22%20fill%3D%22white%22%20stroke%3D%22none%22%20font-family%3D%22Arial%22%20font-weight%3D%22bold%22%20font-size%3D%2212%22%3EPDF%3C/text%3E%3C/svg%3E")}
 
-#transfersPage .transfer-icon-image{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Crect%20x%3D%22.5%22%20y%3D%221.5%22%20width%3D%2215%22%20height%3D%2213%22%20rx%3D%221.5%22%20fill%3D%22%23abe0ff%22%20stroke%3D%22%2380a6bc%22%2F%3E%3Ccircle%20cx%3D%2211.5%22%20cy%3D%225%22%20r%3D%222%22%20fill%3D%22%23ffcf4b%22%2F%3E%3Cpath%20fill%3D%22%2363a95a%22%20d%3D%22M1%2013V10l4-4%205%205%202-2%203%203v1q0%201-1%201H2q-1%200-1-1%22%2F%3E%3C%2Fsvg%3E")}
+:is(#transfersPage,#archivePage) .transfer-icon-image{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Crect%20x%3D%22.5%22%20y%3D%221.5%22%20width%3D%2215%22%20height%3D%2213%22%20rx%3D%221.5%22%20fill%3D%22%23abe0ff%22%20stroke%3D%22%2380a6bc%22%2F%3E%3Ccircle%20cx%3D%2211.5%22%20cy%3D%225%22%20r%3D%222%22%20fill%3D%22%23ffcf4b%22%2F%3E%3Cpath%20fill%3D%22%2363a95a%22%20d%3D%22M1%2013V10l4-4%205%205%202-2%203%203v1q0%201-1%201H2q-1%200-1-1%22%2F%3E%3C%2Fsvg%3E")}
 
-#transfersPage .transfer-icon-archive{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20fill%3D%22%23ffc739%22%20stroke%3D%22%23db9616%22%20d%3D%22M.5%2013V3l1-1h5l2%202H15v9z%22%2F%3E%3Cpath%20fill%3D%22%23ffdf69%22%20d%3D%22M1%206h14v7H1z%22%2F%3E%3Cpath%20stroke%3D%22%238b6634%22%20stroke-dasharray%3D%221%201%22%20stroke-width%3D%222%22%20d%3D%22M10%204v7%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%2210%22%20width%3D%223%22%20height%3D%223%22%20fill%3D%22%23947743%22%2F%3E%3C%2Fsvg%3E")}
+:is(#transfersPage,#archivePage) .transfer-icon-archive{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20fill%3D%22%23ffc739%22%20stroke%3D%22%23db9616%22%20d%3D%22M.5%2013V3l1-1h5l2%202H15v9z%22%2F%3E%3Cpath%20fill%3D%22%23ffdf69%22%20d%3D%22M1%206h14v7H1z%22%2F%3E%3Cpath%20stroke%3D%22%238b6634%22%20stroke-dasharray%3D%221%201%22%20stroke-width%3D%222%22%20d%3D%22M10%204v7%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%2210%22%20width%3D%223%22%20height%3D%223%22%20fill%3D%22%23947743%22%2F%3E%3C%2Fsvg%3E")}
 
-#transfersPage .transfer-folder-icon{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2046%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22%23ffe35e%22%20d%3D%22M2%209h13l4%204h15v29H2z%22/%3E%3Cpath%20fill%3D%22%23fff7a6%22%20d%3D%22M3%2013h29v4H3z%22/%3E%3C/svg%3E")}
+:is(#transfersPage,#archivePage) .transfer-folder-icon{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2036%2046%22%20stroke%3D%22%23111%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22miter%22%3E%3Cpath%20fill%3D%22%23ffe35e%22%20d%3D%22M2%209h13l4%204h15v29H2z%22/%3E%3Cpath%20fill%3D%22%23fff7a6%22%20d%3D%22M3%2013h29v4H3z%22/%3E%3C/svg%3E")}
 
-#transfersPage #transferUpload:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20stroke%3D%22%23262628%22%20fill%3D%22%23ffe35e%22%20d%3D%22M.75%202h5l2%202h7.5v10H.75z%22/%3E%3Cpath%20stroke%3D%22%23262628%22%20d%3D%22M1%205.5h14%22/%3E%3C/svg%3E")}
-#transfersPage #transferRefresh:before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%230935bb%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20d%3D%22M14%202v4h-4M2%2014v-4h4M14%206A6.3%206.3%200%200%200%202.5%205M2%2010a6.3%206.3%200%200%200%2011.5%201%22/%3E%3C/svg%3E")}
+:is(#transfersPage,#archivePage) :is(#transferUpload,#archiveUpload):before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20stroke%3D%22%23262628%22%20fill%3D%22%23ffe35e%22%20d%3D%22M.75%202h5l2%202h7.5v10H.75z%22/%3E%3Cpath%20stroke%3D%22%23262628%22%20d%3D%22M1%205.5h14%22/%3E%3C/svg%3E")}
+:is(#transfersPage,#archivePage) :is(#transferRefresh,#archiveRefresh):before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%230935bb%22%20stroke-width%3D%221.7%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20d%3D%22M14%202v4h-4M2%2014v-4h4M14%206A6.3%206.3%200%200%200%202.5%205M2%2010a6.3%206.3%200%200%200%2011.5%201%22/%3E%3C/svg%3E")}
 
-@media screen{#transfersPage .library-toolbar>label{flex:0 0 auto;margin-left:auto}#transfersPage .retro-icon-heading .retro-heading-icon{object-fit:contain}#transfersPage .retro-page-body .transfer-actions .btn:disabled{color:#888}@media(max-width:600px){#transfersPage .library-toolbar>label{margin-left:0}}}
+@media screen{:is(#transfersPage,#archivePage) .library-toolbar>label{flex:0 0 auto;margin-left:auto}:is(#transfersPage,#archivePage) .retro-icon-heading .retro-heading-icon{object-fit:contain}:is(#transfersPage,#archivePage) .retro-page-body .transfer-actions .btn:disabled{color:#888}@media(max-width:600px){:is(#transfersPage,#archivePage) .library-toolbar>label{margin-left:0}}}
 
 /* PDF Library mirrors a compact desktop file explorer. */
 @media screen {

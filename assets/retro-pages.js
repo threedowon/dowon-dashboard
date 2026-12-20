@@ -15,6 +15,7 @@
     mapFitWidth:'Fit width',mapFitAll:'Fit all',editProject:'Edit project',addDetailMilestone:'Add milestone',addMilestone:'Add milestone',addOnDate:'Add milestone',addNote:'Add note',today:'Today',
     pdfConnect:'Sign in',pdfAdd:'Upload PDF',pdfRefresh:'Sync',pdfClearSelection:'Clear selection',pdfBulkTags:'Add tags',pdfBulkDelete:'Delete',
     ideasNewProject:'New project',ideasImage:'Image',ideasLink:'Link',ideasNote:'Note',ideasUndo:'Undo',ideasRedo:'Redo',ideasEdit:'Edit',ideasDelete:'Delete',ideasFit:'Fit all',ideasConnect:'Sign in',ideasRefresh:'Sync',ideasExport:'Export board',ideasImport:'Import board',ideasRetry:'Retry save',cardScheduleEdit:'Edit schedule',
+    archiveUpload:'Add files',archiveRefresh:'Refresh',archiveConnect:'Sign in',
     wnConnect:'Sign in',wnRefresh:'Sync',transferConnect:'Sign in',transferUpload:'Add files',transferRefresh:'Refresh',transferRetry:'Retry upload',
     signalBackupConnect:'Connect account',signalBackupRefresh:'Sync',signalPairButton:'Connect',signalForget:'Disconnect',signalRemoteConnect:'Connect',signalRemoteRefresh:'Refresh'
   };
@@ -49,11 +50,18 @@
     function addMenu(name,actions){const d=make('details'),s=make('summary',null,name),p=make('div','retro-menu-popup');for(const [label,fn,target] of actions){const b=make('button',null,label);b.type='button';b.onclick=()=>{closeMenus();fn();};if(target)b.dataset.target=target;p.append(b);}d.append(s,p);d.addEventListener('toggle',()=>{if(d.open){menu.querySelectorAll('details').forEach(other=>{if(other!==d)other.open=false;});d.querySelectorAll('[data-target]').forEach(b=>{b.disabled=!$(b.dataset.target)||$(b.dataset.target).disabled;});}});menu.append(d);return p;}
     addMenu('File',[...config[2].map(id=>[labels[id]||'Open',()=>$(id)?.click(),id]),['Back to Home',home]]);
     const editMenu=key==='arduino'?addMenu('Edit',[['Copy code',()=>$('sketchCopy')?.click(),'sketchCopy'],['Edit sketch',()=>$('sketchEdit')?.click(),'sketchEdit']]):key==='ideas'?addMenu('Edit',[['Undo',()=>$('ideasUndo').click(),'ideasUndo'],['Redo',()=>$('ideasRedo').click(),'ideasRedo']]):key==='transfers'?addMenu('Edit',[['Retry upload',()=>$('transferRetry').click(),'transferRetry']]):key==='pdf'?addMenu('Edit',[['Select all',()=>{if(!$('pdfSelectAll').checked)$('pdfSelectAll').click();},'pdfSelectAll'],['Clear selection',()=>$('pdfClearSelection').click(),'pdfClearSelection'],['Add tags',()=>$('pdfBulkTags').click(),'pdfBulkTags'],['Delete',()=>$('pdfBulkDelete').click(),'pdfBulkDelete']]):null;
+    if(key==='archive'){
+      const search=$('archiveSearch');
+      addMenu('Edit',[
+        ['Find files',()=>{search.focus();search.select();}],
+        ['Clear search',()=>{search.value='';search.dispatchEvent(new Event('input'));search.focus();}]
+      ]);
+    }
     const viewMenu=addMenu('View',[...(key==='pdf'?[['Grid view',()=>$('pdfGridView').click()],['List view',()=>$('pdfListView').click()]]:[]),['Maximize / Restore',()=>controls.querySelector('[data-maximize]').click()],['Back to Home',home]]);
     addMenu('Help',[[config[0]+' Help',()=>showHelp(config)]]);
     const status=make('footer','retro-page-status');status.append(make('span',null,config[0]),make('span',null,'Workspace'));
     section.append(header,menu,body);
-    if(key==='transfers')menu.append($('transferConnect'));
+    if(key==='transfers'||key==='archive')menu.append($(key==='archive'?'archiveConnect':'transferConnect'));
     else section.append(status);
     if(key==='ideas'){
       // Move the existing controls, retaining their listeners and selection state.

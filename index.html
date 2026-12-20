@@ -148,15 +148,15 @@ html[data-active-page="home"] .side{display:none}
 <script src="assets/hardware-sheet.js?v=20261202-purchases-default-v3" defer></script>
 <link rel="stylesheet" href="assets/poster-theme.css?v=20261122-black">
 <link rel="stylesheet" href="assets/retro-home.css?v=20261124-taskbar-nine">
-<script src="assets/dashboard-session.js?v=session-4" defer></script>
+<script src="assets/dashboard-session.js?v=cabinet-1" defer></script>
 <script src="assets/retro-desktop.js?v=classic-desktop" defer></script>
-<link rel="stylesheet" href="assets/retro-pages.css?v=icon-spacing-1">
+<link rel="stylesheet" href="assets/retro-pages.css?v=cabinet-1">
 <link rel="stylesheet" href="assets/retro-milestones.css?v=20261122-map-tools-v2">
 <link rel="stylesheet" href="assets/arduino-sketchbook.css?v=20261125-sketch-explorer-v1">
 <link rel="stylesheet" href="assets/operations-workspace.css?v=live-10">
 <link rel="stylesheet" href="assets/operations-mobile.css?v=20261217-compact-v1">
 <link rel="stylesheet" href="assets/operations-design.css?v=31">
-<link rel="stylesheet" href="assets/archive.css?v=20261126-large">
+<link rel="stylesheet" href="assets/archive.css?v=cabinet-1">
 <link rel="stylesheet" href="assets/folio-home.css?v=classic-desktop">
 <link rel="stylesheet" href="assets/home-graphic.css?v=2">
 <script src="assets/home-graphic.js?v=4"></script>
@@ -438,12 +438,17 @@ html[data-active-page="home"] .side{display:none}
 </section>
 <section id="archivePage" data-screen="archive" aria-labelledby="archiveTitle" hidden>
 <div class="page-top"><span class="eyebrow">FILE ARCHIVE</span><a class="back-link" href="#home">대시보드 홈</a></div>
-<div class="placeholder-heading library-heading"><div><h1 id="archiveTitle" tabindex="-1">File Cabinet</h1><p class="page-intro">직접 삭제할 때까지 안전하게 보관하세요.</p></div><button class="btn editable" id="archiveConnect">대시보드 로그인</button></div>
-<div class="library-toolbar"><button class="btn primary editable" id="archiveUpload" disabled>파일 보관하기</button><input type="file" id="archiveFiles" multiple hidden><label>파일 검색 <input id="archiveSearch" type="search" placeholder="파일 이름 검색"></label><button class="btn" id="archiveRefresh">새로고침</button></div>
-<div class="transfer-dropzone"><div><span class="transfer-folder-icon" aria-hidden="true"></span><strong>파일을 여기에 놓으세요</strong></div><p>파일당 최대 5GB · 여러 파일 선택 가능 · 자동 만료 없음</p></div>
+<h1 id="archiveTitle" tabindex="-1">File Cabinet</h1><button class="btn editable" id="archiveConnect">Sign in</button>
+<div class="library-toolbar">
+<button class="btn ui-icon-label editable" id="archiveUpload" disabled>Add files</button>
+<input type="file" id="archiveFiles" multiple hidden>
+<button class="btn ui-icon-label" id="archiveRefresh">Refresh</button>
+<label class="archive-search"><input id="archiveSearch" type="search" aria-label="Search files" placeholder="Search files"></label>
+</div>
+<div class="transfer-dropzone"><div><span class="transfer-folder-icon" aria-hidden="true"></span><strong>Drop files here</strong></div><p>Up to 5GB per file · Stored until deleted</p></div>
 <button class="btn" id="archiveCancel" hidden>업로드 취소</button><p id="archiveWarning" role="status" hidden>보관함 사용량이 10GB 이상입니다. 저장 비용을 줄이려면 불필요한 파일을 정리해주세요.</p>
-<p id="archiveStatus" class="small" role="status" aria-live="polite"></p><p id="archiveUsage" class="small"></p><div id="archiveList" class="transfer-list"></div>
-<p class="transfer-footnote">파일은 비공개 R2 저장소에 보관되며 Git 용량에 포함되지 않습니다. 보관량에 따라 R2 저장 비용이 발생할 수 있습니다.</p>
+<p id="archiveStatus" class="small" role="status" aria-live="polite"></p><p id="archiveUsage"></p><div id="archiveList" class="transfer-list"></div>
+
 </section>
 <section id="transfersPage" data-screen="transfers" aria-labelledby="transfersTitle" hidden>
 <div class="page-top"><span class="eyebrow">TEMPORARY FILE TRANSFER</span><a class="back-link" href="#home">← 대시보드 홈</a></div>
@@ -543,7 +548,7 @@ html[data-active-page="home"] .side{display:none}
 <script src="assets/content-files.js?v=2" defer></script>
 <script src="assets/live-timeline.js?v=1" defer></script>
 <script src="assets/operations.js?v=layout-19" defer></script>
-<script src="assets/archive.js?v=20261126-large" defer></script>
+<script src="assets/archive.js?v=cabinet-1" defer></script>
 <script src="assets/transfers.js?v=compact-files" defer></script>
 <script src="library.js?v=20261122-pdf-previews-v1" defer></script>
 <script type="module" src="assets/pdf-thumbnails.mjs?v=20261122-v1"></script>
@@ -884,6 +889,6 @@ if(!readonly&&!localPreview&&globalThis.MilestoneCloud){
  milestoneCloud.sync();
 }
 })();
-</script><script src="assets/retro-pages.js?v=transfer-paper" defer></script><script src="assets/retro-milestones.js?v=20261122-map-tools-v2" defer></script>
+</script><script src="assets/retro-pages.js?v=cabinet-1" defer></script><script src="assets/retro-milestones.js?v=20261122-map-tools-v2" defer></script>
 <script src="assets/arduino-sketchbook.js?v=20261125-sketch-explorer-v1" defer></script>
 </body></html>
