@@ -75,13 +75,14 @@ for(const [id,[,cy,unit,eye]] of Object.entries(clips)){
 }
 let manual=state.map(s=>({...s}));
 const requested=new URLSearchParams(location.search).get('compare');
-let comparison=['base','balance','bottom'].includes(requested)?requested:'manual';
-function preset(id){
+let comparison=['base','balance','mirror','bottom'].includes(requested)?requested:'manual';
+function preset(id,mode=comparison){
  const s=fresh(id);
  const bottom=lowerEye[id[0]];
- if(comparison==='bottom')s.height=bottom;
+ if(mode==='bottom')s.height=bottom;
  // One height per member, rounded to the slider's 1 mm step.
- if(comparison==='balance')s.height=Math.round((s.height+bottom)/2);
+ if(mode==='balance'||mode==='mirror')s.height=Math.round((s.height+bottom)/2);
+ if(mode==='mirror')s.scale=mirrorScaleFor(id);
  return s;
 }
 if(comparison!=='manual')state=state.map(s=>preset(s.id));
@@ -103,12 +104,16 @@ $('memberTab').onclick=()=>switchPane('member');
 const videos=[],panels=[],xAt=i=>487.5+i*1353;
 const nameOf=id=>names[Number(id[0])-1];
 function add(parent,cls,x){const d=document.createElement('div');d.className=cls;d.style.left=px(x);parent.append(d);return d}
-function position(i){
- const s=state[i],[cx,cy,unit]=clips[s.id],factor=unit*s.scale/100;
+function placeVideo(video,s,unitPx){
+ const [cx,cy,unit]=clips[s.id],factor=unit*s.scale/100;
  const w=800*factor,h=1120*factor;
  const left=clamp(412-cx*factor,Math.min(824-w,0),Math.max(824-w,0))+s.shift;
  const top=2067-s.height-cy*factor;
- Object.assign(videos[i].style,{width:px(w),height:px(h),left:px(left),top:px(top)});
+ Object.assign(video.style,{width:w*unitPx+'px',height:h*unitPx+'px',left:left*unitPx+'px',top:top*unitPx+'px'});
+}
+function position(i){
+ const s=state[i];
+ placeVideo(videos[i],s,unitPx);
  const line=$('levels').children[i];line.style.top=px(2600-s.height);line.firstElementChild.textContent=s.height.toLocaleString()+' mm';
 }
 async function change(i,start=1.7){
@@ -232,7 +237,7 @@ function controls(){
  const base=clips[s.id][3],drop=base-s.height;
  $('reference').textContent=comparison==='manual'
   ?nameOf(s.id)+' · 추정 키 '+stature/10+'cm · 기준 눈높이 '+base/10+'cm'
-  :nameOf(s.id)+' · 눈높이 '+s.height/10+'cm'+(drop?' (−'+drop/10+'cm)':'')+' · '+beltLabel(s).replaceAll(' ','\u00a0');
+  :nameOf(s.id)+' · 눈높이 '+s.height/10+'cm'+(drop?' (−'+drop/10+'cm)':'')+(comparison==='mirror'?' · '+s.scale+'%':'')+' · '+beltLabel(s).replaceAll(' ','\u00a0');
  for(const [k] of fields){const r=$(k);if(r.valueAsNumber!==s[k])r.value=s[k];$(k+'Num').value=s[k];paintTrack(r)}
  const fitted={...s};fill(fitted);
  press($('life'),s.scale===100&&s.height===clips[s.id][3]&&!s.shift);
@@ -395,7 +400,11 @@ function immerse(on){document.body.classList.toggle('immersive',on);requestAnima
 $('full').onclick=async()=>{immerse(true);try{await document.documentElement.requestFullscreen()}catch{}};
 $('leave').onclick=()=>{immerse(false);if(document.fullscreenElement)document.exitFullscreen()};
 document.addEventListener('fullscreenchange',()=>immerse(!!document.fullscreenElement));
-window.onkeydown=e=>{if(e.target.matches('input')||e.altKey||e.metaKey||e.ctrlKey)return;if(e.key==='Escape')$('leave').click();if(e.code==='Space'){e.preventDefault();$('play').click()}if('1234'.includes(e.key)&&e.key.length===1)select(Number(e.key)-1)};
+window.onkeydown=e=>{if($('mirrorDialog').open||e.target.matches('input')||e.altKey||e.metaKey||e.ctrlKey)return;if(e.key==='Escape')$('leave').click();if(e.code==='Space'){e.preventDefault();$('play').click()}if('1234'.includes(e.key)&&e.key.length===1)select(Number(e.key)-1)};
 new ResizeObserver(camera).observe(stage);
 camera();select(0);
+installMirror({$,ico,read,posters,placeVideo,preset,nameOf,pad,stamp,paintTrack,press,updateVisitor,
+ getSelection:()=>({id:state[selected].id,comparison,playing,stills}),
+ loaded:id=>videos.find((v,i)=>state[i].id===id&&v.clip&&!v.failed)?.clip,
+ pause,resume:()=>playback(true)});
 }

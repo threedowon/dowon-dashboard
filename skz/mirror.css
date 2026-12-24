@@ -1,0 +1,78 @@
+/* Standalone SKZ preview uses the studio palette. Plane dimensions below
+   are real millimetres at 1 CSS unit per mm, before the camera projection. */
+#tryMirror{color:white;background:#b82e40;font-weight:700;padding-inline:var(--ui-space-1);min-height:calc(var(--ui-control) - var(--ui-space-1))}
+@media(max-width:600px),(max-height:600px) and (max-width:1024px){
+ .stagebar .live{display:none}
+ #tryMirror{margin-right:auto}
+}
+#compareBar button{padding-inline:0}
+@container comparisons (max-width:25em){
+ #compareBar .long{display:none}
+ #compareBar .short{display:inline}
+}
+body:has(#mirrorDialog[open]){overflow:hidden}
+#mirrorDialog{
+ color:#f6f6f7;background:#141518;border:0;margin:0;padding:0;
+ width:100%;height:100dvh;max-width:none;max-height:none;
+ overflow:hidden;font:var(--ui-body)/1.4 Pret,sans-serif;
+}
+#mirrorDialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#mirrorDialog::backdrop{background:#111}
+.mirrorHead,.mirrorLine{display:flex;align-items:center;gap:var(--ui-space-1);min-width:0}
+.mirrorHead{padding:max(var(--ui-space-half),env(safe-area-inset-top)) var(--ui-space-1) var(--ui-space-half) var(--ui-space-2)}
+#mirrorTitle{font-size:var(--ui-section);margin-right:auto}
+#mirrorTitle span{font-size:var(--ui-body);color:#ff8a94}
+#mirrorPhase,#mirrorInfo,#mirrorTime{font-size:var(--ui-caption);font-variant-numeric:tabular-nums;color:#caccd3}
+#mirrorView{position:relative;overflow:hidden;min-height:0;background:#161516;isolation:isolate}
+#mirrorPlane{position:absolute;width:824px;height:1434px;left:calc(50% - 412px);overflow:hidden;background:#030305;box-shadow:0 0 0 12px #302f32,0 0 0 34px #141315}
+#mirrorFilm,#mirrorStill{position:absolute;display:block;max-width:none;opacity:0;transition:opacity 1s}
+#reflection{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 0,#fff6d6aa,transparent 55%),linear-gradient(90deg,#655f5b,#b3a99c 17%,#e1d9cb 50%,#b3a99c 83%,#655f5b);transition:opacity 1s}
+#reflection svg{position:absolute;width:260px;left:282px;fill:#393839;filter:blur(2px);opacity:.9}
+#reflection:after{content:"";position:absolute;inset:0;background:linear-gradient(117deg,transparent 30%,#fff2 48%,transparent 56%),linear-gradient(90deg,#0002,transparent 40%,#fff1)}
+#mirrorShade{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 44%,#01010455)}
+#mirrorHint{position:absolute;left:50%;bottom:var(--ui-space-2);transform:translateX(-50%);background:#131315cc;padding:var(--ui-space-1) var(--ui-space-2);border-radius:var(--ui-card-radius);white-space:nowrap;font-size:var(--ui-caption)}
+#mirrorView.revealed :is(#mirrorFilm,#mirrorStill){opacity:1}
+#mirrorDialog [hidden]{display:none}
+#mirrorView.revealed #reflection{opacity:0}
+.mirrorControls{display:grid;gap:var(--ui-space-1);padding:var(--ui-space-1) var(--ui-space-2) max(var(--ui-space-1),env(safe-area-inset-bottom));background:var(--panel)}
+#mirrorDialog button,#mirrorDialog select{font:600 var(--ui-body)/1.3 Pret,sans-serif;border-radius:var(--ui-radius);min-height:var(--ui-control);background:#323339;color:#fafafa;padding-inline:var(--ui-space-1);border:0;touch-action:manipulation}
+#mirrorDialog select{flex:1;width:0;min-width:0;cursor:pointer}
+#mirrorDialog #mirrorReplay{background:#bb2f41}
+#mirrorDialog [aria-pressed=true]{background:#53252d;color:#ffabb3}
+#mirrorDialog button:disabled{opacity:.65}
+#mirrorDialog #mirrorPlay,#mirrorDialog #mirrorExit{width:var(--ui-control);padding:0;background:transparent}
+#mirrorScale,#mirrorReplay{flex:1;min-width:0}
+#mirrorDialog input{min-width:0;flex:1;height:var(--ui-control);touch-action:none}
+#mirrorDialog input::-webkit-slider-thumb{width:var(--ui-section);height:var(--ui-section);margin-top:calc((var(--ui-space-half) - var(--ui-section))/2)}
+#mirrorHeight{--red:#ffdc73}
+#mirrorCm{font-weight:700;color:#ffdc73}
+#mirrorInfo{text-align:center}
+@media(orientation:landscape),(min-width:1025px){
+ #mirrorDialog[open]{grid-template-columns:minmax(0,1fr) clamp(19em,30vw,27em);grid-template-rows:auto 1fr}
+ #mirrorView{grid-column:1;grid-row:1/3}
+ .mirrorHead,.mirrorControls{grid-column:2}
+ .mirrorControls{align-content:center;overflow:auto}
+}
+@media(max-height:440px) and (orientation:landscape){
+ .mirrorControls{gap:var(--ui-space-half);padding-inline:var(--ui-space-1);align-content:safe center}
+ #mirrorDialog #mirrorReplay svg{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ #mirrorFilm,#mirrorStill,#reflection{transition-duration:.2s}
+}
+
+#mirrorView.revealed #mirrorPlane{transition:transform .75s ease}
+@media(prefers-reduced-motion:reduce){#mirrorView.revealed #mirrorPlane{transition:none}}
+@media(max-width:600px),(max-height:600px) and (max-width:1024px){
+ .stagebar .grow{display:none}
+}
+
+@container comparisons (min-width:21em){
+ #compareBar [data-mode=mirror] .long{display:inline}
+}
+#mirrorDialog select{color-scheme:dark;height:var(--ui-control);font-family:var(--ui-font);text-overflow:ellipsis}
+#mirrorDialog #mirrorScale svg{width:var(--ui-label-icon)}
+#mirrorDialog .mirrorLine button{padding-block:0}
+@media(orientation:landscape) and (max-height:440px){
+ #mirrorDialog #mirrorScale svg{display:none}
+}

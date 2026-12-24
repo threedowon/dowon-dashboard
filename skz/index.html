@@ -6,6 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>SKZ · 전시 공간 시뮬레이터</title>
 <link rel="stylesheet" href="studio.css?v=7">
+<link rel="stylesheet" href="mirror.css?v=1">
 <link rel="stylesheet" href="../assets/ui-system.css">
 <body>
 <div id="gate" role="status"><strong>SKZ</strong><span>영상을 준비하고 있어요…</span><button type="button" class="btn" hidden>다시 시도</button></div>
@@ -23,6 +24,7 @@
  <div class="stagebar">
   <div class="live"><i></i> <span id="status">재생 준비</span></div><span class="muted spec">65″ × 4</span>
   <div class="grow"></div>
+  <button id="tryMirror" aria-haspopup="dialog" title="관람객 시점으로 보기">30cm 체험</button>
   <button id="lights" data-ico="sun" title="벽면 조명 전환">조명</button>
   <button id="dims" data-ico="ruler" aria-pressed="false">치수</button>
   <button id="eyes" data-ico="eye" aria-pressed="false">눈높이</button>
@@ -73,6 +75,7 @@
   <div id="compareBar" class="group" role="group" aria-label="네 화면의 눈높이 비교">
    <button data-mode="base" aria-pressed="false" aria-label="실물 기준">실물<span class="long"> 기준</span></button>
    <button data-mode="balance" aria-pressed="false" title="실물 기준과 하단 여백 제거의 중간 높이">균형</button>
+   <button data-mode="mirror" aria-pressed="false" aria-label="거울 보정" title="균형 눈높이와 멤버별 크기 보정">거울<span class="long"> 보정</span></button>
    <button data-mode="bottom" aria-pressed="false" aria-label="하단 여백 제거">하단<span class="long"> 여백 제거</span><span class="short"> 맞춤</span></button>
    <button data-mode="manual" aria-pressed="false">내 설정</button>
   </div>
@@ -95,11 +98,50 @@
  <div id="presets" class="group"><button id="life">기준값 복원</button><button id="cover">화면 채우기</button></div>
  <p id="reference" aria-live="polite"></p>
  <div id="sliders"></div>
- <p id="note">세 가지 배치는 네 화면의 실물 크기를 유지해요. 실물 기준은 추정 키에서 11.5cm를 뺀 눈높이예요. 균형은 실물 기준과 하단 여백 제거의 중간 높이로, 아래쪽 여백이 일부 남아요. 바지선은 대표 장면의 벨트나 단추를 기준으로 추정했어요.</p>
+ <p id="note">거울 보정은 균형 눈높이에서 리노·아이엔은 98%, 승민은 97%로 조절해요. 다른 멤버는 100%예요. 실물 기준은 추정 키에서 11.5cm를 뺀 눈높이예요. 균형은 실물 기준과 하단 여백 제거의 중간 높이로, 아래쪽 여백이 일부 남아요. 바지선은 대표 장면의 벨트나 단추를 기준으로 추정했어요.</p>
  </div>
  </div>
 </aside>
 </main>
+<dialog id="mirrorDialog" aria-labelledby="mirrorTitle">
+ <div class="mirrorHead">
+  <strong id="mirrorTitle">하프미러 <span>30 cm</span></strong>
+  <span id="mirrorPhase" role="status"></span>
+  <button id="mirrorExit" data-ico="close" aria-label="공간으로 돌아가기" autofocus></button>
+ </div>
+ <div id="mirrorView">
+  <div id="mirrorPlane">
+   <video id="mirrorFilm" muted playsinline webkit-playsinline disablepictureinpicture preload="auto"></video>
+   <img id="mirrorStill" alt="" hidden>
+   <div id="reflection" aria-hidden="true"></div>
+  </div>
+  <div id="mirrorShade"></div>
+  <span id="mirrorHint">내 모습은 실루엣으로 표시돼요</span>
+ </div>
+ <div class="mirrorControls">
+  <div class="mirrorLine">
+   <select class="ui-unscaled" id="mirrorClip" aria-label="멤버와 영상"></select>
+   <button id="mirrorReplay" data-ico="reset">연출 다시 보기</button>
+  </div>
+  <div class="mirrorLine" id="mirrorTimeline">
+   <button id="mirrorPlay" aria-label="일시 정지"></button>
+   <input id="mirrorSeek" type="range" min="0" max="1000" step="1" value="0" aria-label="영상 위치">
+   <span id="mirrorTime"></span>
+  </div>
+  <div class="mirrorLine mirrorSize">
+   <label for="mirrorHeight">내 키 <output id="mirrorCm" for="mirrorHeight"></output></label>
+   <input id="mirrorHeight" type="range" min="100" max="210" step="1" value="160">
+   <button id="mirrorGaze" aria-pressed="true" title="멤버 눈을 향하거나 수평으로 보기">눈 맞춤</button>
+  </div>
+  <div class="mirrorLine">
+   <select class="ui-unscaled" id="mirrorPlacement" aria-label="멤버 눈높이">
+    <option value="balance">균형</option><option value="base">실물 기준</option><option value="bottom">하단 맞춤</option>
+   </select>
+   <button id="mirrorScale" aria-pressed="true"></button>
+  </div>
+  <div id="mirrorInfo"></div>
+ </div>
+</dialog>
 <div id="toast" role="status"></div>
-<script src="clips.js?v=5"></script><script src="studio.js?v=8"></script>
+<script src="clips.js?v=5"></script><script src="mirror.js?v=1"></script><script src="studio.js?v=9"></script>
 </body></html>
