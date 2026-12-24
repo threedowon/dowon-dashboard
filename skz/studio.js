@@ -47,8 +47,14 @@ const fields=[['height','눈높이','mm',1200,1850,1],['scale','크기','%',75,1
 const fresh=id=>({id,scale:100,height:clips[id][3],shift:0});
 let state=['2-1','4-1','1-1','6-1'].map(fresh),selected=0,linked=false,playing=true,view=0,zoom=1,pan=0;
 const valid=s=>Array.isArray(s)&&s.length===4&&s.every(m=>m&&typeof m.id==='string'&&Object.hasOwn(clips,m.id)&&fields.every(([k,,,min,max])=>Number.isFinite(m[k])&&m[k]>=min&&m[k]<=max));
-const key='skz-gallery-v2';
-try{const s=JSON.parse(localStorage.getItem(key));if(valid(s))state=s}catch{}
+// Keep the previous calibration untouched. Carry over the clip selection only.
+const key='skz-gallery-v3';
+try{
+ const saved=JSON.parse(localStorage.getItem(key));
+ const old=JSON.parse(localStorage.getItem('skz-gallery-v2'));
+ if(valid(saved))state=saved;
+ else if(valid(old))state=old.map(s=>fresh(s.id));
+}catch{}
 function persist(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
 const videos=[],panels=[],xAt=i=>487.5+i*1353;
 const nameOf=id=>names[Number(id[0])-1];
@@ -120,6 +126,8 @@ function group(fn){state.forEach((s,i)=>{if(i===selected||linked){fn(s,i);positi
 function fill(s){const [,cy,u]=clips[s.id];s.scale=Math.ceil(100*1434/1120/u);s.height=Math.round(1350+(560-cy)*s.scale*u/100);s.shift=0}
 function controls(){
  const s=state[selected];
+ const stature=estimatedStatureMM[Number(s.id[0])-1];
+ $('reference').textContent=nameOf(s.id)+' · 추정 키 '+stature/10+'cm · 기준 눈높이 '+clips[s.id][3]/10+'cm';
  for(const [k] of fields){const r=$(k);r.value=s[k];$(k+'Num').value=s[k];paintTrack(r)}
  const fitted={...s};fill(fitted);
  press($('life'),s.scale===100&&s.height===clips[s.id][3]&&!s.shift);

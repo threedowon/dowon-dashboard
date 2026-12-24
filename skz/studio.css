@@ -26,3 +26,4 @@ aside{min-width:0;overflow-y:auto;background:var(--panel);padding:18px 21px;bord
  body:not(.immersive) .camera{bottom:0;scale:.8;transform-origin:left}
  body:not(.immersive) aside{height:auto;overflow:visible}
 }
+#reference{margin:var(--ui-space-2,16px) 0 0;color:#e2e2e6;font-size:var(--ui-caption,13px);line-height:1.5;word-break:keep-all}

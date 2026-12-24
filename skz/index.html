@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <title>SKZ · 전시 공간 시뮬레이터</title>
-<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="studio.css?v=3">
 <link rel="stylesheet" href="../assets/ui-system.css">
 <body>
 <div id="gate" role="status"><strong>SKZ</strong><span>영상을 준비하고 있어요…</span><button type="button" class="btn" hidden>다시 시도</button></div>
@@ -69,10 +69,12 @@
  <div class="row take"><h3>영상</h3><div id="takes" class="group"></div></div>
  <hr>
  <div class="row"><h2>실물 크기 맞춤</h2><button id="link" aria-pressed="false" data-ico="link">전체 적용</button></div>
- <div id="presets" class="group"><button id="life">실물 기준</button><button id="cover">화면 채우기</button></div><div id="sliders"></div>
- <p id="note">영상 속 눈 위치와 얼굴 폭으로 추정한 값이에요. 자세에 따라 실제 보이는 높이는 달라집니다.</p>
+ <div id="presets" class="group"><button id="life">실물 기준 (추정)</button><button id="cover">화면 채우기</button></div>
+ <p id="reference" aria-live="polite"></p>
+ <div id="sliders"></div>
+ <p id="note">눈높이는 바닥에서 눈까지의 거리예요. 공개 추정 키에서 11.5cm를 뺀 값으로, 신발 굽은 제외했어요. 자세에 따라 화면 속 눈 위치는 달라져요.</p>
 </aside>
 </main>
 <div id="toast" role="status"></div>
-<script src="clips.js"></script><script src="studio.js"></script>
+<script src="clips.js?v=3"></script><script src="studio.js?v=3"></script>
 </body></html>
