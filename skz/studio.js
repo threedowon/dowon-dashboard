@@ -75,10 +75,13 @@ for(const [id,[,cy,unit,eye]] of Object.entries(clips)){
 }
 let manual=state.map(s=>({...s}));
 const requested=new URLSearchParams(location.search).get('compare');
-let comparison=['base','bottom'].includes(requested)?requested:'manual';
+let comparison=['base','balance','bottom'].includes(requested)?requested:'manual';
 function preset(id){
  const s=fresh(id);
- if(comparison==='bottom')s.height=lowerEye[id[0]];
+ const bottom=lowerEye[id[0]];
+ if(comparison==='bottom')s.height=bottom;
+ // One height per member, rounded to the slider's 1 mm step.
+ if(comparison==='balance')s.height=Math.round((s.height+bottom)/2);
  return s;
 }
 if(comparison!=='manual')state=state.map(s=>preset(s.id));
@@ -210,6 +213,18 @@ function group(fn,dragging=false){
  else persist();
 }
 function fill(s){const [,cy,u]=clips[s.id];s.scale=Math.ceil(100*1434/1120/u);s.height=Math.round(1350+(560-cy)*s.scale*u/100);s.shift=0}
+// Belt buckle or trouser button Y in 300 x 420 reference frames, averaged
+// over 1-2 views per take. The jacket obscures both Felix waistbands.
+const beltY={'1-1':316,'1-2':316,'1-3':310,'2-1':320,'2-2':319.5,
+ '3-1':327,'3-2':329,'4-1':314.5,'4-2':308,'5-1':321.5,'5-2':323.5,
+ '7-1':305.5,'7-2':304.5,'8-1':321,'8-2':323};
+function beltLabel(s){
+ const y=beltY[s.id];
+ if(y==null)return '바지선 가림';
+ const [,cy,unit]=clips[s.id];
+ const mm=s.height+(cy-y*1120/420)*unit*s.scale/100;
+ return '바지선 약 '+Math.round(mm/10)+'cm';
+}
 function controls(){
  const s=state[selected];
  const stature=estimatedStatureMM[Number(s.id[0])-1];
@@ -217,7 +232,7 @@ function controls(){
  const base=clips[s.id][3],drop=base-s.height;
  $('reference').textContent=comparison==='manual'
   ?nameOf(s.id)+' · 추정 키 '+stature/10+'cm · 기준 눈높이 '+base/10+'cm'
-  :nameOf(s.id)+' · 눈높이 '+s.height/10+'cm · '+(drop?drop/10+'cm 내림':'실물 기준 (추정)')+' · 4화면';
+  :nameOf(s.id)+' · 눈높이 '+s.height/10+'cm'+(drop?' (−'+drop/10+'cm)':'')+' · '+beltLabel(s).replaceAll(' ','\u00a0');
  for(const [k] of fields){const r=$(k);if(r.valueAsNumber!==s[k])r.value=s[k];$(k+'Num').value=s[k];paintTrack(r)}
  const fitted={...s};fill(fitted);
  press($('life'),s.scale===100&&s.height===clips[s.id][3]&&!s.shift);

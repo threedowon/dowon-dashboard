@@ -93,8 +93,16 @@ aside{min-width:0;overflow-y:auto;background:var(--panel);padding:18px 21px;bord
  #sliders .row button.stepper{font-size:20px;color:white}
 }
 
-/* Keep both framing choices reachable above the scrollable phone controls. */
+/* Keep framing choices reachable above the scrollable phone controls. */
 #compareBar{position:sticky;top:0;z-index:3;gap:var(--ui-space-half);margin-bottom:var(--ui-space-1)}
+/* Shorten the labels according to the panel width, including landscape phones. */
+#compareBar{container:comparisons / inline-size}
+#compareBar .short{display:none}
+@container comparisons (max-width:21em){
+ #compareBar .long{display:none}
+ #compareBar .short{display:inline}
+}
+#reference{text-wrap:balance}
 #compareBar button{flex:1 0 auto;padding:0 var(--ui-space-half);min-height:var(--ui-control);white-space:nowrap;font-size:var(--ui-caption);touch-action:manipulation}
 #compareBar button[aria-pressed=true]{color:white;background:#b82e40}
 #compareBar button[data-mode=manual][aria-pressed=true]{background:#42434c}

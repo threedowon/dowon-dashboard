@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <title>SKZ · 전시 공간 시뮬레이터</title>
-<link rel="stylesheet" href="studio.css?v=5">
+<link rel="stylesheet" href="studio.css?v=6">
 <link rel="stylesheet" href="../assets/ui-system.css">
 <body>
 <div id="gate" role="status"><strong>SKZ</strong><span>영상을 준비하고 있어요…</span><button type="button" class="btn" hidden>다시 시도</button></div>
@@ -63,8 +63,9 @@
 </section>
 <aside data-pane="adjust">
  <div id="compareBar" class="group" role="group" aria-label="네 화면의 눈높이 비교">
-  <button data-mode="base" aria-pressed="false">실물 기준</button>
-  <button data-mode="bottom" aria-pressed="false">하단 여백 제거</button>
+  <button data-mode="base" aria-pressed="false" aria-label="실물 기준">실물<span class="long"> 기준</span></button>
+  <button data-mode="balance" aria-pressed="false" title="실물 기준과 하단 여백 제거의 중간 높이">균형</button>
+  <button data-mode="bottom" aria-pressed="false" aria-label="하단 여백 제거">하단<span class="long"> 여백 제거</span><span class="short"> 맞춤</span></button>
   <button data-mode="manual" aria-pressed="false">내 설정</button>
  </div>
  <div id="paneSwitch" class="group" role="group" aria-label="화면 설정">
@@ -85,11 +86,11 @@
  <div id="presets" class="group"><button id="life">기준값 복원</button><button id="cover">화면 채우기</button></div>
  <p id="reference" aria-live="polite"></p>
  <div id="sliders"></div>
- <p id="note">비교 버튼은 네 화면에 함께 적용돼요. 하단 여백 제거는 인물 크기를 유지하고 영상만 내려요. 위쪽 여백은 늘어납니다. 실물 기준은 추정 키에서 11.5cm를 뺀 눈높이예요.</p>
+ <p id="note">세 가지 배치는 네 화면의 실물 크기를 유지해요. 실물 기준은 추정 키에서 11.5cm를 뺀 눈높이예요. 균형은 실물 기준과 하단 여백 제거의 중간 높이로, 아래쪽 여백이 일부 남아요. 바지선은 대표 장면의 벨트나 단추를 기준으로 추정했어요.</p>
  </div>
  </div>
 </aside>
 </main>
 <div id="toast" role="status"></div>
-<script src="clips.js?v=5"></script><script src="studio.js?v=5"></script>
+<script src="clips.js?v=5"></script><script src="studio.js?v=6"></script>
 </body></html>
