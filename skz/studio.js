@@ -313,16 +313,41 @@ drawDimensions();
 // Keep the feet on the floor and the visitor centred between screens 1 and 2.
 // The eye mark uses the same estimated crown offset as the display presets.
 const visitor=$('visitorHeight'),human=$('human'),visitorEye=$('visitorEye');
+// The original 1700 mm silhouette uses only absolute M/L/Q coordinate pairs.
+// Always reshape the reference, never the previous slider position.
+const outline=$('visitorOutline'),referenceOutline=outline.getAttribute('d');
+function setVisitorShape(mm){
+ const neck=256,hip=939,ankle=1610,sole=1699;
+ // Illustrative proportions. Give the legs more of the height change,
+ // while leaving room for the legs at the shortest end of the slider.
+ const legLength=Math.max(.41*mm,1700-hip+.58*(mm-1700));
+ const newHip=mm-legLength,newAnkle=mm-(sole-ankle);
+ const torsoRatio=(newHip-neck)/(hip-neck);
+ const legRatio=(newAnkle-newHip)/(ankle-hip);
+ // Keep adult shoulder and waist widths stable. Narrow only the body
+ // below 145 cm so the shortest silhouette still fits a smaller frame.
+ const breadth=1-Math.max(0,1450-mm)/1500;
+ const path=referenceOutline.replace(/(\d+)\s+(\d+)/g,(pair,x,y)=>{
+  x=Number(x);y=Number(y);
+  if(y<=neck)return pair;
+  const height=y<=hip?neck+(y-neck)*torsoRatio:
+   y<=ankle?newHip+(y-hip)*legRatio:newAnkle+(y-ankle);
+  return (260+(x-260)*breadth)+' '+height;
+ });
+ outline.setAttribute('d',path);
+ human.viewBox.baseVal.height=mm;
+ human.style.height=px(mm);
+}
+human.style.width=px(human.viewBox.baseVal.width);
 function updateVisitor(){
  const cm=visitor.valueAsNumber,mm=cm*10;
- const label=cm+' cm',shape=human.viewBox.baseVal;
- human.style.height=px(mm);
- human.style.width=px(mm*shape.width/shape.height);
+ const label=cm+' cm';
+ setVisitorShape(mm);
  $('humanLabel').style.bottom=px(mm+35);
  $('humanLabel').textContent=label;
  $('visitorValue').textContent=label;
  visitor.setAttribute('aria-valuetext',label);
- const eyeY=crownToEyeMM*shape.height/mm;
+ const eyeY=crownToEyeMM;
  visitorEye.setAttribute('y1',eyeY);
  visitorEye.setAttribute('y2',eyeY);
  $('shorter').disabled=cm<=Number(visitor.min);
