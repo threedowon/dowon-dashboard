@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <title>SKZ · 전시 공간 시뮬레이터</title>
-<link rel="stylesheet" href="studio.css?v=6">
+<link rel="stylesheet" href="studio.css?v=7">
 <link rel="stylesheet" href="../assets/ui-system.css">
 <body>
 <div id="gate" role="status"><strong>SKZ</strong><span>영상을 준비하고 있어요…</span><button type="button" class="btn" hidden>다시 시도</button></div>
@@ -26,7 +26,7 @@
   <button id="lights" data-ico="sun" title="벽면 조명 전환">조명</button>
   <button id="dims" data-ico="ruler" aria-pressed="false">치수</button>
   <button id="eyes" data-ico="eye" aria-pressed="false">눈높이</button>
-  <button id="person" data-ico="user" aria-pressed="false">사람 비교</button>
+  <button id="person" aria-controls="visitorTools" data-ico="user" aria-pressed="false">사람 비교</button>
  </div>
  <div id="stage">
   <div class="projection">
@@ -39,8 +39,9 @@
     <div id="levels"></div>
     <svg id="human" viewBox="0 0 520 1700" aria-hidden="true">
      <path d="M210 221Q207 209 203 191Q188 189 185 160L182 131Q176 101 184 56Q201 1 260 0Q319 1 336 56Q344 101 338 131L335 160Q332 189 317 191Q313 209 310 221L316 256L411 298Q460 315 468 402L484 568L500 741L512 835Q520 884 501 923L476 946L461 932L467 872L452 896L444 891L444 837L452 804L419 676L393 551L393 727Q417 814 411 935L391 1158Q396 1229 381 1374L364 1562L366 1610L411 1670Q414 1695 393 1699L311 1699L296 1666L288 1449L273 1214L261 939L259 939L247 1214L232 1449L224 1666L209 1699L127 1699Q106 1695 109 1670L154 1610L156 1562L139 1374Q124 1229 129 1158L109 935Q103 814 127 727L127 551L101 676L68 804L76 837L76 891L68 896L53 872L59 932L44 946L19 923Q0 884 8 835L20 741L36 568L52 402Q60 315 109 298L204 256Z"/>
+     <line id="visitorEye" x1="180" x2="340" stroke="#ffdc73" stroke-width="24"/>
     </svg>
-    <div id="humanLabel">170 cm</div>
+    <div id="humanLabel"></div>
    </div>
   </div>
   <div class="vignette"></div>
@@ -62,11 +63,19 @@
  </div>
 </section>
 <aside data-pane="adjust">
- <div id="compareBar" class="group" role="group" aria-label="네 화면의 눈높이 비교">
-  <button data-mode="base" aria-pressed="false" aria-label="실물 기준">실물<span class="long"> 기준</span></button>
-  <button data-mode="balance" aria-pressed="false" title="실물 기준과 하단 여백 제거의 중간 높이">균형</button>
-  <button data-mode="bottom" aria-pressed="false" aria-label="하단 여백 제거">하단<span class="long"> 여백 제거</span><span class="short"> 맞춤</span></button>
-  <button data-mode="manual" aria-pressed="false">내 설정</button>
+ <div id="comparisonTools">
+  <div id="visitorTools" role="group" aria-label="관람객 키 조절" hidden>
+   <label for="visitorHeight">관람객 <output id="visitorValue" for="visitorHeight"></output></label>
+   <button id="shorter" data-ico="minus" aria-label="관람객 키 1cm 줄이기"></button>
+   <input type="range" id="visitorHeight" aria-label="관람객 키" min="100" max="210" step="1" value="160">
+   <button id="taller" data-ico="plus" aria-label="관람객 키 1cm 늘리기"></button>
+  </div>
+  <div id="compareBar" class="group" role="group" aria-label="네 화면의 눈높이 비교">
+   <button data-mode="base" aria-pressed="false" aria-label="실물 기준">실물<span class="long"> 기준</span></button>
+   <button data-mode="balance" aria-pressed="false" title="실물 기준과 하단 여백 제거의 중간 높이">균형</button>
+   <button data-mode="bottom" aria-pressed="false" aria-label="하단 여백 제거">하단<span class="long"> 여백 제거</span><span class="short"> 맞춤</span></button>
+   <button data-mode="manual" aria-pressed="false">내 설정</button>
+  </div>
  </div>
  <div id="paneSwitch" class="group" role="group" aria-label="화면 설정">
   <button id="adjustTab" aria-pressed="true" aria-controls="adjustPane">크기 · 위치</button>
@@ -92,5 +101,5 @@
 </aside>
 </main>
 <div id="toast" role="status"></div>
-<script src="clips.js?v=5"></script><script src="studio.js?v=6"></script>
+<script src="clips.js?v=5"></script><script src="studio.js?v=7"></script>
 </body></html>

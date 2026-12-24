@@ -310,14 +310,42 @@ function drawDimensions(){
  $('diagram').innerHTML='<g color="#242426">'+svg+'</g>';
 }
 drawDimensions();
+// Keep the feet on the floor and the visitor centred between screens 1 and 2.
+// The eye mark uses the same estimated crown offset as the display presets.
+const visitor=$('visitorHeight'),human=$('human'),visitorEye=$('visitorEye');
+function updateVisitor(){
+ const cm=visitor.valueAsNumber,mm=cm*10;
+ const label=cm+' cm',shape=human.viewBox.baseVal;
+ human.style.height=px(mm);
+ human.style.width=px(mm*shape.width/shape.height);
+ $('humanLabel').style.bottom=px(mm+35);
+ $('humanLabel').textContent=label;
+ $('visitorValue').textContent=label;
+ visitor.setAttribute('aria-valuetext',label);
+ const eyeY=crownToEyeMM*shape.height/mm;
+ visitorEye.setAttribute('y1',eyeY);
+ visitorEye.setAttribute('y2',eyeY);
+ $('shorter').disabled=cm<=Number(visitor.min);
+ $('taller').disabled=cm>=Number(visitor.max);
+ paintTrack(visitor);
+}
+visitor.oninput=updateVisitor;
+$('shorter').onclick=()=>{visitor.stepDown();updateVisitor()};
+$('taller').onclick=()=>{visitor.stepUp();updateVisitor()};
+updateVisitor();
 for(const [id,cls] of [['dims','dimensions'],['eyes','showEyes'],['person','withHuman'],['lights','dark']]){
- $(id).onclick=()=>{const yes=stage.classList.toggle(cls);press($(id),yes);if(yes&&(id==='dims'||id==='person')){zoom=1;pan=0;view=0;camera()}}
+ $(id).onclick=()=>{
+  const yes=stage.classList.toggle(cls);
+  press($(id),yes);
+  if(id==='person')$('visitorTools').hidden=!yes;
+  if(yes&&(id==='dims'||id==='person')){zoom=1;pan=0;view=0;camera()}
+ }
 }
 function camera(){
  const w=stage.clientWidth,h=stage.clientHeight;
  if(!w||!h)return;
  const immersive=document.body.classList.contains('immersive');
- const available=immersive?Math.max(h-58,1):compact?Math.max(h-38,1):h;
+ const available=immersive?Math.max($('comparisonTools').getBoundingClientRect().top-stage.getBoundingClientRect().top,1):compact?Math.max(h-38,1):h;
  const aspect=w/h,fit=Math.min(w/6420,available/(immersive||compact?2840:3180));
  const distance=4750,angle=-view*.46;
  const scale=fit*zoom*(1-Math.abs(view)*.102);
