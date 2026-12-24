@@ -38,3 +38,49 @@
 #operationsPage .sw-version{display:block;font-size:12px;color:#35567b;white-space:normal}
 #operationsPage .sw-update{color:#914309;font-weight:700}
 @media(max-width:570px){#swSearch{flex-basis:100%}#swList article{grid-template-columns:38px minmax(0,1fr);padding:14px 10px;gap:12px}.sw-icon{font-size:24px;line-height:34px}.sw-actions{grid-column:2;display:flex;flex-wrap:wrap}#softwarePage{padding-inline:0}}
+
+/* Setup and portable downloads share the same product row. */
+#softwarePage .sw-window{box-sizing:border-box;width:100%;background:#f8f9fa;max-width:1024px;border:1px solid #b9bec7;box-shadow:none;padding:0 var(--ui-page) var(--ui-space-2)}
+#softwarePage .sw-window header{margin-inline:calc(-1 * var(--ui-page));padding:8px 16px}
+#softwarePage .sw-window header a{background:transparent;border:0;color:white}
+.sw-brand{font:900 clamp(23px,3vw,36px)/1.15 'Pretendard Variable',sans-serif;letter-spacing:-1px;margin:24px 0}
+.sw-brand span{font-size:70%;font-weight:500;padding-left:16px;margin-left:8px;border-left:1px solid #b9bec7}
+#swSuite{display:flex;align-items:center;gap:16px;padding:24px;background:#e1efff;border-radius:0;border:0;box-shadow:none}
+#swSuite div{flex:1}
+#swSuite :is(p,h2){margin:0}
+#swSuite h2{font-size:22px}
+.sw-box{font:52px/1 Arial;color:#1737e8}
+#softwarePage .sw-tools{padding-inline:0}
+.sw-tools strong{font-size:21px;flex:1}
+#softwarePage :is(.sw-tools button,.sw-download,#swSearch){display:inline-flex;align-items:center;justify-content:center;min-height:40px;box-sizing:border-box;background:white;color:#111620;border:1px solid #abb1bd;border-radius:0;box-shadow:none;font-weight:600;padding:8px 16px}
+#softwarePage #swSearch{min-width:0;font-weight:400}
+#softwarePage .sw-download{border-color:#191c23;min-width:124px;text-decoration:none;white-space:nowrap}
+#softwarePage .sw-primary{background:#1737e8;color:white;border-color:#1737e8}
+#softwarePage .sw-download:hover{background:#11216b;color:white}
+#swList{border:1px solid #c1c6cf}
+#swList article{align-items:center}
+#swList .sw-actions{display:flex;flex-flow:row wrap;gap:8px;align-items:center}
+#swList .sw-icon{background:white;color:#12151a;border:1px solid currentColor;border-radius:6px;font-size:23px;line-height:38px;width:40px;height:40px}
+#swList h2{font-weight:750}
+#swList summary{color:#1737e8}
+#swList details button{margin-top:8px}
+#softwarePage footer{border:0;color:#495366}
+@media(max-width:760px){
+ #swSuite{flex-wrap:wrap;padding:16px}
+ #swSuite .sw-download,.sw-tools strong{flex-basis:100%}
+ #swList article{grid-template-columns:40px minmax(0,1fr)}
+ #swList .sw-actions{grid-column:1/-1}
+ #softwarePage .sw-actions a{flex:1;padding-inline:8px;min-width:0}
+ .sw-brand span,.sw-box{display:none}
+}
+
+@layer ui-scale {
+/* Preserve the installer/portable distinction in both workspace themes. */
+#softwarePage .sw-window, #softwarePage .sw-window footer {background:#f8f9fa!important;border-radius:0!important}
+#softwarePage .sw-window>header {background:linear-gradient(90deg,#041647,#135ce4)!important}
+#softwarePage #swList article {border-radius:0!important}
+#softwarePage #swList .sw-icon {background:white!important;box-shadow:none!important}
+#softwarePage .sw-window a.sw-download {background:white!important;color:#101118!important;border:1px solid #161921!important}
+#softwarePage .sw-window a.sw-primary {background:#1737e8!important;color:white!important;border-color:#1737e8!important}
+#softwarePage .sw-window a.sw-download:hover {background:#10216d!important;color:white!important}
+}

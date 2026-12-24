@@ -65,3 +65,18 @@ test('PC Monitor download build matches the published installer timestamp in Kor
  const ui=readFileSync(new URL('../assets/operations.js',import.meta.url),'utf8');
  assert.ok(ui.includes("const monitorBuild='"+stamp+"'"),'Update monitorBuild to '+stamp);
 });
+
+test('setup downloads stay separate from portable device versions',async()=>{
+ const files=[...assets,{...asset,id:510,name:'Signal-Tester-Setup.exe',label:'Signal-Tester-Setup 1.4.25'},
+   {...asset,id:520,name:'SceneCast-Setup.exe',label:'SceneCast-Setup 1.0.0'}];
+ const env={OPERATIONS_DB:{prepare:()=>({all:async()=>({results:[p]})})},
+  TRANSFERS:{get:async key=>key.endsWith('index.json')?{json:async()=>({assets:files})}:{size:2,body:'MZ'}}};
+ const get=path=>software(new Request('https://api.3dowon.com/api/software'+path),env,{});
+ const list=await (await get('')).json();
+ assert.equal(list[0].files.length,2);
+ assert.equal(list.find(row=>row.setupFor==='suite').files[0].id,520);
+ assert.equal(list.find(row=>row.setupFor==='signal-tester').files[0].id,510);
+ assert.equal((await get('/signal-tester/510/file')).status,404);
+ assert.equal((await get('/signal-tester-setup/510/file')).status,200);
+ assert.equal((await get('/scenecast-setup/520/file')).status,200);
+});

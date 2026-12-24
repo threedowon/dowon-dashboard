@@ -22,7 +22,11 @@
    }
    return cache;
  }
- function compare(a,b){
+ function compare(a,b,id){
+   if(id==='c1-studio'){
+     const old=v=>/^\d{8}\.\d{6}$/.test(v);
+     if(old(a)!==old(b))return old(a)?-1:1;
+   }
    const x=a.split('.').map(Number),y=b.split('.').map(Number);
    for(let i=0;i<4;i++){const n=(x[i]||0)-(y[i]||0);if(n)return n}
    return 0;
@@ -34,7 +38,7 @@
    if(!id)return {label:'비교 불가'};
    const file=current((await load()).find(p=>p.id===id));
    if(!file?.version)return {label:'최신 버전 미확인'};
-   const diff=compare(d.app_version,file.version);
+   const diff=compare(d.app_version,file.version,id);
    const label=diff<0?'업데이트 가능':diff?'설치 버전이 더 높음':'최신 버전';
    return {label,version:file.version,url:diff<0?api+'/'+id+'/'+file.id+'/file':null};
  }
@@ -64,18 +68,36 @@
  }
  function render(){
    const q=$('swSearch').value.trim().toLowerCase(),list=$('swList');list.replaceChildren();
-   for(const p of programs){
+   const suite=$('swSuite'),packages=new Map(programs.filter(p=>p.setupFor).map(p=>[p.setupFor,p]));
+   const setupLink=(p,f,label)=>{
+     const a=link('↓ '+label,api+'/'+p.id+'/'+f.id+'/file');
+     a.className='btn sw-download sw-primary';a.title=metadata(f);
+     a.setAttribute('aria-label',p.name+' 다운로드');return a;
+   };
+   const all=packages.get('suite'),file=current(all);
+   suite.replaceChildren();suite.hidden=!file;
+   if(file){
+     const details=node('div');
+     details.append(node('h2','SceneCast 통합 설치'),node('p','필요한 프로그램을 선택해 한 번에 설치합니다.'));
+     suite.append(node('span','◇','sw-box'),details,setupLink(all,file,'통합 설치'));
+   }
+   const order=['scenecast-player','scenecast-editor','signal-tester','c1-studio'];
+   const rank=p=>order.includes(p.id)?order.indexOf(p.id):99;
+   for(const p of programs.filter(p=>!p.setupFor).sort((a,b)=>rank(a)-rank(b))){
      if(![p.name,p.description,p.repo,p.id].join(' ').toLowerCase().includes(q))continue;
      const row=node('article'),main=node('div'),latest=current(p),history=p.files.filter(f=>!f.current);
      const icon=node('span',({'signal-tester':'∿','scenecast-editor':'✎','scenecast-player':'▶','c1-studio':'◎'})[p.id]||'↓','sw-icon');
      icon.setAttribute('aria-hidden','true');
      main.append(node('h2',p.name),node('p',p.description),node('strong',latest?metadata(latest)+(p.mirrored?' · 동기화본':''):p.error||'최신 EXE 미등록'));
      const actions=node('div',null,'sw-actions'),download=f=>api+'/'+p.id+'/'+f.id+'/file';
-     const button=link(latest?'↓ 다운로드':'GitHub에서 받기',latest?download(latest):p.direct);
+     const button=link(latest?(rank(p)<99?'↓ 무설치 EXE':'↓ 다운로드'):'GitHub에서 받기',latest?download(latest):p.direct);
      button.className='sw-download';
      if(!latest){button.target='_blank';button.rel='noopener'}
      const edit=node('button','등록 정보 수정');edit.onclick=()=>openForm(p);
-     actions.append(button,edit);
+     const setup=packages.get(p.id),installer=current(setup);
+     actions.classList.add('ui-actions');
+     if(installer&&latest&&installer.version===latest.version)actions.append(setupLink(setup,installer,'설치형'));
+     actions.append(button);
      const more=node('details');more.append(node('summary','변경 내역 · 이전 버전 ('+history.length+')'));
      more.append(node('p',latest?.notes||'등록된 변경 내역이 없습니다.'));
      if(latest?.digest)more.append(node('code',latest.digest));
@@ -85,7 +107,9 @@
        if(f.digest)more.append(node('code',f.digest));
      }
      const github=link(p.repo+' / '+p.tag+' ↗',p.direct.split('/download/')[0]+'/tag/'+p.tag);
-     github.target='_blank';github.rel='noopener';more.append(github);
+     github.target='_blank';github.rel='noopener';more.append(github,edit);
+     for(const f of setup?.files||[])if(!f.current)
+       more.append(link('설치형 '+metadata(f)+' ↓',api+'/'+setup.id+'/'+f.id+'/file'));
      main.append(more);row.append(icon,main,actions);list.append(row);
    }
    if(!list.childElementCount)list.append(node('p','일치하는 프로그램이 없습니다.'));
@@ -96,7 +120,7 @@
    try{
      programs=await load(true);render();
      const failed=programs.filter(p=>p.error).length;
-     $('swStatus').textContent=programs.length+'개 프로그램 · '+new Date().toLocaleTimeString('ko-KR')+(failed?' · '+failed+'개 조회 실패 · GitHub 로그인 필요':' 확인');
+     $('swStatus').textContent=programs.filter(p=>!p.setupFor).length+'개 프로그램 · '+new Date().toLocaleTimeString('ko-KR')+(failed?' · '+failed+'개 조회 실패 · GitHub 로그인 필요':' 확인');
    }catch(e){$('swStatus').textContent='목록을 갱신하지 못했습니다. '+e.message}
    finally{busy=false;$('swRefresh').disabled=false}
  }

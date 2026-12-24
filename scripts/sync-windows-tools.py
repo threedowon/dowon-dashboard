@@ -15,8 +15,10 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parents[1]
 REPO = 'threedowon/dfesta-japan'
 APPS = ('SceneCast-Editor', 'SceneCast-Player', 'Signal-Tester', 'C1-Studio')
-CURRENT = {app+'.exe' for app in APPS}
-ARCHIVE = re.compile(r'(?:'+'|'.join(map(re.escape, APPS))+r')-\d{1,9}(?:\.\d{1,9}){1,3}\.exe')
+REQUIRED = {app+'.exe' for app in APPS}
+SETUPS = tuple(app+'-Setup' for app in APPS) + ('SceneCast-Setup',)
+CURRENT = REQUIRED | {app+'.exe' for app in SETUPS}
+ARCHIVE = re.compile(r'(?:'+'|'.join(map(re.escape, APPS + SETUPS))+r')-\d{1,9}(?:\.\d{1,9}){1,3}\.exe')
 MANIFEST = 'software-center.json'
 FIELDS = ('id','name','state','size','created_at','digest','label')
 
@@ -60,7 +62,7 @@ def read_release():
         if len(rows)<100:
             break
         page+=1
-    if not CURRENT.issubset(assets):
+    if not REQUIRED.issubset(assets):
         raise RuntimeError('Missing current EXE')
     return assets
 
@@ -134,7 +136,7 @@ def sync(tmp):
     stored={a['digest'] for a in files.values()}
     notes=previous['notes'].copy()
     # Preserve the last known binary even when the publisher only replaces a fixed filename.
-    for name in sorted(CURRENT):
+    for name in sorted(CURRENT.intersection(assets)):
         old=files.get(name)
         if old and old['digest']!=assets[name]['digest']:
             version=old['label'].split()[1]

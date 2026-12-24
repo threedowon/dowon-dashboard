@@ -67,6 +67,17 @@ export async function software(req,env,cors,sessionToken){
  }
  if(req.method!=='GET')return reply({error:'Method'},405);
  const {results:programs}=await db.prepare('SELECT * FROM software_catalog ORDER BY rowid').all();
+ // Serve setup files through the same authenticated download route, with no DB migration.
+ const tools=programs.filter(p=>p.repo==='dfesta-japan'&&p.tag==='windows-tools'&&
+   ['SceneCast-Player.exe','SceneCast-Editor.exe','Signal-Tester.exe','C1-Studio.exe'].includes(p.filename));
+ if(tools.length){
+   const add=(p,id,filename,name,parent)=>{
+     if(!programs.some(x=>x.id===id||x.filename===filename))
+       programs.push({...p,id,filename,name,description:'',setupFor:parent});
+   };
+   for(const p of tools)add(p,p.id+'-setup',p.filename.slice(0,-4)+'-Setup.exe',p.name+' 설치',p.id);
+   add(tools[0],'scenecast-setup','SceneCast-Setup.exe','SceneCast 통합 설치','suite');
+ }
  const groups=new Map(),tokens=new Map();
  const prefix=p=>'software/'+p.repo+'/'+p.tag+'/';
  async function available(p,notes){
@@ -90,13 +101,14 @@ export async function software(req,env,cors,sessionToken){
    return groups.get(key);
  }
  if(path==='/api/software'){
-   return reply(await Promise.all(programs.map(async p=>{
+   const entries=await Promise.all(programs.map(async p=>{
      const base={...p,direct:urlFor(p)+p.filename};
      try{
        const {assets,notes,mirrored}=await get(p);
        return {...base,mirrored,files:filesFor(p,assets,notes)};
      }catch{return {...base,files:[],error:'릴리스 또는 GitHub App 접근 권한을 확인하세요.'};}
-   })));
+   }));
+   return reply(entries.filter(p=>!p.setupFor||p.files.length));
  }
  const match=path.match(/^\/api\/software\/([a-z0-9-]+)\/(\d+)\/file$/);
  const p=programs.find(row=>row.id===match?.[1]);

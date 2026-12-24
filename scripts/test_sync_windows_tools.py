@@ -18,7 +18,7 @@ def asset(name, n):
 
 class MirrorTest(unittest.TestCase):
     def setUp(self):
-        self.files = {name:asset(name,n) for n,name in enumerate(sorted(env['CURRENT']))}
+        self.files = {name:asset(name,n) for n,name in enumerate(sorted(env['REQUIRED']))}
         self.index = dict(assets=list(self.files.values()),notes={})
         self.writes = []
         tmp = tempfile.TemporaryDirectory()
@@ -42,6 +42,16 @@ class MirrorTest(unittest.TestCase):
             sync(self.tmp)
 
     def test_no_change(self):
+        self.run_sync()
+        self.assertEqual(self.writes,[])
+
+    def test_optional_setups(self):
+        for i, name in enumerate(sorted(env['SETUPS']), 20):
+            self.files[name+'.exe']=asset(name+'.exe',i)
+        self.run_sync()
+        self.assertEqual(len(self.writes),6)
+        self.assertEqual(self.writes[-1],'index.json')
+        self.writes.clear()
         self.run_sync()
         self.assertEqual(self.writes,[])
 

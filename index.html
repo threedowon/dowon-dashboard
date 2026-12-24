@@ -247,7 +247,9 @@ html[data-active-page="home"] .side{display:none}
 <section id="softwarePage" data-screen="software" hidden aria-labelledby="softwareTitle">
  <div class="sw-window">
   <header><img src="assets/tab-icons/software.svg" alt=""><h1 id="softwareTitle" tabindex="-1">Software Center</h1><a href="#home" aria-label="홈으로 닫기">×</a></header>
-  <div class="sw-tools"><input type="search" id="swSearch" placeholder="프로그램 검색" aria-label="프로그램 검색"><button id="swRefresh">↻ 새로고침</button><button id="swAdd">＋ 등록</button></div>
+  <div class="sw-brand">SOFTWARE CENTER <span>Windows</span></div>
+  <div id="swSuite" class="ui-section" hidden></div>
+  <div class="sw-tools"><strong>개별 프로그램</strong><input type="search" id="swSearch" placeholder="프로그램 검색" aria-label="프로그램 검색"><button id="swRefresh">↻ 새로고침</button><button id="swAdd">＋ 등록</button></div>
   <div id="swList"></div>
   <footer><span id="swStatus" role="status"></span><a href="https://api.3dowon.com/auth/login" id="swLogin" hidden>로그인</a></footer>
  </div>
@@ -557,9 +559,9 @@ html[data-active-page="home"] .side{display:none}
 <dialog id="pdfBulkTagModal" aria-labelledby="pdfBulkTagTitle"><h2 id="pdfBulkTagTitle">선택한 PDF에 태그 추가</h2><p id="pdfBulkTagNames" class="pdf-bulk-names"></p><form id="pdfBulkTagForm" class="formgrid"><label>추가할 태그<input id="pdfBulkTagInput" required placeholder="예: 설계, 참고자료" maxlength="820"></label><p class="small">쉼표로 구분해주세요. 기존 태그는 유지하고, 중복 태그는 한 번만 추가합니다.</p><p id="pdfBulkTagStatus" role="status" aria-live="polite"></p><div class="tools"><button class="btn" type="button" id="pdfBulkTagCancel">취소</button><button class="btn primary" id="pdfBulkTagConfirm">태그 추가</button></div></form></dialog>
 <dialog id="pdfDeleteModal" aria-labelledby="pdfDeleteTitle"><h2 id="pdfDeleteTitle">PDF를 삭제할까요?</h2><p id="pdfDeleteName" style="overflow-wrap:anywhere"></p><p class="small">자료실 목록과 PDF 파일이 함께 삭제됩니다.<br>이전 파일은 비공개 GitHub 변경 기록에 남습니다.</p><p id="pdfDeleteStatus" role="status" aria-live="polite"></p><div class="tools"><button class="btn" id="pdfDeleteCancel">취소</button><button class="btn danger" id="pdfDeleteConfirm">PDF 삭제</button></div></dialog>
 <dialog id="pdfViewer" aria-labelledby="pdfViewerTitle"><div class="sectionhead"><h2 id="pdfViewerTitle">PDF 보기</h2><button class="btn" id="pdfViewerClose">닫기</button></div><p class="small">미리보기가 표시되지 않으면 파일을 내려받아 열어주세요. <a id="pdfDownload">PDF 다운로드</a></p><iframe id="pdfFrame" title="PDF 미리보기"></iframe></dialog>
-<link rel="stylesheet" href="assets/software.css?v=1">
+<link rel="stylesheet" href="assets/software.css?v=setup-1">
 <link rel="stylesheet" href="assets/ui-system.css?v=icon-spacing-2">
-<script src="assets/software.js?v=2" defer></script>
+<script src="assets/software.js?v=setup-2" defer></script>
 <script src="assets/content-files.js?v=2" defer></script>
 <script src="assets/live-timeline.js?v=2" defer></script>
 <script src="assets/osc-panel.js?v=1" defer></script>
