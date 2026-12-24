@@ -9,7 +9,7 @@ export async function validatePcAssignment(db,pcId,projectId){
 // Prepare first; the caller commits the PC and all programs in one D1 batch.
 export async function prepareProgram(db,input,origin,newPc=null){
  const projectId=input.projectId??'dfesta-japan',contentId=input.contentId??null;
- if(!['player','signal-tester','custom'].includes(input.source)||!identifier(projectId)||(contentId!==null&&!identifier(contentId))||!text(input.label,80)||!input.label.trim())bad('프로젝트·프로그램·장치 이름을 확인하세요.');
+ if(!['player','signal-tester','c1-studio','custom'].includes(input.source)||!identifier(projectId)||(contentId!==null&&!identifier(contentId))||!text(input.label,80)||!input.label.trim())bad('프로젝트·프로그램·장치 이름을 확인하세요.');
  const project=await db.prepare('SELECT * FROM operation_projects WHERE id=?').bind(projectId).first();
  if(!project)bad('프로젝트를 찾을 수 없습니다.');
  if(project.archived_at)bad('운영 종료된 프로젝트입니다. 설정에서 다시 열어주세요.');
@@ -17,14 +17,15 @@ export async function prepareProgram(db,input,origin,newPc=null){
  if(contentId&&!content)bad('선택한 프로젝트의 콘텐츠를 찾을 수 없습니다.');
  const pcId=input.pcId??null;
  if(!newPc||newPc.id!==pcId||newPc.project_id!==projectId)await validatePcAssignment(db,pcId,projectId);
- const defaults={player:['Player','체험 재생'],'signal-tester':['Signal Tester','신호·센서'],custom:['','']};
+ const defaults={player:['Player','체험 재생'],'signal-tester':['Signal Tester','신호·센서'],'c1-studio':['C1 Studio','공간 감지'],custom:['','']};
  const programName=input.programName??defaults[input.source][0],programRole=input.programRole??defaults[input.source][1];
  if(!text(programName,80)||!programName.trim()||!text(programRole,80))bad('프로그램 이름을 확인하세요.');
  const counts=input.countsExperiences??(input.source==='player'&&!!project.track_experiences);
- if(typeof counts!=='boolean'||(input.source==='signal-tester'&&counts))bad('Signal Tester는 체험 횟수를 집계하지 않습니다.');
+ if(typeof counts!=='boolean'||(['c1-studio','signal-tester'].includes(input.source)&&counts))bad('센서 프로그램은 체험 횟수를 집계하지 않습니다.');
  if(!text(input.location||'',160))bad('설치 위치를 확인하세요.');
  const id=crypto.randomUUID(),token=newToken();
- const statement=db.prepare('INSERT INTO operation_devices(id,source,project_id,content_id,label,token_hash,created_at,program_name,program_role,counts_experiences,location,pc_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,input.source,projectId,contentId,input.label.trim(),await sha(token),new Date().toISOString(),programName.trim(),programRole.trim(),counts?1:0,(input.location||'').trim(),pcId);
+ const c1=input.source==='c1-studio';
+ const statement=db.prepare('INSERT INTO operation_devices(id,source,project_id,content_id,label,token_hash,created_at,program_name,program_role,counts_experiences,location,pc_id,app_id,c1_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,c1?'custom':input.source,projectId,contentId,input.label.trim(),await sha(token),new Date().toISOString(),programName.trim(),programRole.trim(),counts?1:0,(input.location||'').trim(),pcId,c1?'c1-studio':null,c1?'{}':null);
  return {statement,connection:{version:1,deviceId:id,source:input.source,projectId,projectName:project.name,contentId,contentName:content?.name||null,programName:programName.trim(),programRole:programRole.trim(),experienceEnabled:counts,label:input.label.trim(),pcId,endpoint:origin,token}};
 }
 

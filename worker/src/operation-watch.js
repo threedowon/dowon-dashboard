@@ -82,7 +82,10 @@ export function heartbeatStatements(db,device,h,monitor,now) {
  if(version)statements.push(db.prepare(`INSERT INTO operation_history(project_id,content_id,pc_id,pc_name,device_id,program_name,at,kind,code,message)
   SELECT project_id,content_id,pc_id,(SELECT name FROM operation_pcs WHERE id=operation_devices.pc_id),id,program_name,?,'normal','program.version',
   '버전 변경  v'||app_version||' → v'||? FROM operation_devices WHERE app_id IS ? AND app_version<>? AND ${guard}`).bind(iso,version,appId,version,...args));
- statements.push(db.prepare('UPDATE operation_devices SET app_id=?,app_version=?,last_seen=?,mode=?,boot_id=?,lifecycle_state=?,heartbeat_seq=?,monitor_ready=?,monitor_planned=?,monitor_runs=? WHERE '+guard).bind(appId,version,iso,h.mode,h.bootId,h.state||null,seq,monitor?.ready??null,monitor?.planned??null,monitor?.ruleRuns??null,...args));
+ if(device.source==='c1-studio'){
+  statements.push(db.prepare('UPDATE operation_devices SET c1_status=? WHERE '+guard).bind(JSON.stringify(h.c1),...args));
+ }
+ statements.push(db.prepare('UPDATE operation_devices SET opening_checks=?,app_id=?,app_version=?,last_seen=?,mode=?,boot_id=?,lifecycle_state=?,heartbeat_seq=?,monitor_ready=?,monitor_planned=?,monitor_runs=? WHERE '+guard).bind(JSON.stringify(h.checks??h.playerReady??null),appId,version,iso,h.mode,h.bootId,h.state||null,seq,monitor?.ready??null,monitor?.planned??null,monitor?.ruleRuns??null,...args));
  statements.push(db.prepare('INSERT OR IGNORE INTO operation_seen_boots(device_id,boot) SELECT id,boot_id FROM operation_devices WHERE id=? AND boot_id=?').bind(device.id,h.bootId));
  return statements;
 }

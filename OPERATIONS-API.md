@@ -160,3 +160,17 @@ PC 응답 감시와 개장 전 요약에도 공통 서식을 적용하며 요약
 기존 heartbeat에 선택 필드 `appId`, `appVersion`을 추가합니다. 예를 들어 Player는 `"appId":"scenecast-player","appVersion":"1.1.35"`를 전송합니다. 버전은 v 접두어 없이 점으로 구분한 숫자 2~4구간이며 각 구간은 최대 9자리입니다. 수신 서버는 등록된 source가 player이면 scenecast-player, signal-tester이면 signal-tester로 고정합니다. custom 프로그램은 Software Center의 등록 ID를 사용합니다. 버전이 없거나 잘못되면 기존 로그 처리를 유지하고 버전을 미보고로 표시합니다.
 
 운영 순서는 [DFESTA 배포 연동 요청](DFESTA-SOFTWARE-PROMPT.md)을 참고하세요. Software Center는 로그인한 사용자에게만 threedowon 소유 저장소에서 등록한 태그의 EXE를 제공합니다. GitHub App으로 조회할 수 없는 DFESTA 릴리스는 비공개 R2 동기화본을 사용합니다. 릴리스 후 [Software Center Actions](SOFTWARE-CENTER.md)가 정기 또는 수동·배포 요청으로 파일을 확인합니다. 이전 버전은 기존 동기화본 및 GitHub의 버전별 EXE에서 가져옵니다. 다른 저장소를 등록할 때는 GitHub App 설치 범위에 해당 저장소가 있어야 서버가 메타데이터를 조회할 수 있습니다. 없으면 GitHub 계정으로 직접 다운로드합니다.
+
+## 오픈 전 점검
+
+Operations 기기 현황의 오픈 전 점검은 최근 프로그램 보고를 PC별로 표시합니다. 다시 점검은 서버의 최신 상태를 조회합니다. 물리적 조명 점등과 영상 출력은 현장에서 직접 확인하며, 체크는 현장 날짜와 프로젝트, 콘텐츠, PC, 프로그램 목록별로 현재 브라우저에 저장됩니다.
+
+- Signal Tester의 heartbeat.checks는 최대 64개입니다. DMX는 kind=dmx, name(장치), ready(포트 연결)를 사용합니다. Zone은 kind=zone, name(OSC 경로), port, ready, fault(센서 판정 보류), ageMs(최근 수신 경과 밀리초 또는 null)를 사용합니다. 보고 시점에 3초 이상 경과한 신호는 지연으로 표시합니다.
+- Player의 heartbeat.playerReady는 콘텐츠 준비 여부입니다. 구형 프로그램에서 누락되면 미보고로 표시합니다.
+- C1의 heartbeat.c1은 선택적으로 port와 background를 포함합니다. 개별 추적 좌표는 Dashboard로 보내지 않습니다.
+
+## C1 Studio 독립 등록
+
+프로그램 등록에서 C1 Studio를 선택합니다. 연결 파일과 이벤트의 `source`, heartbeat의 `appId`는 모두 `c1-studio`입니다. 프로그램마다 독립된 deviceId와 키를 사용하고 체험 횟수 집계는 비활성화합니다. 내부 DB는 기존 custom 행과 비어 있지 않은 c1_status 열로 구분합니다. 등록, 조회, 재발급은 동일한 장치 ID를 유지합니다.
+
+기존 heartbeat에 `c1`을 포함합니다. 예시는 `{"state":"receiving","hz":10,"osc":"active","zones":[{"name":"Zone 1","occupied":true}]}`입니다. heartbeat.state는 프로그램의 running 또는 stopped이며 c1.state는 센서 상태입니다. 현재 부팅과 순번을 확인한 최신 보고만 저장합니다. 스캔 중에만 Zone 점유를 표시하고 응답이 끊기면 마지막 점유 상태를 숨깁니다. 센서 및 OSC 오류·복구는 기존 error와 recovered 이벤트를 사용합니다.

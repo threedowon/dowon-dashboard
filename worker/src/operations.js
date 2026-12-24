@@ -93,6 +93,32 @@ export async function operationsNative(req,env,ctx){
   const input=await body(req);if(!Array.isArray(input.events)||input.events.length>40)fail('Send at most 40 events');
   if(!input.heartbeat||!uuid.test(input.heartbeat.bootId)||!text(input.heartbeat.mode,40))fail('Invalid heartbeat');
   if((input.heartbeat.state!==undefined||input.heartbeat.sequence!==undefined)&&(!['running','stopped'].includes(input.heartbeat.state)||!Number.isSafeInteger(input.heartbeat.sequence)||input.heartbeat.sequence<0))fail('Invalid heartbeat lifecycle');
+  if(device.c1_status!==null){
+    device.source='c1-studio';
+    const h=input.heartbeat,c=h.c1;
+    if(h.appId!=='c1-studio'||!['running','stopped'].includes(h.state)||!c||
+       !['receiving','stopped','waiting','connecting','stale','reconnecting','error','simulation'].includes(c.state)||
+       !['off','active','waiting','error'].includes(c.osc)||!Number.isFinite(c.hz)||c.hz<0||c.hz>1000||
+       !Array.isArray(c.zones)||c.zones.length>256||
+       c.zones.some(z=>!z||!text(z.name,128)||typeof z.occupied!=='boolean'))fail('Invalid C1 status');
+    if(c.port!==undefined && (typeof c.port!=='string'||!/^COM[0-9]{1,8}$/.test(c.port)))fail('Invalid C1 port');
+    if(c.background!==undefined && typeof c.background!=='boolean')fail('Invalid background');
+    h.c1={port:c.port,background:c.background,state:c.state,hz:c.hz,osc:c.osc,zones:c.zones.map(({name,occupied})=>({name,occupied}))};
+  }
+  const {checks,playerReady}=input.heartbeat;
+  if(playerReady!==undefined && (device.source!=='player'||typeof playerReady!=='boolean'))fail('Invalid player readiness');
+  if(checks!==undefined){
+    if(device.source!=='signal-tester'||!Array.isArray(checks)||checks.length>64)fail('Invalid opening checks');
+    input.heartbeat.checks=checks.map(row=>{
+      if(!row||!text(row.name,64)||typeof row.ready!=='boolean')fail('Invalid check');
+      const {kind,name,ready,ageMs,port,fault}=row;
+      if(kind==='dmx')return {kind,name,ready};
+      if(kind!=='zone'||!/^\/zone[0-9]{1,8}\/detected$/.test(name)||typeof fault!=='boolean'||
+         !Number.isInteger(port)||port<0||port>65535||
+         !(ageMs===null||(Number.isSafeInteger(ageMs)&&ageMs>=0)))fail('Invalid zone check');
+      return {kind,name,ready,ageMs,port,fault};
+    });
+  }
   const monitor=input.heartbeat.monitor;
   if(monitor!==undefined && (device.source!=='signal-tester'||!monitor||!['ready','planned','ruleRuns'].every(k=>Number.isSafeInteger(monitor[k])&&monitor[k]>=0)||monitor.ready>monitor.planned))fail('Invalid monitor counts');
   const launches=input.launches===undefined?[]:input.launches;

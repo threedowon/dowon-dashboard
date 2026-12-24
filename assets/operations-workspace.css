@@ -324,7 +324,28 @@ html[data-active-page=operations] .main{max-width:none;padding:0!important;margi
  & #opsStatStrip>:nth-child(3) svg {color:#ad6e10}
  & #opsPcTools {display:flex;align-items:center;justify-content:space-between;gap:var(--ui-space-1);padding-block:var(--ui-page)}
  & #opsPcTools #opsScopeBar, & #opsShell #opsScopeBar {display:flex;align-items:center;flex-wrap:wrap;gap:var(--ui-space-2);margin:0;min-width:0}
- & #opsPcTools #opsScopeBar {flex:0 1 auto}
+ & #opsPcTools #opsScopeBar {flex:0 1 auto;margin-right:auto}
+ & #opsPcTools {flex-wrap:wrap}
+ & #opsOpening[hidden], & #opsPcGroups[hidden], & .ops-device-layout[hidden] {display:none!important}
+ & #opsCheckTabs .btn[aria-pressed=true] {background:var(--ops-accent,#cbd97e)!important;color:var(--ops-ink)!important}
+ & #opsOpening header, & #opsOpening .ops-footnote, & #opsOpening label {display:flex;align-items:center;flex-wrap:wrap;gap:var(--ui-space-2)}
+ & #opsOpening label {gap:var(--ui-space-1);cursor:pointer}
+ & #opsOpening .ops-footnote {border-top:1px solid var(--ui-line);padding:var(--ui-space-2)}
+ & #opsOpening input {width:var(--ui-space-2);height:var(--ui-space-2)}
+ & #opsOpening table {min-width:720px}
+ & #opsOpening :is(td,th) {width:auto;text-align:left;padding:var(--ui-space-2);white-space:normal;overflow-wrap:anywhere}
+ & #opsOpening :is(td,th):last-child {width:33%}
+ & #opsOpening .ops-scroll {overflow-x:auto}
+ & #opsPcTools .monitor-title {display:none!important}
+ @media(max-width:760px) {
+  & #opsOpening table, & #opsOpening tbody {display:block!important;min-width:0;width:100%;box-sizing:border-box}
+  & #opsOpening thead {display:none}
+  & #opsOpening tr.ops-device {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--ui-space-1);padding:var(--ui-space-row) var(--ui-space-2);border-block-start:1px solid var(--ui-line)}
+  & #opsOpening tr.ops-device td {display:block;width:auto!important;min-width:0;max-width:none;padding:0;border:0}
+  & #opsOpening tr.ops-device td:nth-child(3) {grid-area:1 / 2;justify-self:end}
+  & #opsOpening tr.ops-device td:nth-child(4) {text-align:right}
+  & #opsOpening tr.ops-device td:last-child {grid-column:1/-1;color:var(--ops-muted)}
+ }
  & #opsShell #opsContentScopeLabel {margin:0;min-width:0;max-width:100%}
  & #opsContentScope {background:#fff18a;border:0;font-weight:600;max-width:100%;min-height:var(--ui-control);padding-inline:var(--ui-space-2);font-size:var(--ui-field)}
  & #opsDateLabel {order:3;margin-left:auto}

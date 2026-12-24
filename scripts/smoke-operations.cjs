@@ -18,6 +18,9 @@ sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0013_pc_content.sql')
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0014_pc_pairing.sql'),'utf8'));
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0015_operation_history.sql'),'utf8'));
 sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0016_pc_maintenance.sql'),'utf8'));
+sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0017_osc_tests.sql'),'utf8'));
+sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0018_c1_status.sql'),'utf8'));
+sql.exec(fs.readFileSync(path.join(root,'worker/migrations/0019_opening_checks.sql'),'utf8'));
 const wrap=(q,p=[])=>({bind:(...v)=>wrap(q,v),first:async()=>sql.prepare(q).get(...p)||null,all:async()=>({results:sql.prepare(q).all(...p)}),run:async()=>({meta:sql.prepare(q).run(...p)})});
 const db={prepare:wrap,batch:async statements=>{sql.exec('BEGIN');try{const r=[];for(const s of statements)r.push(await s.all());sql.exec('COMMIT');return r;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -43,7 +46,7 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
   }
   const url=new URL(req.url,'http://localhost'),file=path.resolve(root,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));
   if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
-  try{const types={'.js':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream'});res.end(fs.readFileSync(file));}catch{res.writeHead(404).end();}
+  try{const data=fs.readFileSync(file),types={'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream'});res.end(data);}catch{res.writeHead(404).end();}
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const port=server.address().port;
  await app.whenReady();session.defaultSession.webRequest.onBeforeRequest((details,callback)=>callback({cancel:!details.url.startsWith('http://127.0.0.1:'+port)&&!details.url.startsWith('data:')&&!details.url.startsWith('blob:')}));
@@ -56,7 +59,7 @@ const timeout=setTimeout(()=>{console.error('Dashboard smoke timeout');app.exit(
  const wait=async check=>{for(let i=0;i<150;i++){if(await run(check))return;await delay(40);}throw Error('UI state not reached: '+check);};
  const click=async selector=>{assert.equal(await run(`document.querySelector(${JSON.stringify(selector)})?.checkVisibility()`),true,'click target must be visible: '+selector);return run(`document.querySelector(${JSON.stringify(selector)}).click()`);};
  const shot=async suffix=>{if(process.env.OPERATIONS_SCREENSHOT){await run('window.scrollTo(0,0);new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');await delay(100);fs.writeFileSync(process.env.OPERATIONS_SCREENSHOT.replace('.png',suffix+'.png'),(await win.webContents.capturePage()).toPNG());}};
- const page=async name=>{await wait(`document.querySelector('[data-ops-screen="${name}"]').checkVisibility()`);assert.equal(await run("document.querySelectorAll('[data-ops-screen]:not([hidden])').length"),1);};
+ const page=async name=>{await wait(`document.querySelector('[data-ops-screen="${name}"]').checkVisibility()`);assert.deepEqual(await run("Array.from(document.querySelectorAll('[data-ops-screen]:not([hidden])'),el=>el.id)"),name==='program'?['opsProgramsPage','opsProgramPage']:[await run("document.querySelector('[data-ops-screen="+name+"]').id")]);};
  assert.doesNotMatch(await run('document.title'),/프로젝트 현황/,'operations must not replace another page title');await run("location.hash='operations'");
  await wait("document.querySelectorAll('#opsProjects .ops-project-card').length===1");await page('projects');
  assert.equal(await run("document.querySelector('#opsPageNav,#opsDeviceMetrics,#opsDeviceFilterMenu')"),null);
@@ -212,7 +215,7 @@ await page('programs');await run("document.getElementById('opsContentScope').val
  assert.equal(await run("document.documentElement.scrollWidth<=window.innerWidth"),true,'mobile live log must fit');
  await run("const el=document.getElementById('opsLiveDelay');el.value='unknown';el.dispatchEvent(new Event('change'))");
  assert.match(await run("document.querySelector('#opsLiveRows').innerText"),/미확인/);
- await click('#opsPause');assert.equal(await run("document.querySelector('#opsPause').textContent"),'다시 시작');
+ await click('#opsPause');assert.equal(await run("document.querySelector('#opsPause').textContent"),'▷다시 시작');
  await click('#opsBackToList');await page('programs');
  await click('.pc-settings');await delay(300);await shot('-pc-settings');assert.equal(await run("document.querySelector('.pc-count').textContent"),'1');
  await click('.ops-maint [role=switch]');

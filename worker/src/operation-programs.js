@@ -1,7 +1,7 @@
 import {reissueConnection} from './operation-enrollment.js';
 import {validatePcAssignment} from './operation-pcs.js';
 import {withConnection} from './operation-connection.js';
-const fields=`d.pc_id,d.id IN (SELECT id FROM operation_muted_programs) AS pc_maintenance,d.id,d.source,d.app_id,d.app_version,d.project_id,d.content_id,d.label,d.program_name,d.program_role,d.location,d.counts_experiences,d.created_at,d.revoked,d.archived_at,d.last_seen,d.mode,d.boot_id,d.lifecycle_state,d.heartbeat_seq,d.maintenance_until,d.maintenance_reason,d.monitor_ready,d.monitor_planned,d.monitor_runs`;
+const fields=`d.pc_id,d.id IN (SELECT id FROM operation_muted_programs) AS pc_maintenance,d.id,CASE WHEN d.c1_status IS NOT NULL THEN 'c1-studio' ELSE d.source END AS source,d.c1_status,d.opening_checks,d.app_id,d.app_version,d.project_id,d.content_id,d.label,d.program_name,d.program_role,d.location,d.counts_experiences,d.created_at,d.revoked,d.archived_at,d.last_seen,d.mode,d.boot_id,d.lifecycle_state,d.heartbeat_seq,d.maintenance_until,d.maintenance_reason,d.monitor_ready,d.monitor_planned,d.monitor_runs`;
 export const programFields=fields;
 export const currentIncidentsSQL=`SELECT i.*,json_extract(e.body,'$.connection') AS connection,r.note,coalesce(r.revision,0) AS revision FROM operation_current_incidents i LEFT JOIN operation_events e ON e.device_id=i.device_id AND e.id=i.id LEFT JOIN operation_incident_reviews r ON r.device_id=i.device_id AND r.episode_id=i.episode_id`;
 export function programStatus(d,now=Date.now()){
@@ -40,7 +40,7 @@ export async function programAdmin(route,req,db,readBody){
   const content=input.contentId===undefined?d.content_id:input.contentId;
   if(content!==null&&(!valid(content,80)||!await db.prepare('SELECT id FROM operation_contents WHERE project_id=? AND id=?').bind(d.project_id,content).first()))bad('프로젝트의 콘텐츠를 선택하세요.');
   const counts=input.countsExperiences??!!d.counts_experiences;
-  if(typeof counts!=='boolean'||(counts&&d.source==='signal-tester'))bad('체험 횟수 집계 설정을 확인하세요.');
+  if(typeof counts!=='boolean'||(counts&&['signal-tester','c1-studio'].includes(d.source)))bad('체험 횟수 집계 설정을 확인하세요.');
   if(!valid(input.programName,80)||!input.programName.trim()||!valid(input.label,80)||!input.label.trim()||!valid(input.programRole,80)||!valid(input.location,160))bad('이름·역할·설치 위치를 확인하세요.');
   if(input.pcId!==undefined)await validatePcAssignment(db,input.pcId,d.project_id);
   await db.prepare('UPDATE operation_devices SET program_name=?,program_role=?,label=?,location=?,content_id=?,counts_experiences=?,pc_id=? WHERE id=? AND revoked=0').bind(input.programName.trim(),input.programRole.trim(),input.label.trim(),input.location.trim(),content,counts?1:0,input.pcId===undefined?d.pc_id:input.pcId,d.id).run();

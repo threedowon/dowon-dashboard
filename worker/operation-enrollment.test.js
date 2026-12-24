@@ -77,3 +77,45 @@ test('only signed in viewers on the sending PC receive committed live deltas, on
  await reader.cancel();
  assert.equal((await send(3)).debugFeed,undefined);
 });
+
+test('Opening checks validate source, preserve sequence and discard stale readiness',async t=>{
+ const f=fixture(t);
+ for(const source of ['player','signal-tester']){
+  const d=await (await f.admin('devices',{source,label:'PC',projectId:'dfesta-japan'})).json();
+  const h={bootId:crypto.randomUUID(),mode:'running',state:'running',sequence:3};
+  const send=heartbeat=>operationsNative(post('/native/operations/events',{events:[],heartbeat},{authorization:'Bearer '+d.token}),f.env);
+  const checks=[{kind:'zone',name:'/zone1/detected',port:8001,ready:true,fault:false,ageMs:150},{kind:'dmx',name:'COM6',ready:true}];
+  const extra=source==='player'?{playerReady:true}:{checks};
+  const read=()=>JSON.parse(f.db.sql.prepare('SELECT opening_checks FROM operation_devices WHERE id=?').get(d.deviceId).opening_checks);
+  assert.equal((await send({...h,checks,playerReady:true})).status,400);
+  assert.equal((await send({...h,checks:[{...checks[0],ageMs:-1}]})).status,400);
+  assert.equal((await send({...h,...extra})).status,200);
+  await send({...h,sequence:2});
+  assert.deepEqual(read(),source==='player'?true:checks);
+  await send({...h,sequence:4,state:'stopped'});
+  assert.equal(read(),null);
+ }
+});
+
+test('C1 enrolls separately, validates telemetry, guards sequence and rotates credentials',async t=>{
+ const f=fixture(t),input={source:'c1-studio',label:'Entrance',projectId:'dfesta-japan'};
+ assert.equal((await f.admin('devices',{...input,countsExperiences:true})).status,400);
+ const d=await (await f.admin('devices',input)).json();
+ assert.equal(d.source,'c1-studio');
+ const h={bootId:crypto.randomUUID(),mode:'receiving',state:'running',sequence:2,appId:'c1-studio',appVersion:'20261219.123948',
+  c1:{state:'receiving',hz:10,osc:'active',port:'COM9',background:true,zones:[{name:'Zone 1',occupied:true}]}};
+ const send=(heartbeat,events=[])=>operationsNative(post('/native/operations/events',{events,heartbeat},{authorization:'Bearer '+d.token}),f.env);
+ assert.equal((await send({...h,appId:'signal-tester'})).status,400);
+ assert.equal((await send({...h,c1:{...h.c1,hz:-1}})).status,400);
+ const e={id:crypto.randomUUID(),at:new Date().toISOString(),bootId:h.bootId,kind:'error',code:'sensor-data',message:'stale',target:'C1',source:d.source,contentId:null,deviceId:d.deviceId,projectId:d.projectId};
+ assert.deepEqual((await (await send(h,[e])).json()).accepted,[e.id]);
+ await send({...h,sequence:1,c1:{...h.c1,hz:0}});
+ const read=()=>f.db.sql.prepare('SELECT * FROM operation_devices WHERE id=?').get(d.deviceId);
+ assert.deepEqual(JSON.parse(read().c1_status),h.c1);
+ assert.equal(read().app_version,h.appVersion);
+ await send({...h,sequence:3,state:'stopped'});
+ assert.equal(read().lifecycle_state,'stopped');
+ const next=await (await f.admin('program-connection',{deviceId:d.deviceId,projectId:d.projectId})).json();
+ assert.equal(next.source,d.source);
+ assert.equal((await send(h)).status,401);
+});
