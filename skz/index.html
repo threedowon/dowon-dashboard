@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <title>SKZ · 전시 공간 시뮬레이터</title>
-<link rel="stylesheet" href="studio.css?v=4">
+<link rel="stylesheet" href="studio.css?v=5">
 <link rel="stylesheet" href="../assets/ui-system.css">
 <body>
 <div id="gate" role="status"><strong>SKZ</strong><span>영상을 준비하고 있어요…</span><button type="button" class="btn" hidden>다시 시도</button></div>
@@ -62,6 +62,11 @@
  </div>
 </section>
 <aside data-pane="adjust">
+ <div id="compareBar" class="group" role="group" aria-label="네 화면의 눈높이 비교">
+  <button data-mode="base" aria-pressed="false">실물 기준</button>
+  <button data-mode="bottom" aria-pressed="false">하단 여백 제거</button>
+  <button data-mode="manual" aria-pressed="false">내 설정</button>
+ </div>
  <div id="paneSwitch" class="group" role="group" aria-label="화면 설정">
   <button id="adjustTab" aria-pressed="true" aria-controls="adjustPane">크기 · 위치</button>
   <button id="memberTab" aria-pressed="false" aria-controls="memberPane">멤버 · 영상</button>
@@ -76,15 +81,15 @@
  </div>
  <hr>
  <div id="adjustPane">
- <div class="row"><h2>실물 크기 맞춤</h2><button id="link" aria-pressed="false" data-ico="link">전체 적용</button></div>
- <div id="presets" class="group"><button id="life">실물 기준 (추정)</button><button id="cover">화면 채우기</button></div>
+ <div class="row"><h2>화면별 조절</h2><button id="link" aria-pressed="false" data-ico="link">전체 적용</button></div>
+ <div id="presets" class="group"><button id="life">기준값 복원</button><button id="cover">화면 채우기</button></div>
  <p id="reference" aria-live="polite"></p>
  <div id="sliders"></div>
- <p id="note">눈높이는 바닥에서 눈까지의 거리예요. 공개 추정 키에서 11.5cm를 뺀 값으로, 신발 굽은 제외했어요. 자세에 따라 화면 속 눈 위치는 달라져요.</p>
+ <p id="note">비교 버튼은 네 화면에 함께 적용돼요. 하단 여백 제거는 인물 크기를 유지하고 영상만 내려요. 위쪽 여백은 늘어납니다. 실물 기준은 추정 키에서 11.5cm를 뺀 눈높이예요.</p>
  </div>
  </div>
 </aside>
 </main>
 <div id="toast" role="status"></div>
-<script src="clips.js?v=4"></script><script src="studio.js?v=4"></script>
+<script src="clips.js?v=5"></script><script src="studio.js?v=5"></script>
 </body></html>

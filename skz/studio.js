@@ -65,9 +65,27 @@ try{
  if(valid(saved))state=saved;
  else if(valid(old))state=old.map(s=>fresh(s.id));
 }catch{}
+// For a shared eye level across takes, choose the highest 5 mm step
+// that still covers the bottom of the glass for every clip of a member.
+const lowerEye={};
+const glassBottom=2067-1434;
+for(const [id,[,cy,unit,eye]] of Object.entries(clips)){
+ const limit=glassBottom+(1120-cy)*unit;
+ lowerEye[id[0]]=Math.min(lowerEye[id[0]]??eye,5*Math.floor(limit/5));
+}
+let manual=state.map(s=>({...s}));
+const requested=new URLSearchParams(location.search).get('compare');
+let comparison=['base','bottom'].includes(requested)?requested:'manual';
+function preset(id){
+ const s=fresh(id);
+ if(comparison==='bottom')s.height=lowerEye[id[0]];
+ return s;
+}
+if(comparison!=='manual')state=state.map(s=>preset(s.id));
 let saveTimer;
 function persist(){
  clearTimeout(saveTimer);
+ if(comparison!=='manual')return;
  try{localStorage.setItem(key,JSON.stringify(state))}catch{}
 }
 window.addEventListener('pagehide',persist);
@@ -156,7 +174,7 @@ names.forEach((name,i)=>{
  const b=document.createElement('button');b.innerHTML='<img alt="" src="'+posters[(i+1)+'-1']+'"><span>'+name+'</span><b>✓</b>';
  b.onclick=()=>replace((i+1)+'-1');$('members').append(b);
 });
-function replace(id){if(state[selected].id===id)return;state[selected]=fresh(id);change(selected);persist();select(selected)}
+function replace(id){if(state[selected].id===id)return;state[selected]=preset(id);change(selected);persist();select(selected)}
 function select(i){
  selected=i;
  const id=state[i].id;
@@ -169,7 +187,23 @@ function select(i){
  $('playing').textContent=pad(i+1)+'  ·  '+nameOf(id)+'  /  영상 '+pad(id[2]);
  controls();tick();
 }
+// Compare in place. Only an actual clip change may replace a video source.
+const modeButtons=all('#compareBar button');
+for(const button of modeButtons)button.onclick=()=>{
+ const next=button.dataset.mode;
+ if(comparison===next)return;
+ if(comparison==='manual'){
+  persist();
+  manual=state.map(s=>({...s}));
+ }
+ comparison=next;
+ const previous=state;
+ state=next==='manual'?manual.map(s=>({...s})):previous.map(s=>preset(s.id));
+ state.forEach((s,i)=>s.id===previous[i].id?position(i):change(i));
+ select(selected);
+};
 function group(fn,dragging=false){
+ comparison='manual';
  state.forEach((s,i)=>{if(i===selected||linked){fn(s,i);position(i)}});
  controls();
  if(dragging){clearTimeout(saveTimer);saveTimer=setTimeout(persist,180)}
@@ -179,7 +213,11 @@ function fill(s){const [,cy,u]=clips[s.id];s.scale=Math.ceil(100*1434/1120/u);s.
 function controls(){
  const s=state[selected];
  const stature=estimatedStatureMM[Number(s.id[0])-1];
- $('reference').textContent=nameOf(s.id)+' · 추정 키 '+stature/10+'cm · 기준 눈높이 '+clips[s.id][3]/10+'cm';
+ for(const button of modeButtons)press(button,button.dataset.mode===comparison);
+ const base=clips[s.id][3],drop=base-s.height;
+ $('reference').textContent=comparison==='manual'
+  ?nameOf(s.id)+' · 추정 키 '+stature/10+'cm · 기준 눈높이 '+base/10+'cm'
+  :nameOf(s.id)+' · 눈높이 '+s.height/10+'cm · '+(drop?drop/10+'cm 내림':'실물 기준 (추정)')+' · 4화면';
  for(const [k] of fields){const r=$(k);if(r.valueAsNumber!==s[k])r.value=s[k];$(k+'Num').value=s[k];paintTrack(r)}
  const fitted={...s};fill(fitted);
  press($('life'),s.scale===100&&s.height===clips[s.id][3]&&!s.shift);
@@ -213,11 +251,11 @@ $('reset').onclick=()=>{$('life').click()};
 $('life').onclick=()=>group(s=>Object.assign(s,fresh(s.id)));
 $('cover').onclick=()=>group(fill);
 function setGroup(list){state=list;state.forEach((_,i)=>change(i,2.1+i*.6));select(selected);persist()}
-$('next').onclick=()=>setGroup(names.map((_,i)=>String(i+1)).filter(id=>!state.some(s=>s.id[0]===id)).slice(0,4).map(id=>fresh(id+'-1')));
-$('shuffle').onclick=()=>{const pool=names.map((_,i)=>i+1);const order=[];for(let i=0;i<4;i++){const id=pool.splice(Math.floor(Math.random()*pool.length),1)[0];order.push(fresh(id+'-'+(1+Math.floor(Math.random()*(id===1?3:2)))))}setGroup(order)};
+$('next').onclick=()=>setGroup(names.map((_,i)=>String(i+1)).filter(id=>!state.some(s=>s.id[0]===id)).slice(0,4).map(id=>preset(id+'-1')));
+$('shuffle').onclick=()=>{const pool=names.map((_,i)=>i+1);const order=[];for(let i=0;i<4;i++){const id=pool.splice(Math.floor(Math.random()*pool.length),1)[0];order.push(preset(id+'-'+(1+Math.floor(Math.random()*(id===1?3:2)))))}setGroup(order)};
 $('save').onclick=()=>{const link=document.createElement('a');const blob=new Blob([JSON.stringify({wall:[5900,2600],panelBottom:595,monitor:[824,1434],frame:[866,1510],displays:state.map(s=>({...s,member:nameOf(s.id),mmPerVideoPixel:clips[s.id][2]*s.scale/100}))},null,2)],{type:'application/json'});link.href=URL.createObjectURL(blob);link.download='SKZ-wall.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)};
 $('load').onclick=()=>$('file').click();
-$('file').onchange=async e=>{try{const input=JSON.parse(await e.target.files[0].text()).displays;if(!valid(input))throw Error();setGroup(input.map(({id,scale,height,shift})=>({id,scale,height,shift})));tell('화면 설정을 불러왔어요.')}catch{tell('SKZ 설정 파일을 확인해 주세요.')}e.target.value=''};
+$('file').onchange=async e=>{try{const input=JSON.parse(await e.target.files[0].text()).displays;if(!valid(input))throw Error();comparison='manual';setGroup(input.map(({id,scale,height,shift})=>({id,scale,height,shift})));tell('화면 설정을 불러왔어요.')}catch{tell('SKZ 설정 파일을 확인해 주세요.')}e.target.value=''};
 function playback(on){playing=on;videos.forEach(v=>on?run(v):v.pause());$('play').innerHTML=ico(on?'pause':'play');$('play').setAttribute('aria-label',on?'모두 일시 정지':'모두 재생');document.body.classList.toggle('paused',!on)}
 function pause(){playback(false)}
 function updateTransport(){
@@ -264,11 +302,11 @@ function camera(){
  const w=stage.clientWidth,h=stage.clientHeight;
  if(!w||!h)return;
  const immersive=document.body.classList.contains('immersive');
- const available=compact&&!immersive?Math.max(h-38,1):h;
+ const available=immersive?Math.max(h-58,1):compact?Math.max(h-38,1):h;
  const aspect=w/h,fit=Math.min(w/6420,available/(immersive||compact?2840:3180));
  const distance=4750,angle=-view*.46;
  const scale=fit*zoom*(1-Math.abs(view)*.102);
- const center=compact?available*.5:h*.5-(aspect>1.6?16:10),eye=clamp(center-260*scale,0,h);
+ const center=compact||immersive?available*.5:h*.5-(aspect>1.6?16:10),eye=clamp(center-260*scale,0,h);
  projection.style.perspective=distance*scale+'px';projection.style.perspectiveOrigin=(w/2)+'px '+eye+'px';
  room.style.left=(w/2-2950*unitPx+pan)+'px';room.style.top=(center-1300*unitPx)+'px';
  const projectionScale=scale/unitPx;

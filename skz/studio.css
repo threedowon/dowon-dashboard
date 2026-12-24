@@ -33,7 +33,7 @@ aside{min-width:0;overflow-y:auto;background:var(--panel);padding:18px 21px;bord
  main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(210px,37dvh,440px) minmax(0,1fr);min-height:0;height:auto}
  .left{min-height:0;height:auto;grid-template-rows:38px minmax(0,1fr) 52px}
  .camera{bottom:1px;scale:.8;transform-origin:left}
- aside{display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:0;overflow:hidden;border:0;padding:var(--ui-space-1) var(--ui-space-2) 0}
+ aside{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);min-height:0;overflow:hidden;border:0;padding:var(--ui-space-1) var(--ui-space-2) 0}
  .setupTitle,#paneBody hr,[data-pane=adjust] #memberPane,[data-pane=member] #adjustPane{display:none}
  #paneSwitch{display:flex;background:transparent;padding:0;border-bottom:1px solid var(--line);border-radius:0}
  #paneSwitch button{border-bottom:2px solid transparent;border-radius:0;font-size:var(--ui-body);height:var(--ui-control)}
@@ -91,4 +91,20 @@ aside{min-width:0;overflow-y:auto;background:var(--panel);padding:18px 21px;bord
 @media(max-width:1024px),(pointer:coarse){
  #sliders .slider .row input[type=number]{font-size:16px!important;background:#121317!important;color:#f5f5f5!important;border:1px solid #46474c!important;border-radius:6px!important}
  #sliders .row button.stepper{font-size:20px;color:white}
+}
+
+/* Keep both framing choices reachable above the scrollable phone controls. */
+#compareBar{position:sticky;top:0;z-index:3;gap:var(--ui-space-half);margin-bottom:var(--ui-space-1)}
+#compareBar button{flex:1 0 auto;padding:0 var(--ui-space-half);min-height:var(--ui-control);white-space:nowrap;font-size:var(--ui-caption);touch-action:manipulation}
+#compareBar button[aria-pressed=true]{color:white;background:#b82e40}
+#compareBar button[data-mode=manual][aria-pressed=true]{background:#42434c}
+.immersive #compareBar{position:fixed;top:auto;bottom:max(var(--ui-space-1),env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(94vw,370px);margin:0;z-index:24}
+@media(max-width:1024px),(pointer:coarse){
+ #compareBar{margin:0}
+ #reference{font-variant-numeric:tabular-nums}
+}
+@media(orientation:landscape) and (max-height:600px) and (max-width:1024px){
+ #compareBar{margin-top:var(--ui-space-half)}
+ #compareBar button{min-height:32px}
+ #paneSwitch button{height:32px}
 }
