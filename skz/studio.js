@@ -67,22 +67,27 @@ try{
 }catch{}
 // For a shared eye level across takes, choose the highest 5 mm step
 // that still covers the bottom of the glass for every clip of a member.
-const lowerEye={};
+const lowerEye={},exhibitEye={};
 const glassBottom=2067-1434;
 for(const [id,[,cy,unit,eye]] of Object.entries(clips)){
- const limit=glassBottom+(1120-cy)*unit;
- lowerEye[id[0]]=Math.min(lowerEye[id[0]]??eye,5*Math.floor(limit/5));
+ const member=id[0],belowEyes=(1120-cy)*unit;
+ const limit=scale=>5*Math.floor((glassBottom+belowEyes*scale/100)/5);
+ lowerEye[member]=Math.min(lowerEye[member]??eye,limit(100));
+ exhibitEye[member]=Math.min(exhibitEye[member]??eye,limit(mirrorScaleFor(id)));
 }
 let manual=state.map(s=>({...s}));
 const requested=new URLSearchParams(location.search).get('compare');
-let comparison=['base','balance','mirror','bottom'].includes(requested)?requested:'manual';
+// Older bottom-aligned links also open with the member trims enabled.
+// The original unadjusted bottom preset remains available in the toolbar.
+let comparison=['base','balance','mirror','manual'].includes(requested)?requested:'exhibit';
 function preset(id,mode=comparison){
  const s=fresh(id);
  const bottom=lowerEye[id[0]];
  if(mode==='bottom')s.height=bottom;
+ if(mode==='exhibit')s.height=exhibitEye[id[0]];
  // One height per member, rounded to the slider's 1 mm step.
  if(mode==='balance'||mode==='mirror')s.height=Math.round((s.height+bottom)/2);
- if(mode==='mirror')s.scale=mirrorScaleFor(id);
+ if(mode==='mirror'||mode==='exhibit')s.scale=mirrorScaleFor(id);
  return s;
 }
 if(comparison!=='manual')state=state.map(s=>preset(s.id));
@@ -237,7 +242,7 @@ function controls(){
  const base=clips[s.id][3],drop=base-s.height;
  $('reference').textContent=comparison==='manual'
   ?nameOf(s.id)+' · 추정 키 '+stature/10+'cm · 기준 눈높이 '+base/10+'cm'
-  :nameOf(s.id)+' · 눈높이 '+s.height/10+'cm'+(drop?' (−'+drop/10+'cm)':'')+(comparison==='mirror'?' · '+s.scale+'%':'')+' · '+beltLabel(s).replaceAll(' ','\u00a0');
+  :nameOf(s.id)+' · 눈높이 '+s.height/10+'cm'+(drop?' (−'+drop/10+'cm)':'')+(['mirror','exhibit'].includes(comparison)?' · '+s.scale+'%':'')+' · '+beltLabel(s).replaceAll(' ','\u00a0');
  for(const [k] of fields){const r=$(k);if(r.valueAsNumber!==s[k])r.value=s[k];$(k+'Num').value=s[k];paintTrack(r)}
  const fitted={...s};fill(fitted);
  press($('life'),s.scale===100&&s.height===clips[s.id][3]&&!s.shift);

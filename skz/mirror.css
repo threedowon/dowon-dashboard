@@ -67,8 +67,12 @@ body:has(#mirrorDialog[open]){overflow:hidden}
  .stagebar .grow{display:none}
 }
 
+/* Keep all six comparison choices reachable on narrow landscape panels. */
+@container comparisons (max-width:20em){
+ #compareBar [data-mode=bottom] .short{display:none}
+}
 @container comparisons (min-width:21em){
- #compareBar [data-mode=mirror] .long{display:inline}
+ #compareBar :is([data-mode=exhibit],[data-mode=mirror]) .long{display:inline}
 }
 #mirrorDialog select{color-scheme:dark;height:var(--ui-control);font-family:var(--ui-font);text-overflow:ellipsis}
 #mirrorDialog #mirrorScale svg{width:var(--ui-label-icon)}

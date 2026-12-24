@@ -24,16 +24,10 @@ function installMirror({$,ico,read,posters,placeVideo,preset,nameOf,pad,stamp,pa
  function layout(){
   if(!dialog.open||!view.clientWidth||!view.clientHeight)return;
   const cm=height.valueAsNumber,eye=cm*10-crownToEyeMM;
-  const id=clip.value,s=preset(id,placement.value),trim=mirrorScaleFor(id);
-  // Keep bottom-aligned mode genuinely flush, even after reducing the image.
-  if(adjusted){
-   s.scale=trim;
-   if(placement.value==='bottom'){
-    const limits=Object.entries(clips).filter(([key])=>key[0]===id[0])
-     .map(([,v])=>633+(1120-v[1])*v[2]*trim/100);
-    s.height=5*Math.floor(Math.min(...limits)/5);
-   }
-  }
+  const id=clip.value,trim=mirrorScaleFor(id);
+  // Use the same per-member bottom clearance as the four-panel preview.
+  const s=preset(id,adjusted&&placement.value==='bottom'?'exhibit':placement.value);
+  if(adjusted)s.scale=trim;
   placeVideo(video,s,1);
   placeVideo(still,s,1);
   const delta=s.height-eye,angle=Math.atan2(delta,300);
@@ -186,7 +180,8 @@ function installMirror({$,ico,read,posters,placeVideo,preset,nameOf,pad,stamp,pa
   pause();
   clip.value=previous.id;
   height.value=visitor.value;
-  placement.value=['base','bottom'].includes(previous.comparison)?previous.comparison:'balance';
+  placement.value=previous.comparison==='base'?'base':
+   ['balance','mirror'].includes(previous.comparison)?'balance':'bottom';
   adjusted=aim=true;
   dialog.showModal();
   playIcon();load();

@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <title>SKZ · 전시 공간 시뮬레이터</title>
 <link rel="stylesheet" href="studio.css?v=7">
-<link rel="stylesheet" href="mirror.css?v=1">
+<link rel="stylesheet" href="mirror.css?v=2">
 <link rel="stylesheet" href="../assets/ui-system.css">
 <body>
 <div id="gate" role="status"><strong>SKZ</strong><span>영상을 준비하고 있어요…</span><button type="button" class="btn" hidden>다시 시도</button></div>
@@ -73,6 +73,7 @@
    <button id="taller" data-ico="plus" aria-label="관람객 키 1cm 늘리기"></button>
   </div>
   <div id="compareBar" class="group" role="group" aria-label="네 화면의 눈높이 비교">
+   <button data-mode="exhibit" aria-pressed="false" aria-label="전시 기본" title="하단 여백 제거와 멤버별 크기 보정">전시<span class="long"> 기본</span></button>
    <button data-mode="base" aria-pressed="false" aria-label="실물 기준">실물<span class="long"> 기준</span></button>
    <button data-mode="balance" aria-pressed="false" title="실물 기준과 하단 여백 제거의 중간 높이">균형</button>
    <button data-mode="mirror" aria-pressed="false" aria-label="거울 보정" title="균형 눈높이와 멤버별 크기 보정">거울<span class="long"> 보정</span></button>
@@ -98,7 +99,7 @@
  <div id="presets" class="group"><button id="life">기준값 복원</button><button id="cover">화면 채우기</button></div>
  <p id="reference" aria-live="polite"></p>
  <div id="sliders"></div>
- <p id="note">거울 보정은 균형 눈높이에서 리노·아이엔은 98%, 승민은 97%로 조절해요. 다른 멤버는 100%예요. 실물 기준은 추정 키에서 11.5cm를 뺀 눈높이예요. 균형은 실물 기준과 하단 여백 제거의 중간 높이로, 아래쪽 여백이 일부 남아요. 바지선은 대표 장면의 벨트나 단추를 기준으로 추정했어요.</p>
+ <p id="note">전시 기본은 하단 여백을 없애고, 거울 보정은 균형 눈높이를 사용해요. 두 모드 모두 리노·아이엔은 98%, 승민은 97%, 다른 멤버는 100%예요. 실물 기준은 추정 키에서 11.5cm를 뺀 눈높이예요. 균형은 실물 기준과 하단 여백 제거의 중간 높이로, 아래쪽 여백이 일부 남아요. 바지선은 대표 장면의 벨트나 단추를 기준으로 추정했어요.</p>
  </div>
  </div>
 </aside>
@@ -135,7 +136,7 @@
   </div>
   <div class="mirrorLine">
    <select class="ui-unscaled" id="mirrorPlacement" aria-label="멤버 눈높이">
-    <option value="balance">균형</option><option value="base">실물 기준</option><option value="bottom">하단 맞춤</option>
+    <option value="balance">균형</option><option value="base">실물 기준</option><option value="bottom" selected>하단 맞춤</option>
    </select>
    <button id="mirrorScale" aria-pressed="true"></button>
   </div>
@@ -143,5 +144,5 @@
  </div>
 </dialog>
 <div id="toast" role="status"></div>
-<script src="clips.js?v=5"></script><script src="mirror.js?v=1"></script><script src="studio.js?v=9"></script>
+<script src="clips.js?v=5"></script><script src="mirror.js?v=2"></script><script src="studio.js?v=10"></script>
 </body></html>
