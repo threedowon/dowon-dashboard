@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>SKZ · 전시 공간 시뮬레이터</title>
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="../assets/ui-system.css">
+<body>
+<div id="gate" role="status"><strong>SKZ</strong><span>영상을 준비하고 있어요…</span><button type="button" class="btn" hidden>다시 시도</button></div>
+<header>
+ <div class="brand"><b class="mark"><i></i><i></i><i></i></b><strong>SKZ</strong></div>
+ <span class="separator"></span><h1>공간 시뮬레이터</h1>
+ <span class="grow"></span>
+ <button id="save" title="네 화면의 설정을 JSON 파일로 저장" data-ico="down">설정 저장</button>
+ <button id="load" title="저장한 설정 불러오기" data-ico="folder">불러오기</button>
+ <input type="file" id="file" accept=".json" hidden>
+ <button class="primary" id="full" data-ico="full">전체 화면</button>
+</header>
+<main>
+<section class="left">
+ <div class="stagebar">
+  <div class="live"><i></i> <span id="status">재생 준비</span></div><span class="muted spec">65″ × 4</span>
+  <div class="grow"></div>
+  <button id="lights" data-ico="sun" title="벽면 조명 전환">조명</button>
+  <button id="dims" data-ico="ruler" aria-pressed="false">치수</button>
+  <button id="eyes" data-ico="eye" aria-pressed="false">눈높이</button>
+  <button id="person" data-ico="user" aria-pressed="false">사람 비교</button>
+ </div>
+ <div id="stage">
+  <div class="projection">
+   <div class="room">
+    <div class="plane side sideL"></div><div class="plane side sideR"></div>
+    <div class="plane floor"></div><div class="plane ceil"></div>
+    <div class="wall"><div class="texture"></div><div class="rail"></div></div>
+    <div id="panels"></div>
+    <svg id="diagram" viewBox="0 0 5900 2600" aria-hidden="true"></svg>
+    <div id="levels"></div>
+    <svg id="human" viewBox="0 0 520 1700" aria-hidden="true">
+     <path d="M210 221Q207 209 203 191Q188 189 185 160L182 131Q176 101 184 56Q201 1 260 0Q319 1 336 56Q344 101 338 131L335 160Q332 189 317 191Q313 209 310 221L316 256L411 298Q460 315 468 402L484 568L500 741L512 835Q520 884 501 923L476 946L461 932L467 872L452 896L444 891L444 837L452 804L419 676L393 551L393 727Q417 814 411 935L391 1158Q396 1229 381 1374L364 1562L366 1610L411 1670Q414 1695 393 1699L311 1699L296 1666L288 1449L273 1214L261 939L259 939L247 1214L232 1449L224 1666L209 1699L127 1699Q106 1695 109 1670L154 1610L156 1562L139 1374Q124 1229 129 1158L109 935Q103 814 127 727L127 551L101 676L68 804L76 837L76 891L68 896L53 872L59 932L44 946L19 923Q0 884 8 835L20 741L36 568L52 402Q60 315 109 298L204 256Z"/>
+    </svg>
+    <div id="humanLabel">170 cm</div>
+   </div>
+  </div>
+  <div class="vignette"></div>
+  <button id="leave" data-ico="close">나가기</button>
+  <div class="camera">
+   <button data-view="-1" title="왼쪽에서 보기">좌측</button><button data-view="0" aria-pressed="true">정면</button><button data-view="1">우측</button>
+   <span class="separator"></span>
+   <button data-ico="minus" id="less" aria-label="축소"></button><button id="fit" title="화면에 맞추기">100%</button><button data-ico="plus" id="more" aria-label="확대"></button>
+  </div>
+ </div>
+ <div class="transport">
+  <button id="play" class="circle" data-ico="pause" aria-label="모두 일시 정지"></button>
+  <button data-ico="restart" id="rewind" title="네 영상 처음부터 재생" aria-label="처음으로"></button>
+  <div class="timeline">
+   <div><strong id="playing"></strong><small id="current"></small></div>
+   <input type="range" id="seek" min="0" max="1000" value="0" aria-label="선택한 영상 탐색">
+  </div>
+  <button id="shuffle" data-ico="shuffle">멤버 섞기</button>
+ </div>
+</section>
+<aside>
+ <div class="row"><h2>화면 설정</h2><button id="reset" data-ico="reset" title="선택한 화면의 크기와 위치 초기화">위치 초기화</button></div>
+ <div id="slots" class="group"></div>
+ <div class="row"><h3>멤버</h3><button id="next" data-ico="swap">다른 4명</button></div>
+ <div id="members"></div>
+ <div class="row take"><h3>영상</h3><div id="takes" class="group"></div></div>
+ <hr>
+ <div class="row"><h2>실물 크기 맞춤</h2><button id="link" aria-pressed="false" data-ico="link">전체 적용</button></div>
+ <div id="presets" class="group"><button id="life">실물 기준</button><button id="cover">화면 채우기</button></div><div id="sliders"></div>
+ <p id="note">영상 속 눈 위치와 얼굴 폭으로 추정한 값이에요. 자세에 따라 실제 보이는 높이는 달라집니다.</p>
+</aside>
+</main>
+<div id="toast" role="status"></div>
+<script src="clips.js"></script><script src="studio.js"></script>
+</body></html>
