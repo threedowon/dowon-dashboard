@@ -1,3 +1,4 @@
+import {deleteProgram} from './operation-deletion.js';
 import {reissueConnection} from './operation-enrollment.js';
 import {validatePcAssignment} from './operation-pcs.js';
 import {withConnection} from './operation-connection.js';
@@ -22,7 +23,7 @@ export function describeProgram(d,incidents,now=Date.now()){
 const bad=(message,status=400)=>{throw Object.assign(Error(message),{status});};
 const valid=(v,max)=>typeof v==='string'&&v.length<=max;
 export async function programAdmin(route,req,db,readBody){
- const routes=['/program-connection','/program','/program-settings','/program-maintenance','/program-archive','/program-cancel'];
+ const routes=['/program-connection','/program','/program-settings','/program-maintenance','/program-archive','/program-cancel','/program-delete'];
  if(!routes.includes(route))return null;
  const url=new URL(req.url),input=route==='/program'&&req.method==='GET'?Object.fromEntries(url.searchParams):req.method==='POST'?await readBody(req,4096):bad('Method not allowed',405);
  if(typeof input.deviceId!=='string'||!/^[a-f0-9-]{36}$/.test(input.deviceId))bad('프로그램을 선택하세요.');
@@ -34,6 +35,7 @@ export async function programAdmin(route,req,db,readBody){
   const history=(await db.prepare("SELECT id,at,kind,code,message FROM operation_history WHERE device_id=? ORDER BY at DESC LIMIT 50").bind(d.id).all()).results;
   return {history,device:describeProgram(d,incidents),incidents:incidents.map(withConnection),recent:recent.map(withConnection),canCancel:!d.last_seen&&!recent.length,asOf:new Date().toISOString()};
  }
+ if(route==='/program-delete')return deleteProgram(db,input,d);
  if(route==='/program-connection')return reissueConnection(db,d,url.origin);
  if(route==='/program-settings'){
   if(d.revoked)bad('운영 종료된 프로그램입니다.',409);

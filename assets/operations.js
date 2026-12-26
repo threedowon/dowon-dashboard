@@ -783,6 +783,23 @@
   download.setAttribute('aria-label',programName(d)+' v'+release.version+' 다운로드');
   return panel;
  }
+ const deletingPrograms=new Set();
+ async function deleteMember(d,button){
+  if(readonly||deletingPrograms.has(d.id))return;
+  if(!confirm('「'+programName(d)+'」을 삭제할까요?\n이 프로그램의 등록 정보와 체험·오류·복구·실시간 로그·처리 메모·대기 알림을 모두 영구 삭제합니다.\nPC와 다른 프로그램은 유지됩니다. 삭제 후 다시 등록할 수 있습니다.\nPC에 설치된 앱과 이미 발송된 텔레그램 메시지는 삭제되지 않습니다.'))return;
+  deletingPrograms.add(d.id);button.disabled=true;
+  const current=()=>pcDialog.open&&pcDialog.dataset.pcId===d.pc_id&&pcDialog.dataset.view==='settings';
+  const feedback=text=>{if(current())pcDialog.querySelector('.ops-pc-feedback').textContent=text;};
+  feedback(programName(d)+' 삭제 중…');
+  try{
+   await request('program-delete',{projectId:d.project_id,pcId:d.pc_id,deviceId:d.id});
+   if(registrationResults.get(d.project_id)?.deviceId===d.id)registrationResults.delete(d.project_id);
+   if(connection?.deviceId===d.id)connection=null;
+   await load();
+   feedback(programName(d)+'과 관련 기록을 삭제했습니다. 「프로그램 등록」에서 다시 등록할 수 있습니다.');
+  }catch(error){feedback(error.message);}
+  finally{deletingPrograms.delete(d.id);button.disabled=readonly;}
+ }
  async function renderMemberList(list,pcId){
   const members=data.devices.filter(d=>!d.revoked&&d.pc_id===pcId);
   list.parentNode.querySelector('.pc-count').textContent=members.length;
@@ -795,7 +812,7 @@
   if(list.signature===signature)return;
   list.signature=signature;
   const opened=list.querySelector('details[open]')?.dataset.device;
-  const focus=document.activeElement,focused=list.contains(focus)?focus.closest('details')?.dataset.device:null;
+  const focus=document.activeElement,focused=list.contains(focus)?focus.closest('.pc-program-item')?.dataset.device:null;
   const fragment=document.createDocumentFragment();
   for(const [i,d] of members.entries()){
    const release=releases[i],available=!!release.url;
@@ -810,13 +827,17 @@
    if(d.app_version)identity.append(node('small','v'+d.app_version,'ui-caption'));
    const signal=d.receiving?'online':d.status==='disconnected'?'offline':'idle';
    const pill=node('span',release.label,'ui-caption');
-   row.append(responseDot(signal,d.receiving?'수신 중':stateNames[d.status]),identity,pill);
+   const actions=node('span',undefined,'pc-program-actions ui-actions'),remove=node('button','삭제','btn pc-program-delete');
+   remove.type='button';remove.setAttribute('aria-label',name+' 삭제');remove.disabled=readonly||deletingPrograms.has(d.id);
+   remove.onclick=event=>{event.preventDefault();event.stopPropagation();void deleteMember(d,remove);};
+   actions.append(pill,remove);
+   row.append(responseDot(signal,d.receiving?'수신 중':stateNames[d.status]),identity,actions);
    group.append(row);
    if(available){
     group.name='pc-program-updates';
     group.open=opened===d.id;
     pill.classList.add('available');
-    row.append(icon('right'));
+    actions.append(icon('right'));
     group.append(memberUpdate(d,release));
    }
    fragment.append(group);
@@ -825,7 +846,7 @@
   list.replaceChildren(fragment);
   if(focused){
    const item=[...list.children].find(el=>el.dataset.device===focused);
-   item?.querySelector(focus.matches('a')?'a':'summary')?.focus({preventScroll:true});
+   item?.querySelector(focus.matches('.pc-program-delete')?'.pc-program-delete':focus.matches('a')?'a':'summary')?.focus({preventScroll:true});
   }
  }
  const editForm=$('opsEditForm'),editStatus=$('opsEditStatus');

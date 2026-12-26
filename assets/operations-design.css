@@ -671,8 +671,8 @@ html[data-home-graphic] #operationsPage {
  & .pc-program-item{border-bottom:1px solid var(--ui-line)}
  & summary.pc-program-row{cursor:pointer;list-style:none}
  & summary.pc-program-row::-webkit-details-marker{display:none}
- & summary.pc-program-row svg{transform:rotate(90deg)}
- & details[open]>summary.pc-program-row svg{transform:rotate(-90deg)}
+ & summary.pc-program-row .pc-program-actions>svg{transform:rotate(90deg)}
+ & details[open]>summary.pc-program-row .pc-program-actions>svg{transform:rotate(-90deg)}
  & .pc-update-panel{
   background:var(--ui-lilac);border:none;justify-content:space-between;
   margin-bottom:var(--ui-space-row);overflow-wrap:anywhere;
@@ -682,7 +682,7 @@ html[data-home-graphic] #operationsPage {
   & small{color:var(--ops-muted);word-break:keep-all}
  }
  & .pc-program-row {
-  display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
   gap:var(--ui-space-1);padding-block:var(--ui-space-row);color:var(--ui-ink);
   list-style:none;
  }
@@ -690,11 +690,11 @@ html[data-home-graphic] #operationsPage {
  & summary.pc-program-row:focus-visible{outline:2px solid var(--ui-purple);outline-offset:-2px}
  & .pc-program-row strong{font-weight:700;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  & .pc-program-row small,& #opsProgramFields dt,& #opsRelease small{color:var(--ops-muted)}
- & .pc-program-row>span.ui-caption{
+ & .pc-program-actions>span.ui-caption{
   background:var(--ui-line);padding:var(--ui-space-half) var(--ui-space-1);
   font-weight:600;white-space:nowrap;border-radius:var(--ui-control);
  }
- & .pc-program-row>span.available{background:var(--ui-lime)}
+ & .pc-program-actions>span.available{background:var(--ui-lime)}
  & :is(.pc-program-row,#opsRelease,#opsEditProgram) svg{width:1.2em;height:1.2em;flex:none}
  & #opsProgramDetail :is(#opsRelease,#opsRegistrationInfo,#opsEditForm,#opsConnectionActions,#opsProgramFields)[hidden]{display:none!important}
  & #opsProgramDetail :is(#opsRegistrationInfo,#opsRelease){min-width:0;overflow-wrap:anywhere}
@@ -1138,5 +1138,14 @@ html[data-signed-in][data-home-graphic] #operationsPage[data-ops-view] #opsStatu
  @media(max-width:760px){
   #opsPcStream #opsPause{padding-inline:0!important;width:var(--ui-control)!important;flex:none}
   #opsPcStream #oscPanel.ui-stack{gap:var(--ui-space-row)!important}
+ }
+}
+
+/* Keep program removal separate from update disclosure, using shared controls. */
+html[data-home-graphic] #operationsPage {
+ & .pc-program-actions{justify-content:flex-end}
+ & .pc-program-delete{color:var(--ui-error)}
+ @media(max-width:760px){
+  & .pc-program-actions{grid-column:2 / -1}
  }
 }

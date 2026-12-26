@@ -32,7 +32,7 @@ try {
         } });
       }
       const path = resolve(root, '.' + (url.pathname === '/' ? '/index.html' : url.pathname));
-      if (url.origin === origin && path.startsWith(root) && !path.includes(sep + '.') &&
+      if (url.origin === origin && path.startsWith(root) && !path.slice(root.length).split(sep).some(part => part.startsWith('.')) &&
           /\.(html|js|css|woff2|png|svg|webp|ico)$/.test(path) && existsSync(path)) {
         return route.fulfill({ path });
       }
