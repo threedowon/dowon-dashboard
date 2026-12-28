@@ -84,3 +84,6 @@
 #softwarePage .sw-window a.sw-primary {background:#1737e8!important;color:white!important;border-color:#1737e8!important}
 #softwarePage .sw-window a.sw-download:hover {background:#10216d!important;color:white!important}
 }
+/* Product version sits beside the name; unique C1 build IDs remain in metadata. */
+#softwarePage .sw-title-row{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--ui-space-1)}
+#softwarePage #swList .sw-product-version{font-size:var(--ui-caption);font-weight:600;line-height:1.5;color:var(--ui-ink);background:var(--ui-lilac);border-radius:var(--ui-radius);padding:var(--ui-space-half) var(--ui-space-1);white-space:nowrap}

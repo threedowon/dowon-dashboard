@@ -63,15 +63,21 @@
    $('swError').textContent='';
    $('swDialog').showModal();
  }
- function metadata(f){
-   return [f.version?'v'+f.version:'버전 미표기',new Date(f.date).toLocaleDateString('ko-KR'),(f.size/1048576).toFixed(1)+' MB'].join('  ·  ');
+ const isC1=p=>p?.id==='c1-studio'||p?.setupFor==='c1-studio';
+ const c1Build=(p,f)=>isC1(p)&&/^\d{8}\.\d{6}$/.test(f?.version||'');
+ // QR/mobile Zone editing starts with this v1.1 build. Older archived EXEs remain v1.0.
+ // Keep unique PE build IDs unchanged for downloads and update comparison.
+ const displayVersion=(p,f)=>c1Build(p,f)?(f.version>='20261227.093159'?'1.1':'1.0'):isC1(p)&&f?.version==='1.0.0'?'1.0':f?.version;
+ function metadata(f,p,includeVersion=true){
+   const version=displayVersion(p,f);
+   return [includeVersion?(version?'v'+version:'버전 미표기'):null,c1Build(p,f)?'빌드 '+f.version+' UTC':null,new Date(f.date).toLocaleDateString('ko-KR'),(f.size/1048576).toFixed(1)+' MB'].filter(Boolean).join('  ·  ');
  }
  function render(){
    const q=$('swSearch').value.trim().toLowerCase(),list=$('swList');list.replaceChildren();
    const suite=$('swSuite'),packages=new Map(programs.filter(p=>p.setupFor).map(p=>[p.setupFor,p]));
    const setupLink=(p,f,label)=>{
      const a=link('↓ '+label,api+'/'+p.id+'/'+f.id+'/file');
-     a.className='btn sw-download sw-primary';a.title=metadata(f);
+     a.className='btn sw-download sw-primary';a.title=metadata(f,p);
      a.setAttribute('aria-label',p.name+' 다운로드');return a;
    };
    const all=packages.get('suite'),file=current(all);
@@ -88,7 +94,10 @@
      const row=node('article'),main=node('div'),latest=current(p),history=p.files.filter(f=>!f.current);
      const icon=node('span',({'signal-tester':'∿','scenecast-editor':'✎','scenecast-player':'▶','c1-studio':'◎'})[p.id]||'↓','sw-icon');
      icon.setAttribute('aria-hidden','true');
-     main.append(node('h2',p.name),node('p',p.description),node('strong',latest?metadata(latest)+(p.mirrored?' · 동기화본':''):p.error||'최신 EXE 미등록'));
+     const title=node('div',null,'sw-title-row');title.append(node('h2',p.name));
+     const productVersion=isC1(p)&&displayVersion(p,latest);
+     if(productVersion)title.append(node('span','v'+productVersion,'sw-product-version'));
+     main.append(title,node('p',p.description),node('strong',latest?metadata(latest,p,!productVersion)+(p.mirrored?' · 동기화본':''):p.error||'최신 EXE 미등록'));
      const actions=node('div',null,'sw-actions'),download=f=>api+'/'+p.id+'/'+f.id+'/file';
      const button=link(latest?(rank(p)<99?'↓ 무설치 EXE':'↓ 다운로드'):'GitHub에서 받기',latest?download(latest):p.direct);
      button.className='sw-download';
@@ -102,14 +111,14 @@
      more.append(node('p',latest?.notes||'등록된 변경 내역이 없습니다.'));
      if(latest?.digest)more.append(node('code',latest.digest));
      for(const f of history){
-       const old=link(metadata(f)+' ↓',download(f));more.append(old);
+       const old=link(metadata(f,p)+' ↓',download(f));more.append(old);
        if(f.notes)more.append(node('p',f.notes));
        if(f.digest)more.append(node('code',f.digest));
      }
      const github=link(p.repo+' / '+p.tag+' ↗',p.direct.split('/download/')[0]+'/tag/'+p.tag);
      github.target='_blank';github.rel='noopener';more.append(github,edit);
      for(const f of setup?.files||[])if(!f.current)
-       more.append(link('설치형 '+metadata(f)+' ↓',api+'/'+setup.id+'/'+f.id+'/file'));
+       more.append(link('설치형 '+metadata(f,setup)+' ↓',api+'/'+setup.id+'/'+f.id+'/file'));
      main.append(more);row.append(icon,main,actions);list.append(row);
    }
    if(!list.childElementCount)list.append(node('p','일치하는 프로그램이 없습니다.'));
