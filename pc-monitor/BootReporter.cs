@@ -16,7 +16,16 @@ sealed class BootReporter:ServiceBase {
     void Report(){
         for(int i=0;i<60&&!stop.WaitOne(0);i++){
             try{
-                var cfg=File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"boot.dat"));
+                string[] cfg;
+                using(var key=Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\3Dowon\PlayerBoot")){
+                    if(key!=null)cfg=key.GetValue("Report") as string[];
+#if LEGACY_BOOT_FILE
+                    else cfg=File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"boot.dat"));
+#else
+                    else return;
+#endif
+                }
+                if(cfg==null||cfg.Length!=2||!System.Text.RegularExpressions.Regex.IsMatch(cfg[1],@"\A[a-f0-9]{64}\z"))return;
                 var uptime=GetTickCount64()/1000;
                 if(uptime>900)return;
                 var req=(HttpWebRequest)WebRequest.Create("https://api.3dowon.com/native/operations/pc-boot");

@@ -2,6 +2,7 @@
 #Requires -Version 5.1
 param([switch]$Remove)
 $ErrorActionPreference='Stop'
+if(Test-Path -LiteralPath 'HKLM:\SOFTWARE\3Dowon\PlayerBoot'){throw 'Manage the integrated boot service from PC Monitor.'}
 $name='DowonPlayerBoot'
 $dir=Join-Path $env:ProgramFiles '3Dowon Player Boot'
 $exe=Join-Path $dir 'BootReporter.exe'
@@ -32,7 +33,7 @@ New-Item -ItemType Directory -Path $dir -Force | Out-Null
 if((Get-Item -LiteralPath $dir).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Unexpected directory link'}
 & icacls.exe $dir /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-19:(OI)(CI)RX' | Out-Null
 if($LASTEXITCODE){throw 'Unable to secure service folder'}
-& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:exe /reference:System.ServiceProcess.dll "/out:$exe" (Join-Path $PSScriptRoot 'BootReporter.cs')
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /define:LEGACY_BOOT_FILE /target:exe /reference:System.ServiceProcess.dll "/out:$exe" (Join-Path $PSScriptRoot 'BootReporter.cs')
 if($LASTEXITCODE){throw 'Boot reporter build failed'}
 [IO.File]::WriteAllLines($cfg,[string[]]@(([guid]$pc.pcId).ToString(),$key))
 if(!$service){

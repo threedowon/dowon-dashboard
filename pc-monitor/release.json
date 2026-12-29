@@ -1,7 +1,7 @@
 {
+  "peTimestamp": 1798547813,
   "sha256": {
-    "pc-monitor-setup.exe": "7b25a5a30580720341a782db3a0b73e1339ad82e8d95b1d997678c547e4ac3c9",
-    "pc-monitor-windows.zip": "a629c664365ad7b93ea2e0fb81ec0e71b461f12e4927d99ca0a793fd719f588a"
-  },
-  "peTimestamp": 1798546734
+    "pc-monitor-setup.exe": "eb855b6e8710eea6f5c707f6f353ec932f1e07647a845dc80142d9ba6ff22724",
+    "pc-monitor-windows.zip": "bea0ead9a701145b6c62c78a83238e0ed966e28d3fff54ad15fb185edf3ab1cc"
+  }
 }

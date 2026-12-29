@@ -715,16 +715,16 @@
   const launch=node('button','진단 프로그램 열고 연결','btn ops-primary');
   const download=node('a','진단 프로그램 다운로드','btn ui-button');
   // Installer build timestamp (KST) from the Windows PE header.
-  const monitorBuild='20261229.211854';
+  const monitorBuild='20261229.213653';
   const base=['localhost','127.0.0.1'].includes(location.hostname)?'downloads/':
    'https://github.com/threedowon/dowon-dashboard/releases/download/pc-monitor-'+monitorBuild+'/';
   download.href=base+'pc-monitor-setup.exe';
   download.download='3Dowon PC Monitor-build-'+monitorBuild+'.exe';
   download.prepend(icon('download'));
-  const bundle=node('a','부팅 감시 서비스 포함 ZIP','btn ui-button');
+  const bundle=node('a','설치 파일과 설명서 ZIP','btn ui-button');
   bundle.href=base+'pc-monitor-windows.zip';
   buttons.append(launch,download,bundle);
-  local.append(node('strong','이 PC에서 연결'),buttons,node('span','처음이라면 진단 프로그램을 설치한 뒤 열고 연결하세요.','ui-caption'));
+  local.append(node('strong','이 PC에서 연결'),buttons,node('span','설치할 때 로그인 전 부팅 감시를 선택할 수 있습니다. 설치 후 진단 프로그램을 열고 연결하세요.','ui-caption'));
 
   const manual=node('div',undefined,'ui-field'),codeRow=node('div',undefined,'ui-actions connect-code');
   const code=node('strong','…','ui-heading'),renew=node('button','새 코드 받기','btn');

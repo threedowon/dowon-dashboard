@@ -21,6 +21,17 @@ using System.IO;
 using System.Windows.Forms;
 class Test {
     [STAThread] public static void Main(){
+        foreach(bool existing in new[]{false,true}){
+            CheckBox check;
+            using(var form=Setup.InstallDialog(existing,out check)){
+                if(check.Checked!=existing||form.AcceptButton==null||form.CancelButton==null)throw new Exception("Setup defaults");
+                check.Checked=!existing;
+                form.ShowInTaskbar=false;form.Opacity=0;form.Show();form.PerformLayout();
+                if(check.Right>check.Parent.ClientSize.Width||check.Bottom>check.Parent.ClientSize.Height)throw new Exception("Setup layout");
+                form.Close();
+            }
+        }
+        Console.WriteLine("Setup checkbox defaults and layout passed.");
         var code=Setup.Parse("dowon-monitor://connect/"+Console.ReadLine());
         if(code.Length!=16||Setup.Parse("dowon-monitor://connect/"+code+"?bad")!="")throw new Exception("Protocol");
         var preview=Collector.Post("pc-pair",new {code,action="preview"});
@@ -29,6 +40,11 @@ class Test {
         string path=Path.Combine(Application.StartupPath,"test.dat");
         Collector.Save(path,config);
         var saved=Collector.Read(path);
+        var boot=BootIntegration.Payload(saved);
+        if(BootIntegration.Payload(null)!=null||boot[1]==Collector.Text(saved,"token"))throw new Exception("Boot key isolation");
+        var beacon=Collector.Post("pc-boot",new {pcId=boot[0],uptime=3},boot[1]);
+        if(!Convert.ToBoolean(beacon["ok"]))throw new Exception("Boot rejected");
+        Console.WriteLine("Boot report accepted by local fixture.");
         var sample=Collector.Sample(Collector.Text(saved,"pcId"),Guid.NewGuid().ToString(),0);
         var result=Collector.Post("pc-heartbeat",sample,Collector.Text(saved,"token"));
         if(!Convert.ToBoolean(result["accepted"]))throw new Exception("Heartbeat rejected");
@@ -36,7 +52,7 @@ class Test {
     }
 }
 "@ | Set-Content $harness -Encoding UTF8
-    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /main:Test /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll /reference:System.Management.dll /reference:System.Security.dll /reference:Microsoft.CSharp.dll "/out:$exe" (Join-Path $root 'pc-monitor\Setup.cs') (Join-Path $root 'pc-monitor\MonitorIcon.cs') $client $harness
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /main:Test /reference:System.ServiceProcess.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll /reference:System.Management.dll /reference:System.Security.dll /reference:Microsoft.CSharp.dll "/out:$exe" (Join-Path $root 'pc-monitor\BootIntegration.cs') (Join-Path $root 'pc-monitor\Setup.cs') (Join-Path $root 'pc-monitor\MonitorIcon.cs') $client $harness
     if($LASTEXITCODE){throw 'Compilation failed.'}
     foreach($round in 1,2){
         $issued=Invoke-MonitorFixture 'pc-code' @{projectId=$project;pcId=$pc.pcId}

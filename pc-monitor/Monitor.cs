@@ -197,6 +197,16 @@ internal sealed class MonitorForm:Form {
     DateTime next=DateTime.MinValue;
     string session=Guid.NewGuid().ToString();
     int seq;
+    readonly CheckBox bootOption=new CheckBox{AutoSize=true,Text="로그인 전 부팅 감시",Margin=new Padding(0,0,0,6)};
+    void UpdateBoot(){
+        try{
+            bool owned=BootIntegration.Owned,installed=BootIntegration.Installed;
+            bootOption.Checked=owned&&installed;
+            bootOption.Text=bootOption.Checked?"로그인 전 부팅 감시"+(config==null||revoked?" · 연결 대기":""):
+                installed?"부팅 감시 서비스 연결 설정":"로그인 전 부팅 감시";
+            if(owned)BootIntegration.Sync(revoked?null:config);
+        }catch(Exception){bootOption.Text="부팅 감시 설정 오류 · 다시 선택하세요";}
+    }
     void Identity(){
         project.Text=config==null?"—":Collector.Text(config,"projectName");
         content.Text=config==null?"—":Content(config);
@@ -204,7 +214,7 @@ internal sealed class MonitorForm:Form {
     }
     void ShowWindow(){Show();WindowState=FormWindowState.Normal;Activate();}
     void Display(){
-        Identity();
+        Identity();UpdateBoot();
         connect.Text=config==null?"연결":"연결 변경";disconnect.Enabled=config!=null;
         if(config==null)SetStatus(LinkState.Offline,"연결 안 됨");
         else SetStatus(LinkState.Connecting,"수신 확인 중…");
@@ -272,6 +282,7 @@ internal sealed class MonitorForm:Form {
             var r=e.Response as HttpWebResponse;
             revoked=r!=null&&r.StatusCode==HttpStatusCode.Unauthorized;
             if(r!=null)r.Close();
+            if(revoked)UpdateBoot();
             SetStatus(LinkState.Error,revoked?"등록 만료 · 새 코드로 연결하세요":"연결 실패 · 자동 재시도 중");
         }catch(Exception){if(current!=null&&current==config&&!pairing)SetStatus(LinkState.Error,"상태 확인 실패 · 재시도 중");}
         finally{sending=false;next=current==config?DateTime.UtcNow.AddSeconds(watchEnabled&&PlayerWatch.Uptime<120?5:15):DateTime.MinValue;}
@@ -336,6 +347,15 @@ internal sealed class MonitorForm:Form {
         var startup=new CheckBox{AutoSize=true,Text="Windows 로그인 시 자동 실행",Checked=Setup.Startup,Margin=new Padding(0,10,0,6)};
         startup.CheckedChanged+=(s,e)=>Setup.Startup=startup.Checked;
         panel.Controls.Add(startup,0,panel.RowCount++);panel.SetColumnSpan(startup,2);
+        bootOption.AutoCheck=false;
+        bootOption.Click+=(s,e)=>{
+            if(pairing)return;
+            bool enable=!bootOption.Checked;
+            if(!Confirm("부팅 감시 서비스",enable?"관리자 권한으로 부팅 감시 서비스를 설치할까요?":"로그인 전 부팅 보고를 중지하고 서비스를 제거할까요?"))return;
+            if(!BootIntegration.Change(enable))MessageBox.Show(this,"부팅 감시 설정을 변경하지 못했습니다.");
+            UpdateBoot();
+        };
+        panel.Controls.Add(bootOption,0,panel.RowCount++);panel.SetColumnSpan(bootOption,2);
         var codeLabel=new Label{AutoSize=true,Text="연결 코드",Anchor=AnchorStyles.Left,Margin=Padding.Empty};
         panel.Controls.Add(codeLabel,0,panel.RowCount++);
         input.MaxLength=32;input.CharacterCasing=CharacterCasing.Upper;input.Dock=DockStyle.Fill;
@@ -365,7 +385,9 @@ internal sealed class MonitorForm:Form {
         disconnect.Text="연결 해제";connect.Click+=(s,e)=>Pair();AcceptButton=connect;
         disconnect.Click+=(s,e)=>{
             if(!Confirm("연결 해제","상태 전송을 중지하고 저장된 연결 키를 삭제할까요?\n대시보드의 PC와 기록은 유지됩니다."))return;
-            File.Delete(FileName);config=null;input.Clear();Display();
+            try{BootIntegration.Sync(null);File.Delete(FileName);}
+            catch(Exception){MessageBox.Show(this,"부팅 감시 또는 연결 설정을 지우지 못했습니다. 연결 해제를 다시 시도하세요.");return;}
+            config=null;watchEnabled=false;recoverUntil=DateTime.MinValue;input.Clear();Display();
         };
         close.Click+=(s,e)=>Hide();
         var menu=new ContextMenuStrip();
