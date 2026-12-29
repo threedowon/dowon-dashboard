@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {downloadName,filesFor,validProgram,software} from './src/software.js';
@@ -59,10 +60,19 @@ test('EXE downloads use reported release versions and fall back to a distinct bu
 });
 
 test('PC Monitor download build matches the published installer timestamp in Korea',()=>{
- const exe=readFileSync(new URL('../downloads/pc-monitor-setup.exe',import.meta.url));
- const seconds=exe.readUInt32LE(exe.readUInt32LE(60)+8);
+ const release=JSON.parse(readFileSync(new URL('../pc-monitor/release.json',import.meta.url)));
+ const seconds=release.peTimestamp;
+ if(process.env.PC_MONITOR_ARTIFACTS){
+
+  for(const name of ['pc-monitor-setup.exe','pc-monitor-windows.zip']){
+   const file=readFileSync(process.env.PC_MONITOR_ARTIFACTS+'/'+name);
+   assert.equal(createHash('sha256').update(file).digest('hex'),release.sha256[name]);
+   if(name.endsWith('.exe'))assert.equal(file.readUInt32LE(file.readUInt32LE(60)+8),seconds);
+  }
+ }
  const stamp=new Date((seconds+9*3600)*1000).toISOString().slice(0,19).replace(/[-:]/g,'').replace('T','.');
  const ui=readFileSync(new URL('../assets/operations.js',import.meta.url),'utf8');
+ assert.ok(ui.includes('https://github.com/threedowon/dowon-dashboard/releases/download/pc-monitor-'));
  assert.ok(ui.includes("const monitorBuild='"+stamp+"'"),'Update monitorBuild to '+stamp);
 });
 

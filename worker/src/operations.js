@@ -4,7 +4,8 @@ import {assembleVisits,counter} from './live-visits.js';
 import {prepareProgram} from './operation-enrollment.js';
 import {operationError} from './operation-errors.js';
 import {runPcWatch} from './operation-pc-watch.js';
-import {pcAdmin,pcHeartbeat,pcSummary,pairPc} from './operation-pcs.js';
+import {outputRecord,recovery,evaluate,auditPlayers} from './player-watch.js';
+import {pcAdmin,pcHeartbeat,pcSummary,pairPc,pcBoot} from './operation-pcs.js';
 import {bulkResolution} from './operation-bulk-resolution.js';
 import {resolveIncident} from './operation-resolution.js';
 import {connectionSnapshot,withConnection} from './operation-connection.js';
@@ -83,12 +84,13 @@ export function validateEvent(event,device,now=Date.now()){
 export async function operationsNative(req,env,ctx){
  try{
   if(req.headers.has('origin')||req.headers.has('cookie'))return response({error:'Native client required'},403);
+  if(new URL(req.url).pathname==='/native/operations/pc-boot')return response(await pcBoot(req,requireDB(env),body));
   if(new URL(req.url).pathname==='/native/operations/pc-pair')return response(await pairPc(req,requireDB(env),body));
-  if(new URL(req.url).pathname==='/native/operations/pc-heartbeat'){const {notify,pcId,...result}=await pcHeartbeat(req,requireDB(env),body);if(notify&&ctx)ctx.waitUntil(runPcWatch(env,sendTelegram,{pcId}));return response(result);}
+  if(new URL(req.url).pathname==='/native/operations/pc-heartbeat'){const {notify,pcId,...result}=await pcHeartbeat(req,requireDB(env),body);if(ctx&&result.accepted&&result.playerWatch)ctx.waitUntil(auditPlayers(env.OPERATIONS_DB,Date.now(),pcId));if(notify&&ctx)ctx.waitUntil(runPcWatch(env,sendTelegram,{pcId}));return response(result);}
   if(new URL(req.url).pathname!=='/native/operations/events'||req.method!=='POST')return response({error:'Not found'},404);
   const db=requireDB(env),credential=(req.headers.get('authorization')||'').match(/^Bearer ([A-Za-z0-9_-]{40,100})$/)?.[1];
   if(!credential)return response({error:'Device key required'},401);
-  const device=await db.prepare('SELECT d.*,p.track_experiences,p.schedule,p.name AS project_name,c.name AS content_name FROM operation_devices d JOIN operation_projects p ON p.id=d.project_id LEFT JOIN operation_contents c ON c.project_id=d.project_id AND c.id=d.content_id WHERE d.token_hash=? AND d.revoked=0').bind(await sha(credential)).first();
+  const device=await db.prepare('SELECT d.*,p.track_experiences,p.schedule,p.archived_at AS project_archived,p.name AS project_name,c.name AS content_name FROM operation_devices d JOIN operation_projects p ON p.id=d.project_id LEFT JOIN operation_contents c ON c.project_id=d.project_id AND c.id=d.content_id WHERE d.token_hash=? AND d.revoked=0').bind(await sha(credential)).first();
   if(!device)return response({error:'Device key invalid or revoked'},401);
   const input=await body(req);if(!Array.isArray(input.events)||input.events.length>40)fail('Send at most 40 events');
   if(!input.heartbeat||!uuid.test(input.heartbeat.bootId)||!text(input.heartbeat.mode,40))fail('Invalid heartbeat');
@@ -104,6 +106,10 @@ export async function operationsNative(req,env,ctx){
     if(c.port!==undefined && (typeof c.port!=='string'||!/^COM[0-9]{1,8}$/.test(c.port)))fail('Invalid C1 port');
     if(c.background!==undefined && typeof c.background!=='boolean')fail('Invalid background');
     h.c1={port:c.port,background:c.background,state:c.state,hz:c.hz,osc:c.osc,zones:c.zones.map(({name,occupied})=>({name,occupied}))};
+  }
+  if(input.heartbeat.output!==undefined){
+   if(device.source!=='player')fail('Invalid output source');
+   input.heartbeat.output=outputRecord(input.heartbeat.output);
   }
   const {checks,playerReady}=input.heartbeat;
   if(playerReady!==undefined && (device.source!=='player'||typeof playerReady!=='boolean'))fail('Invalid player readiness');
@@ -125,6 +131,23 @@ export async function operationsNative(req,env,ctx){
   if(!Array.isArray(launches)||input.events.length+launches.length>40||launches.some(e=>e?.kind!=='program.autostart'))fail('Invalid launch records');
   const now=Date.now(),received=new Date(now).toISOString(),events=[...input.events,...launches].map(e=>validateEvent(e,device,now)),statements=[];
   if(new Set(events.map(e=>e.id)).size!==events.length)fail('Duplicate IDs in batch');
+  const outputChanges=input.heartbeat.outputChanges??[];
+  if(!Array.isArray(outputChanges)||outputChanges.length>8||outputChanges.length&&device.source!=='player')fail('Invalid output changes');
+  const outputAccepted=[];
+  for(const change of outputChanges){
+   if(!uuid.test(change?.id)||typeof change.at!=='string'||change.at.length!==24||!Number.isFinite(Date.parse(change.at))||Date.parse(change.at)>now+120000)fail('Invalid output event');
+   const o=outputRecord(change.output);
+   const kind=['error','wrong-display','missing-display','stalled','unresponsive','delay','hidden','windowed'].includes(o.state)?'error':'normal';
+   statements.push(db.prepare(`INSERT OR IGNORE INTO operation_history(id,project_id,content_id,pc_id,pc_name,device_id,program_name,at,kind,code,message)
+    SELECT ?,project_id,content_id,pc_id,(SELECT name FROM operation_pcs WHERE id=operation_devices.pc_id),id,program_name,?,CASE WHEN ? AND EXISTS(
+     SELECT 1 FROM operation_history h WHERE h.device_id=operation_devices.id AND h.pc_id IS operation_devices.pc_id
+     AND h.code='player.output' AND h.kind='error' AND NOT EXISTS(
+      SELECT 1 FROM operation_history r WHERE r.device_id=h.device_id AND r.pc_id IS h.pc_id AND r.code=h.code AND r.kind='recovered' AND r.at>=h.at AND r.rowid>h.rowid
+     )
+    ) THEN 'recovered' ELSE ? END,'player.output',?
+    FROM operation_devices WHERE id=? AND revoked=0`).bind('output:'+device.id+':'+change.id,change.at,Number(['playing','held'].includes(o.state)),kind,o.message,device.id));
+   outputAccepted.push(change.id);
+  }
   const liveWrites=[];
   for(const event of events){
    if(event.kind==='live.step'){
@@ -157,7 +180,12 @@ export async function operationsNative(req,env,ctx){
    ?publishSteps(env,device,liveWrites,saved).catch(()=>false):false;
   if(ctx&&env.TELEGRAM_BOT_TOKEN&&env.TELEGRAM_CHAT_ID)ctx.waitUntil(deliverOperationAlerts(env));
   const remote=input.heartbeat.osc?await oscHeartbeat(db,device,input.heartbeat):{};
-  return response({accepted:events.map(e=>e.id),receivedAt:received,...remote,...(await feed?{debugFeed:true}:{})});
+  let playerRecovery;
+  if(input.heartbeat.output&&device.pc_id){
+   const pc=await db.prepare('SELECT maintenance,revoked,player_policy,pc_boot FROM operation_pcs WHERE id=? AND project_id=?').bind(device.pc_id,device.project_id).first();
+   playerRecovery=!!pc&&!device.project_archived&&!(device.maintenance_until>now)&&recovery({...pc,schedule:device.schedule},now);
+  }
+  return response({...(outputAccepted.length?{outputAccepted}:{}),playerRecovery,accepted:events.map(e=>e.id),receivedAt:received,...remote,...(await feed?{debugFeed:true}:{})});
  }catch(e){const failure=operationError(e,'운영 기록 저장에 실패했습니다. 다시 전송하세요.');return response(failure.body,failure.status,failure.headers);}
 }
 
@@ -325,6 +353,12 @@ export async function operationSummary(db,url){
  const activity=(await db.prepare(`SELECT e.id,e.device_id,e.at,e.kind,e.code,e.target,e.message,json_extract(e.body,'$.resolution.method') AS resolution_method,json_extract(e.body,'$.connection') AS connection,d.label,d.program_name FROM operation_events e JOIN operation_devices d ON e.device_id=d.id WHERE ${where} AND e.kind IN ('error','recovered') ORDER BY e.at DESC,e.rowid DESC LIMIT 20`).bind(...scope).all()).results;
  const alerts=await db.prepare(`SELECT count(*) AS pending FROM operation_alerts a JOIN operation_devices d ON d.id=a.device_id WHERE a.state='pending' AND d.revoked=0 AND ${where}`).bind(...scope).first();
  const pcs=await pcSummary(db,projectId,now);
+ for(const pc of pcs){
+  const project=projects.find(p=>p.id===pc.project_id);
+  pc.watch=evaluate({...pc,schedule:project?.schedule},allDevices,now);
+  pc.policy=JSON.parse(pc.player_policy||'null');pc.agent=JSON.parse(pc.player_agent||'null');
+  delete pc.player_policy;delete pc.player_agent;
+ }
  const history=projectId&&url.searchParams.get('history')==='1'?(await db.prepare(`
   SELECT d.*,(SELECT value FROM operation_measurements WHERE history_id=d.id) AS measurement,1 AS historical, EXISTS(
    SELECT 1 FROM operation_history h WHERE h.pc_id IS d.pc_id AND h.device_id IS d.device_id

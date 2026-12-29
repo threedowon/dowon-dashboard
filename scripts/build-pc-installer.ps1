@@ -16,5 +16,5 @@ try {
 } finally {
     Remove-Item -LiteralPath $generator,$icon -Force -ErrorAction SilentlyContinue
 }
-Compress-Archive -LiteralPath $output,(Join-Path $root 'pc-monitor\README.md') -DestinationPath (Join-Path $root 'downloads\pc-monitor-windows.zip') -Force
+Compress-Archive -LiteralPath $output,(Join-Path $root 'pc-monitor\README.md'),(Join-Path $root 'pc-monitor\Install-BootReporter.ps1'),(Join-Path $root 'pc-monitor\BootReporter.cs') -DestinationPath (Join-Path $root 'downloads\pc-monitor-windows.zip') -Force
 Write-Output ('Built '+$output)

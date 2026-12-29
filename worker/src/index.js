@@ -1,6 +1,7 @@
 export {LiveFeed} from './live-feed.js';
 import {software} from './software.js';
 import {inbox} from './inbox.js';
+import {auditPlayers} from './player-watch.js';
 import {runPcWatch} from './operation-pc-watch.js';
 import {authenticatedBrowser,browserLogin,cleanupDashboardLogins,endBrowserSession,githubBrowserSession,telegramWebhook} from './dashboard-login.js';
 import {repositoryToken} from './repository-auth.js';
@@ -32,7 +33,7 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(Promise.all([
  ...['pc','program'].map(source=>env.OPERATIONS_DB?.prepare(
   'INSERT OR IGNORE INTO operation_history SELECT * FROM pending_'+source+'_timeouts WHERE due<=?'
  ).bind(new Date().toISOString()).run()),
- new Date(event.scheduledTime||Date.now()).getUTCMinutes()===0?env.OPERATIONS_DB?.prepare('DELETE FROM operation_live_steps WHERE rowid IN (SELECT rowid FROM operation_live_steps WHERE at<? ORDER BY at LIMIT 200)').bind(new Date(Date.now()-7*86400000).toISOString()).run():Promise.resolve(),cleanupDashboardLogins(env),cleanupTransfers(env),cleanupArchiveUploads(env),cleanupSignalAuth(env),deliverOperationAlerts(env),runOperationWatch(env,sendTelegram),runPcWatch(env,sendTelegram)]));},async fetch(req,env,ctx){
+ new Date(event.scheduledTime||Date.now()).getUTCMinutes()===0?env.OPERATIONS_DB?.prepare('DELETE FROM operation_live_steps WHERE rowid IN (SELECT rowid FROM operation_live_steps WHERE at<? ORDER BY at LIMIT 200)').bind(new Date(Date.now()-7*86400000).toISOString()).run():Promise.resolve(),cleanupDashboardLogins(env),cleanupTransfers(env),cleanupArchiveUploads(env),cleanupSignalAuth(env),deliverOperationAlerts(env),runOperationWatch(env,sendTelegram),runPcWatch(env,sendTelegram),auditPlayers(env.OPERATIONS_DB)]));},async fetch(req,env,ctx){
  const u=new URL(req.url),origin=req.headers.get("origin"),site=env.DASHBOARD_ORIGIN||"https://threedowon.github.io",home=env.DASHBOARD_URL||"https://threedowon.github.io/dowon-dashboard/";
  const cors=origin===site?{"access-control-allow-origin":site,"access-control-allow-credentials":"true","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"content-type","vary":"Origin"}:{};
  const cb=u.origin+"/auth/callback";

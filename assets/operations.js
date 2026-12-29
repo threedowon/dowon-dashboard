@@ -470,6 +470,46 @@
   dot.append(node('span',label,'sr-only'));
   return dot;
  }
+ function playerPanel(pc,members){
+  const panel=node('section',undefined,'player-watch ui-field');
+  const heading=node('strong',pc.watch?.message||(pc.maintenance?'점검 중':pc.policy?.enabled?'운영시간 외':'Player 출력'));
+  heading.dataset.level=pc.watch?.level||'wait';
+  panel.append(heading);
+  if(pc.pc_boot)panel.append(node('span','Windows 시작 '+time(new Date(pc.pc_boot).toISOString())+' · '+({
+   off:'자동 감시 대기',running:'프로세스 확인',waiting:'실행 대기',started:'재실행 요청',manual:'수동 종료',
+   missing:'바로가기 없음',invalid:'경로 오류',failed:'재시작 실패',limited:'재시작 제한'
+  }[pc.agent?.action]||'로그인 대기'),'ui-caption'));
+  const display=d=>d?[(d.number?d.number+'번 ':'')+d.label,d.width?d.width+'×'+d.height+' · '+d.hz+'Hz':''].filter(Boolean).join(' '):'없음';
+  for(const d of members.filter(d=>d.source==='player')){
+   const o=d.output,box=node('div',undefined,'player-output ui-field');
+   const stale=!d.receiving||Date.parse(d.last_seen)<Math.max(pc.pc_boot||0,Date.parse(data.asOf)-30000);
+   box.append(node('strong',programName(d)+' · '+(stale?'현재 수신 없음':o?.message||'출력 정보 대기')));
+   if(o&&!stale){
+    box.append(node('span','지정 '+display(o.expected)+' → 실제 '+display(o.actual)),
+      node('span',[o.role,o.scene,o.engine,o.fullscreen?'전체화면':'창 모드',o.visible?'표시 중':'숨김'].filter(Boolean).join(' · ')),
+      node('span','제출 지연 '+o.late+'회 · 감지된 드롭 '+o.drops+'프레임 · 자동 실행 '+({enabled:'등록',off:'꺼짐',stale:'경로 변경 필요',invalid:'등록 오류'}[o.shortcut]),'ui-caption'));
+   }
+   panel.append(box);
+  }
+  return panel;
+ }
+ function watchFields(form,pc){
+  const defaults={enabled:false,recover:false,pc:15,start:30,screen:60,deadline:90};
+  const values=pc.policy||defaults,inputs={};
+  const box=node('section',undefined,'player-watch-settings ui-stack');
+  box.append(node('h3','Player 자동 실행 점검','ui-heading'),
+   node('p','운영 일정이 있으면 준비 시간부터 폐장까지 확인합니다. 점검 중에는 복구를 중지합니다.','ui-caption'));
+  for(const [key,label] of Object.entries({enabled:'자동 실행 감시',recover:'실패한 자동 출력 및 종료된 Player 재시작 허용',pc:'PC 응답 (초)',start:'Player 실행 (초)',screen:'지정 화면 출력 (초)',deadline:'전체 재생 확인 (초)'})){
+   const check=typeof defaults[key]==='boolean',field=node('label',undefined,check?'ui-actions':'ui-field');
+   const el=node('input');inputs[key]=el;el.type=check?'checkbox':'number';el.name='watch-'+key;
+   if(check){el.checked=values[key];field.append(el,node('span',label));}
+   else{el.min='5';el.max=String(({pc:600,start:600,screen:900,deadline:1200})[key]);el.required=true;el.value=values[key];field.append(node('span',label),el);}
+   box.append(field);
+  }
+  box.append(node('p','Windows 시작 후 누적 시간입니다. 전원이 켜지지 않으면 일정의 준비 시각부터 계산합니다. 각 프로필을 다른 Player 장치로 연결하세요.','ui-caption'));
+  form.append(box);
+  return ()=>Object.fromEntries(Object.entries(inputs).map(([k,e])=>[k,e.type==='checkbox'?e.checked:e.valueAsNumber]));
+ }
  function pcCard(pc,members){
   const card=node('article',undefined,'ops-pc-card');
   const last=node('span',undefined,'pc-seen');
@@ -488,6 +528,7 @@
   if(pc.maintenance||!showResponse)head.append(state);
   head.append(last,more);
   card.append(head);
+  if(pc.policy?.enabled||members.some(d=>d.output))card.append(playerPanel(pc,members));
   if(members.length)card.append(pcProgramTable(pc,members));
   else card.append(node('span','등록된 프로그램이 없습니다.','pc-program-empty'));
   return card;
@@ -602,11 +643,15 @@
   const launch=node('button','진단 프로그램 열고 연결','btn ops-primary');
   const download=node('a','진단 프로그램 다운로드','btn ui-button');
   // Installer build timestamp (KST) from the Windows PE header.
-  const monitorBuild='20261220.005122';
-  download.href='downloads/pc-monitor-setup.exe?v='+monitorBuild;
+  const monitorBuild='20261229.211854';
+  const base=['localhost','127.0.0.1'].includes(location.hostname)?'downloads/':
+   'https://github.com/threedowon/dowon-dashboard/releases/download/pc-monitor-'+monitorBuild+'/';
+  download.href=base+'pc-monitor-setup.exe';
   download.download='3Dowon PC Monitor-build-'+monitorBuild+'.exe';
   download.prepend(icon('download'));
-  buttons.append(launch,download);
+  const bundle=node('a','부팅 감시 서비스 포함 ZIP','btn ui-button');
+  bundle.href=base+'pc-monitor-windows.zip';
+  buttons.append(launch,download,bundle);
   local.append(node('strong','이 PC에서 연결'),buttons,node('span','처음이라면 진단 프로그램을 설치한 뒤 열고 연결하세요.','ui-caption'));
 
   const manual=node('div',undefined,'ui-field'),codeRow=node('div',undefined,'ui-actions connect-code');
@@ -681,6 +726,7 @@
   const initial=p?p.content_id:route.content;
   if(contents().some(c=>c.id===initial))content.value=initial;
   field.append(content);form.append(field);
+  const readWatch=p?watchFields(form,p):null;
   save.type='submit';form.append(save);pcDialog.append(form);
   let working=false;pcDialog.oncancel=e=>{if(working)e.preventDefault();};
   const feedback=text=>{(pcDialog.querySelector('.ops-pc-feedback')||status).textContent=text;};
@@ -688,7 +734,7 @@
   form.onsubmit=e=>{e.preventDefault();void run(save,async()=>{
    const details={projectId:pid,name:input.value,contentId:content.value||null};
    if(p){
-    await request('pc-settings',{...details,pcId:p.id});
+    await request('pc-settings',{...details,pcId:p.id,playerWatch:readWatch()});
     await load();
     if(!pcDialog.open||pcDialog.dataset.pcId!==p.id)return;
     if(!pcDialog.classList.contains('program-dialog'))openPc(p.id);

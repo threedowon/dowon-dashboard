@@ -1149,3 +1149,16 @@ html[data-home-graphic] #operationsPage {
   & .pc-program-actions{grid-column:2 / -1}
  }
 }
+
+/* Output labels include monitor names and resolutions that must wrap inside a PC card. */
+#opsPcGroups .player-watch,.player-watch-settings {
+  grid-column:1/-1;min-width:0;white-space:normal;overflow-wrap:anywhere;
+  padding:var(--ui-space-2);font:400 var(--ui-body)/1.5 var(--ui-font);
+}
+#opsPcGroups .player-output {border-top:1px solid var(--ui-line);padding-top:var(--ui-space-1)}
+.player-watch [data-level=error]{color:var(--ui-error)}
+.player-watch [data-level=ok]{color:var(--ui-ok)}
+.player-watch [data-level=warn]{color:var(--ui-purple)}
+.player-watch-settings .ui-actions{display:flex;flex-wrap:nowrap;align-items:center}
+.player-watch-settings input[type=checkbox]{flex:none;width:auto;min-height:0}
+.player-watch-settings input[type=number]{width:100%;box-sizing:border-box;min-width:0}

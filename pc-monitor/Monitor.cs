@@ -107,7 +107,59 @@ internal static class Collector {
     }
 }
 
+// This user-session watchdog may only relaunch the existing local Player shortcut.
+// No executable path, command or profile list is accepted from the network.
+internal sealed class PlayerWatch {
+    [DllImport("kernel32.dll")] static extern ulong GetTickCount64();
+    internal static long Uptime {get{return (long)(GetTickCount64()/1000);}}
+    readonly Queue<long> attempts=new Queue<long>();
+    long? absent;
+    internal string Decide(long now,bool running,bool manual,bool recover){
+        if(running||manual||!recover){absent=null;return running?"running":manual?"manual":"waiting";}
+        if(!absent.HasValue)absent=now;
+        if(now-absent.Value<15)return "waiting";
+        while(attempts.Count>0&&now-attempts.Peek()>=600)attempts.Dequeue();
+        if(attempts.Count>=3)return "limited";
+        if(attempts.Count>0&&now-attempts.Last()<60)return "waiting";
+        attempts.Enqueue(now);return "started";
+    }
+    static bool Running(){
+        int session=Process.GetCurrentProcess().SessionId;
+        foreach(var p in Process.GetProcessesByName("SceneCast Player"))
+            using(p){try{if(p.SessionId==session)return true;}catch(InvalidOperationException){}}
+        return false;
+    }
+    internal void Check(Json sample,bool enabled,bool recover){
+        long now=Uptime;
+        sample["uptime"]=now;sample["profiles"]=0;sample["action"]="off";
+        if(!enabled)return;
+        try{
+            string link=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup),"SceneCast Player - Profiles.lnk");
+            if(!File.Exists(link)){sample["action"]="missing";return;}
+            dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+            dynamic shortcut=shell.CreateShortcut(link);
+            string target=shortcut.TargetPath,args=shortcut.Arguments;
+            var match=System.Text.RegularExpressions.Regex.Match(args,@"\A--profiles=([\w-]{1,40}(?:,[\w-]{1,40}){0,7}) --scenecast-login\z");
+            if(!match.Success||!System.Text.RegularExpressions.Regex.IsMatch(target,@"^[a-zA-Z]:\\")||
+               !File.Exists(target)||!String.Equals(FileVersionInfo.GetVersionInfo(target).ProductName,"SceneCast Player",StringComparison.OrdinalIgnoreCase)){
+                sample["action"]="invalid";return;
+            }
+            sample["profiles"]=match.Groups[1].Value.Split(',').Length;
+            var stop=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"SceneCast","manual-stop.json");
+            bool manual=File.Exists(stop)&&File.GetLastWriteTimeUtc(stop)>DateTime.UtcNow.AddSeconds(-now-2);
+            string action=Decide(now,Running(),manual,recover);
+            if(action=="started"){
+                using(var process=Process.Start(new ProcessStartInfo(target,args){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(target)})){}
+            }
+            sample["action"]=action;
+        }catch(Exception){sample["action"]="failed";}
+    }
+}
+
 internal sealed class MonitorForm:Form {
+    readonly PlayerWatch playerWatch=new PlayerWatch();
+    bool watchEnabled;
+    DateTime recoverUntil;
     internal static readonly string FileName=Path.Combine(Setup.Root,"connection.dat");
     readonly NotifyIcon tray=new NotifyIcon();
     readonly Icon[] trayIcons=new Icon[4],windowIcons=new Icon[4];
@@ -177,6 +229,7 @@ internal sealed class MonitorForm:Form {
                 if(dialog.ShowDialog(this)!=DialogResult.Yes){SetStatus(previous,previousText);return;}
             }
             var result=await Task.Run(()=>Collector.Post("pc-pair",new {action="connect",code}));
+            watchEnabled=false;recoverUntil=DateTime.MinValue;
             Collector.Save(FileName,result);config=result;session=Guid.NewGuid().ToString();seq=0;
             revoked=false;next=DateTime.MinValue;input.Clear();Display();
             foreach(string folder in legacy)Collector.Retire(folder);
@@ -201,8 +254,12 @@ internal sealed class MonitorForm:Form {
             var usage=Collector.Usage(sample);cpu.Text=usage[0];ram.Text=usage[1];disk.Text=usage[2];
             if(current==null||current!=config||revoked||pairing)return;
             if(linkState==LinkState.Error)SetStatus(LinkState.Connecting,"다시 연결 중…");
+            await Task.Run(()=>playerWatch.Check(sample,watchEnabled,DateTime.UtcNow<recoverUntil));
+            if(current!=config||quit||pairing)return;
             var result=await Task.Run(()=>Collector.Post("pc-heartbeat",sample,Collector.Text(current,"token")));
             if(current!=config||quit||pairing)return;
+            watchEnabled=Collector.Text(result,"playerWatch")=="True";
+            recoverUntil=Collector.Text(result,"playerRecovery")=="True"?DateTime.UtcNow.AddSeconds(35):DateTime.MinValue;
             if(Convert.ToBoolean(result["accepted"]))SetStatus(LinkState.Online,"대시보드 연결됨");
             else SetStatus(LinkState.Connecting,"상태 수신 대기 중");
             var info=result["info"] as Json;
@@ -217,7 +274,7 @@ internal sealed class MonitorForm:Form {
             if(r!=null)r.Close();
             SetStatus(LinkState.Error,revoked?"등록 만료 · 새 코드로 연결하세요":"연결 실패 · 자동 재시도 중");
         }catch(Exception){if(current!=null&&current==config&&!pairing)SetStatus(LinkState.Error,"상태 확인 실패 · 재시도 중");}
-        finally{sending=false;next=current==config?DateTime.UtcNow.AddSeconds(15):DateTime.MinValue;}
+        finally{sending=false;next=current==config?DateTime.UtcNow.AddSeconds(watchEnabled&&PlayerWatch.Uptime<120?5:15):DateTime.MinValue;}
     }
     static string Content(Json p){
         string value=Collector.Text(p,"contentName");

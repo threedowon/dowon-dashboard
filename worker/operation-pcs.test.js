@@ -118,3 +118,57 @@ test('registration without installer, preview, single-use pairing, refresh and r
  assert.equal((await pair(next.code)).status,200);
  assert.equal((await send(sample,connected.token)).status,401);
 });
+
+import {evaluate as checkPlayer,auditPlayers} from './src/player-watch.js';
+import {createHash} from 'node:crypto';
+const plan={enabled:true,recover:true,pc:15,start:30,screen:60,deadline:90};
+const tv={id:'port:one',label:'TCL',number:1,width:3840,height:2160,hz:60};
+const output={profile:'Player A',role:'LED',scene:'Intro',engine:'D3D11',state:'playing',login:true,shortcut:'enabled',expected:tv,actual:tv,fullscreen:true,visible:true,seconds:5,drops:0,late:0,delay:0,restarts:0};
+test('boot-only credential cannot send PC metrics and expires on key rotation',async t=>{
+ const f=await setup(t);
+ const sha=x=>createHash('sha256').update(x).digest('hex');
+ const key=sha('player-boot-v1:'+sha(f.pc.token));
+ const beacon=()=>operationsNative(post('/native/operations/pc-boot',{pcId:f.pc.pcId,uptime:10},{authorization:'Bearer '+key}),f.env);
+ assert.equal((await beacon()).status,200);assert.equal((await beacon()).status,200);
+ assert.equal(f.db.sql.prepare("SELECT count(*) n FROM operation_history WHERE code='pc.boot'").get().n,1);
+ assert.equal((await f.send(f.sample,key)).status,401);
+ await f.admin('pc-token',{pcId:f.pc.pcId});assert.equal((await beacon()).status,401);
+});
+test('watch receives authenticated output, logs changes once and suppresses recovery during maintenance',async t=>{
+ const f=await setup(t),pcId=f.pc.pcId;
+ const settings=playerWatch=>f.admin('pc-settings',{name:'PC',pcId,playerWatch});
+ assert.equal((await settings({...plan,screen:20})).status,400);
+ assert.equal((await settings(plan)).status,200);
+ const pcReport=await (await f.send({...f.sample,profiles:1,uptime:110,action:'running'})).json();
+ assert.equal(pcReport.playerRecovery,true);
+ const d=await (await f.admin('devices',{pcId,source:'player',label:'Test'})).json();
+ const bootId=crypto.randomUUID(),edge={at:new Date().toISOString(),id:crypto.randomUUID(),output};
+ const send=(sequence,o,change=edge)=>operationsNative(post('/native/operations/events',{events:[],heartbeat:{state:'running',mode:'live',sequence,bootId,output:o,outputChanges:[change]}},{authorization:'Bearer '+d.token}),f.env);
+ assert.equal((await send(1,{...output,state:'invalid'})).status,400);
+ assert.deepEqual((await (await send(2,output)).json()).outputAccepted,[edge.id]);
+ await send(1,{...output,state:'stalled'});
+ const get=async()=>await (await operationsAdmin(new Request('https://api.3dowon.com/api/operations/summary?projectId=dfesta-japan'),f.env)).json();
+ const s=await get();assert.equal(s.devices[0].output.actual.number,1);assert.equal(s.pcs[0].watch.level,'ok');
+ await auditPlayers(f.db);await auditPlayers(f.db);
+ for(const code of ['player.output','player.watch'])assert.equal(f.db.sql.prepare("SELECT count(*) n FROM operation_history WHERE code=?").get(code).n,1);
+ for(const [i,state] of ['stalled','starting','playing'].entries()){
+  const next={...output,state};
+  assert.equal((await send(3+i,next,{...edge,id:crypto.randomUUID(),output:next})).status,200);
+  await auditPlayers(f.db);
+ }
+ for(const code of ['player.output','player.watch'])assert.equal(f.db.sql.prepare("SELECT count(*) n FROM operation_history WHERE code=? AND kind='recovered'").get(code).n,1);
+ await f.admin('pc-maintenance',{pcId,projectId:'dfesta-japan',enabled:true});
+ assert.equal((await (await send(6,output)).json()).playerRecovery,false);assert.equal((await get()).pcs[0].watch,null);
+});
+test('watch checks boot grace, start, assignment, duplicate displays, stale data and operating hours',()=>{
+ const now=Date.now(),pc={id:'a',player_policy:JSON.stringify(plan),pc_boot:now,last_seen:null,player_agent:'{"profiles":1,"action":"running"}'};
+ const device={source:'player',pc_id:'a',output,last_seen:new Date(now).toISOString()};
+ function level(seconds,devices=[device]){return checkPlayer(pc,devices,now+seconds*1000)?.level;}
+ assert.equal(level(14),'wait');assert.equal(level(15),'error');
+ pc.last_seen=device.last_seen;assert.equal(level(15),'ok');assert.equal(level(31),'error');
+ assert.equal(level(15,[device,device]),'error');
+ device.output={...output,state:'wrong-display'};pc.last_seen=device.last_seen=new Date(now+55000).toISOString();
+ assert.equal(level(59),'warn');assert.equal(level(60),'error');
+ pc.schedule=JSON.stringify({enabled:true,zone:'Asia/Tokyo',prep:0,summary:0,week:Array(7).fill(null),exceptions:[]});
+ assert.equal(level(60),undefined);
+});

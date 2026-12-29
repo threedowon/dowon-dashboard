@@ -1,9 +1,10 @@
+import {watchPolicy,recovery} from './player-watch.js';
 import {prepareProgram,validatePcAssignment} from './operation-enrollment.js';
 const bad=(message,status=400)=>{throw Object.assign(Error(message),{status});};
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const sha=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),v=>v.toString(16).padStart(2,'0')).join('');
 const key=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('');
-const fields='id,maintenance,maintenance_reason,ending,pairing_revision,project_id,content_id,name,created_at,revoked,last_seen,sampled_at,hostname,cpu_percent,memory_total,memory_available,disks';
+const fields='id,pc_boot,player_policy,player_agent,maintenance,maintenance_reason,ending,pairing_revision,project_id,content_id,name,created_at,revoked,last_seen,sampled_at,hostname,cpu_percent,memory_total,memory_available,disks';
 export {validatePcAssignment} from './operation-enrollment.js';
 export const PC_TIMEOUT_SECONDS=60;
 export function pcResponseStatus(lastSeen,now){
@@ -91,8 +92,8 @@ export async function pcAdmin(route,req,db,readBody){
  }
  if(route==='/pc-settings'){
   if(input.contentId!==undefined&&input.contentId!==null&&(typeof input.contentId!=='string'||!await db.prepare('SELECT id FROM operation_contents WHERE project_id=? AND id=?').bind(pc.project_id,input.contentId).first()))bad('프로젝트의 콘텐츠를 선택하세요.');
-  await db.prepare('UPDATE operation_pcs SET name=?,content_id=CASE WHEN ? THEN ? ELSE content_id END,pairing_hash=NULL,pairing_expires=NULL WHERE id=?')
-   .bind(pc.name,input.contentId===undefined?0:1,input.contentId??null,pc.id).run();
+  await db.prepare('UPDATE operation_pcs SET name=?,player_policy=coalesce(?,player_policy),content_id=CASE WHEN ? THEN ? ELSE content_id END,pairing_hash=NULL,pairing_expires=NULL WHERE id=?')
+   .bind(pc.name,input.playerWatch===undefined?null:JSON.stringify(watchPolicy(input.playerWatch)),input.contentId===undefined?0:1,input.contentId??null,pc.id).run();
  }
  // Keep the PC membership query inside the transaction so reassignment and
  // deletion cannot leave a partially deleted program or affect another PC.
@@ -128,11 +129,25 @@ export async function pairPc(req,db,readBody){
  if(!claimed)bad('만료되었거나 사용한 코드입니다.',410);
  return {...pc,token};
 }
+
+// A pre-login service never receives a PC or Player credential. This derived key
+// can only advance this PC's boot time and is invalidated by PC key rotation.
+export async function pcBoot(req,db,readBody){
+ if(req.method!=='POST')bad('Method not allowed',405);
+ const b=await readBody(req,1024),now=Date.now();
+ if(!uuid(b?.pcId)||!Number.isInteger(b.uptime)||b.uptime<0||b.uptime>900)bad('Invalid boot report');
+ const pc=await db.prepare('SELECT token_hash FROM operation_pcs WHERE id=? AND revoked=0').bind(b.pcId).first();
+ if(!pc?.token_hash||req.headers.get('authorization')!=='Bearer '+await sha('player-boot-v1:'+pc.token_hash))bad('Invalid boot key',401);
+ const boot=now-b.uptime*1000;
+ await db.prepare('UPDATE operation_pcs SET pc_boot=? WHERE id=? AND token_hash=? AND revoked=0 AND (pc_boot IS NULL OR pc_boot<?)').bind(boot,b.pcId,pc.token_hash,boot-5000).run();
+ return {ok:true};
+}
+
 export async function pcHeartbeat(req,db,readBody){
  if(req.method!=='POST')bad('Method not allowed',405);
  const token=(req.headers.get('authorization')||'').match(/^Bearer ([A-Za-z0-9_-]{40,100})$/)?.[1];
  if(!token)bad('PC key required',401);
- const pc=await db.prepare('SELECT id,alert_state FROM operation_pcs WHERE token_hash=? AND revoked=0').bind(await sha(token)).first();
+ const pc=await db.prepare('SELECT id,alert_state,pc_boot,player_policy,maintenance,revoked,(SELECT schedule FROM operation_projects WHERE id=operation_pcs.project_id) AS schedule FROM operation_pcs WHERE token_hash=? AND revoked=0 AND EXISTS(SELECT 1 FROM operation_projects WHERE id=operation_pcs.project_id AND archived_at IS NULL)').bind(await sha(token)).first();
  if(!pc)bad('PC key invalid or revoked',401);
  const b=await readBody(req,16384),now=Date.now(),number=(n,max)=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=max;
  if(!b||typeof b!=='object'||Array.isArray(b))bad('Invalid PC sample');
@@ -144,8 +159,16 @@ export async function pcHeartbeat(req,db,readBody){
  if(!Array.isArray(b.disks)||b.disks.length>26||new Set(b.disks.map(d=>d?.name)).size!==b.disks.length||b.disks.some(d=>!d||! /^[A-Z]:$/.test(d.name)||!number(d.total,2**60)||d.total<=0||!number(d.free,d.total)))bad('Invalid disks');
  const disks=b.disks.map(({name,total,free})=>({name,total,free}));
  if(b.ending!==undefined&&!['exit','shutdown'].includes(b.ending))bad('Invalid ending');
- const saved=await db.prepare(`UPDATE operation_pcs SET ending=?,last_seen=?,sampled_at=?,session_id=?,sequence=?,hostname=?,cpu_percent=?,memory_total=?,memory_available=?,disks=?
-  WHERE id=? AND revoked=0 AND token_hash=? AND (sampled_at IS NULL OR sampled_at<?) AND (session_id IS NULL OR session_id!=? OR sequence<?) RETURNING id`).bind(b.ending||null,new Date(now).toISOString(),b.sampledAt,b.sessionId,b.sequence,b.hostname,b.cpuPercent,b.memoryTotal,b.memoryAvailable,JSON.stringify(disks),pc.id,await sha(token),b.sampledAt,b.sessionId,b.sequence).first();
+ let boot=null,agent=null;
+ if(b.uptime!==undefined){
+  if(!number(b.uptime,315360000)||!Number.isInteger(b.uptime)||!Number.isInteger(b.profiles)||!number(b.profiles,8)||
+     !['off','running','waiting','started','manual','missing','invalid','limited','failed'].includes(b.action))bad('Invalid watchdog sample');
+  boot=Date.parse(b.sampledAt)-b.uptime*1000;
+  agent=JSON.stringify({action:b.action,profiles:b.profiles});
+ }
+ const saved=await db.prepare(`UPDATE operation_pcs SET pc_boot=CASE WHEN ? IS NOT NULL AND (pc_boot IS NULL OR ?>pc_boot+5000) THEN ? ELSE pc_boot END,player_agent=?,ending=?,last_seen=?,sampled_at=?,session_id=?,sequence=?,hostname=?,cpu_percent=?,memory_total=?,memory_available=?,disks=?
+  WHERE id=? AND revoked=0 AND token_hash=? AND (sampled_at IS NULL OR sampled_at<?) AND (session_id IS NULL OR session_id!=? OR sequence<?) RETURNING id`).bind(boot,boot,boot,agent,b.ending||null,new Date(now).toISOString(),b.sampledAt,b.sessionId,b.sequence,b.hostname,b.cpuPercent,b.memoryTotal,b.memoryAvailable,JSON.stringify(disks),pc.id,await sha(token),b.sampledAt,b.sessionId,b.sequence).first();
  const info=b.includeIdentity===true?await db.prepare(identity+' WHERE pc.id=?').bind(pc.id).first():undefined;
- return {ok:true,info,accepted:!!saved,notify:!!saved&&!b.ending&&pc.alert_state!=='online',pcId:pc.id,receivedAt:new Date(now).toISOString()};
+ const playerWatch=!!pc.player_policy&&JSON.parse(pc.player_policy).enabled;
+ return {ok:true,info,playerWatch,playerRecovery:!!saved&&recovery({...pc,pc_boot:boot||pc.pc_boot},now),accepted:!!saved,notify:!!saved&&!b.ending&&pc.alert_state!=='online',pcId:pc.id,receivedAt:new Date(now).toISOString()};
 }
