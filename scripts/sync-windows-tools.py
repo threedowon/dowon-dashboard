@@ -17,8 +17,9 @@ REPO = 'threedowon/dfesta-japan'
 APPS = ('SceneCast-Editor', 'SceneCast-Player', 'Signal-Tester', 'C1-Studio')
 REQUIRED = {app+'.exe' for app in APPS}
 SETUPS = tuple(app+'-Setup' for app in APPS) + ('SceneCast-Setup',)
-CURRENT = REQUIRED | {app+'.exe' for app in SETUPS}
-ARCHIVE = re.compile(r'(?:'+'|'.join(map(re.escape, APPS + SETUPS))+r')-\d{1,9}(?:\.\d{1,9}){1,3}\.exe')
+STANDALONE = ('VoiceOrbWallpaper',)
+CURRENT = REQUIRED | {app+'.exe' for app in SETUPS + STANDALONE}
+ARCHIVE = re.compile(r'(?:'+'|'.join(map(re.escape, APPS + SETUPS + STANDALONE))+r')-\d{1,9}(?:\.\d{1,9}){1,3}\.exe')
 MANIFEST = 'software-center.json'
 FIELDS = ('id','name','state','size','created_at','digest','label')
 

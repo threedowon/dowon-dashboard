@@ -101,13 +101,13 @@
      details.append(node('h2','SceneCast 통합 설치'),node('p','필요한 프로그램을 선택해 한 번에 설치합니다.'));
      suite.append(node('span','◇','sw-box'),details,setupLink(all,file,'통합 설치'));
    }
-   const order=['scenecast-player','scenecast-editor','signal-tester','c1-studio','pc-monitor'];
+   const order=['scenecast-player','scenecast-editor','signal-tester','c1-studio','pc-monitor','voiceorb-wallpaper'];
    const rank=p=>order.includes(p.id)?order.indexOf(p.id):99;
    for(const p of programs.filter(p=>!p.setupFor).sort((a,b)=>rank(a)-rank(b))){
      if(![p.name,p.description,p.repo,p.id,p.keywords].join(' ').toLowerCase().includes(q))continue;
      const monitor=p.monitorInstaller;
      const row=node('article'),main=node('div'),latest=current(p),history=p.files.filter(f=>!f.current);
-     const icon=node('span',({'signal-tester':'∿','scenecast-editor':'✎','scenecast-player':'▶','c1-studio':'◎','pc-monitor':'▣'})[p.id]||'↓','sw-icon');
+     const icon=node('span',({'signal-tester':'∿','scenecast-editor':'✎','scenecast-player':'▶','c1-studio':'◎','pc-monitor':'▣','voiceorb-wallpaper':'▧'})[p.id]||'↓','sw-icon');
      icon.setAttribute('aria-hidden','true');
      const title=node('div',null,'sw-title-row');title.append(node('h2',p.name));
      const productVersion=isC1(p)&&displayVersion(p,latest);
