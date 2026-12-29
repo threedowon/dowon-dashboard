@@ -1162,3 +1162,65 @@ html[data-home-graphic] #operationsPage {
 .player-watch-settings .ui-actions{display:flex;flex-wrap:nowrap;align-items:center}
 .player-watch-settings input[type=checkbox]{flex:none;width:auto;min-height:0}
 .player-watch-settings input[type=number]{width:100%;box-sizing:border-box;min-width:0}
+#opsPcSensors:not([hidden]) {display:grid;margin-bottom:var(--ui-space-2)}
+#operationsPage :is(#opsPcSensors,#opsC1,#opsMap) {
+ overflow-wrap:anywhere;
+ & h3 {margin:0}
+ & .ui-actions {flex-wrap:wrap}
+ & .ui-actions strong {margin-inline-start:auto}
+ & .c1-zones {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));
+  gap:var(--ui-space-1);list-style:none;padding:0;margin:0;
+ }
+ & .c1-zones li {
+  display:flex;align-items:center;justify-content:space-between;gap:var(--ui-space-1);
+  padding:var(--ui-space-1) var(--ui-space-2);min-height:var(--ui-control);
+  border:1px solid var(--ui-line);border-radius:var(--ui-radius);
+ }
+ & .c1-zones strong {white-space:nowrap;flex:none}
+ & .c1-zones span {min-width:0;overflow-wrap:anywhere}
+ & .ui-caption span {display:inline-block}
+ & .c1-zones .occupied {background:var(--ui-lime);color:var(--ui-ink);border-color:currentColor}
+}
+/* Map layout uses the common controls; the canvas preserves metre proportions. */
+#operationsPage #opsMap {
+ margin-bottom:var(--ui-space-2);
+ overflow-wrap:anywhere;
+ & h3 {margin:0}
+ & [data-close],& [data-rate] {margin-left:auto}
+ & .map-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(16rem,26%);gap:var(--ui-page)}
+ & .map-layout>* {min-width:0}
+ & .map-view {position:relative;overflow:hidden;border:1px solid var(--ui-line);border-radius:var(--ui-card-radius);background:#fafbf9}
+ & canvas {display:block;width:100%;height:clamp(18rem,48vh,36rem);touch-action:pan-y}
+ & .map-view .ui-actions {position:absolute;right:var(--ui-space-1);bottom:var(--ui-space-1)}
+ & .map-view button {width:var(--ui-control);padding:0!important;background:var(--ui-paper)}
+ & .map-options label {display:flex;gap:var(--ui-space-1);align-items:center;font-weight:600}
+ & .map-options input {
+  appearance:none;width:2.25rem;height:1.25rem!important;min-height:0!important;
+  border:0!important;border-radius:1rem!important;margin:0;padding:0!important;
+  background:radial-gradient(circle at .625rem 50%,white .45rem,transparent .5rem) var(--ui-line)!important;
+  cursor:pointer;
+ }
+ & .map-options input:checked {background:radial-gradient(circle at 1.625rem 50%,white .45rem,transparent .5rem) var(--ui-ink)!important}
+ & aside,& aside .ui-field {align-content:start}
+ & [data-health]>div {display:flex;justify-content:space-between;gap:var(--ui-space-1)}
+ & [data-health] {display:grid;gap:var(--ui-space-1);font-size:var(--ui-body)!important}
+ & .map-layout>.ui-stack {align-content:start}
+ & .map-layout aside {max-height:38rem;overflow:auto}
+ & .map-options {column-gap:var(--ui-space-2)!important}
+ & aside>div+div {padding-top:var(--ui-space-2);border-top:1px solid var(--ui-line)}
+ & [data-positions]>div {display:flex;gap:var(--ui-space-1);align-items:center;justify-content:space-between;flex-wrap:wrap}
+ & [data-positions] b {border:2px solid #126344;color:#126344;min-width:1.75rem;text-align:center;border-radius:1rem}
+ & [role=status].ready {color:var(--ui-ok)}
+ & .c1-zones {grid-template-columns:1fr}
+}
+@media (max-width:760px){
+ #operationsPage #opsMap .map-layout {grid-template-columns:minmax(0,1fr)}
+ #operationsPage #opsMap [data-health] {display:flex;flex-wrap:wrap;font-size:var(--ui-caption)!important}
+ #operationsPage #opsMap [data-health] span {display:none}
+ #operationsPage #opsMap [data-close] {padding-inline:var(--ui-space-1)!important}
+ #operationsPage #opsMap .ui-heading {font-size:var(--ui-body)!important}
+ #operationsPage #opsMap canvas {height:clamp(18rem,80vw,26rem)}
+ #operationsPage #opsMap .c1-zones {grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
+ #operationsPage #opsMap .c1-zones li {padding-inline:var(--ui-space-1);flex-wrap:wrap}
+}

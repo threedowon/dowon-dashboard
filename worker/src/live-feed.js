@@ -2,12 +2,28 @@
 export class LiveFeed {
  constructor(){this.viewers=new Set();}
  async fetch(req){
-  const id=new URL(req.url).searchParams.get('viewer');
+  const url=new URL(req.url),id=url.searchParams.get('viewer');
+  if(url.pathname==='/c1-map'){
+   const device=url.searchParams.get('device');
+   const watching=[...this.viewers].filter(v=>device&&v.device===device);
+   const map=watching.some(v=>v.raw)?'raw':watching.length?'tracks':null;
+   if(map&&req.method==='POST'){
+    const frame=await req.json();
+    const encode=data=>new TextEncoder().encode('event: c1-map\ndata: '+JSON.stringify({device,...data})+'\n\n');
+    const basic=encode({...frame,raw:[]}),full=map==='raw'?encode(frame):basic;
+    for(const v of watching)if(v.device===device)v.send(v.raw?full:basic);
+   }
+   return Response.json({map});
+  }
   const existing=id&&[...this.viewers].find(v=>v.id===id);
   if(req.method==='PUT'||req.method==='DELETE'){
    if(existing){
     if(req.method==='DELETE')existing.close();
-    else existing.renew();
+    else {
+     existing.device=url.searchParams.get('device');
+     existing.raw=url.searchParams.get('raw')==='1';
+     existing.renew();
+    }
    }
    return new Response(null,{status:204});
   }

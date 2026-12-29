@@ -119,3 +119,45 @@ test('C1 enrolls separately, validates telemetry, guards sequence and rotates cr
  assert.equal(next.source,d.source);
  assert.equal((await send(h)).status,401);
 });
+
+test('C1 map is leased per PC, device and viewer, isolated from logs and heartbeat state',async t=>{
+ const {LiveFeed}=await import('./src/live-feed.js');
+ const f=fixture(t),projectId='dfesta-japan',objects=new Map();
+ f.env.LIVE_FEEDS={idFromName:s=>s,get(key){
+  if(!objects.has(key))objects.set(key,new LiveFeed());
+  return {fetch:(url,opts)=>objects.get(key).fetch(new Request(url,opts))};
+ }};
+ const {pcId}=await (await f.admin('pcs',{projectId,name:'Map PC'})).json();
+ const d=await (await f.admin('devices',{projectId,pcId,source:'c1-studio',label:'Entrance'})).json();
+ const bootId=crypto.randomUUID(),auth={authorization:'Bearer '+d.token};
+ const beat=sequence=>operationsNative(post('/native/operations/events',{events:[],heartbeat:{
+  bootId,mode:'receiving',state:'running',sequence,mapVersion:1,appId:'c1-studio',appVersion:'1.2.0',
+  c1:{state:'receiving',hz:10,osc:'active',zones:[]}}},auth),f.env);
+ const frame={room:[6,4],sensor:[3,4,180],zones:[['Zone 1',[1,1,3,3],true]],tracks:[[1,2,2]],raw:[[1.8,2]]};
+ const upload=(data=frame,id=bootId)=>operationsNative(post('/native/operations/c1-map',{bootId:id,frame:data},auth),f.env);
+ assert.equal((await (await beat(1)).json()).map,null);
+ async function view(raw){
+  const query=new URLSearchParams({viewer:crypto.randomUUID(),projectId,pcId,timeline:'1',raw,mapDevice:d.deviceId});
+  const stream=await operationsAdmin(new Request('https://test/api/operations/live-stream?'+query),f.env,{},'owner');
+  const reader=stream.body.getReader();t.after(()=>reader.cancel());await reader.read();
+  const jobs=[];
+  const response=await operationsAdmin(new Request('https://test/api/operations/live?'+query),f.env,{},'owner',{waitUntil:p=>jobs.push(p)});
+  assert.equal(response.status,200);await Promise.all(jobs);return reader;
+ }
+ const first=await view('0');
+ assert.equal((await (await beat(2)).json()).map,'tracks');
+ const second=await view('1');
+ assert.equal((await (await beat(3)).json()).map,'raw');
+ assert.equal((await upload({...frame,tracks:[[1,null,2]]})).status,400);
+ assert.equal((await (await upload(frame,crypto.randomUUID())).json()).map,null);
+ assert.equal((await (await upload()).json()).map,'raw');
+ for(const [reader,raw] of [[first,[]],[second,frame.raw]]){
+  const event=new TextDecoder().decode((await reader.read()).value);
+  assert.match(event,/^event: c1-map/);
+  assert.deepEqual(JSON.parse(event.split('data: ')[1]),{device:d.deviceId,...frame,raw});
+  await reader.cancel();
+ }
+ assert.equal((await (await upload()).json()).map,null);
+ const row=f.db.sql.prepare('SELECT c1_status,heartbeat_seq FROM operation_devices WHERE id=?').get(d.deviceId);
+ assert.equal(row.heartbeat_seq,3);assert.ok(!row.c1_status.includes('tracks'));
+});

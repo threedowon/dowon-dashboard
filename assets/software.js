@@ -65,9 +65,9 @@
  }
  const isC1=p=>p?.id==='c1-studio'||p?.setupFor==='c1-studio';
  const c1Build=(p,f)=>isC1(p)&&/^\d{8}\.\d{6}$/.test(f?.version||'');
- // QR/mobile Zone editing starts with this v1.1 build. Older archived EXEs remain v1.0.
+ // v1.1 introduced QR editing and v1.2 added the remote coordinate map.
  // Keep unique PE build IDs unchanged for downloads and update comparison.
- const displayVersion=(p,f)=>c1Build(p,f)?(f.version>='20261227.093159'?'1.1':'1.0'):isC1(p)&&f?.version==='1.0.0'?'1.0':f?.version;
+ const displayVersion=(p,f)=>c1Build(p,f)?(f.version>='20261229.123026'?'1.2':f.version>='20261227.093159'?'1.1':'1.0'):isC1(p)&&f?.version==='1.0.0'?'1.0':f?.version;
  function metadata(f,p,includeVersion=true){
    const version=displayVersion(p,f);
    return [includeVersion?(version?'v'+version:'버전 미표기'):null,c1Build(p,f)?'빌드 '+f.version+' UTC':null,new Date(f.date).toLocaleDateString('ko-KR'),(f.size/1048576).toFixed(1)+' MB'].filter(Boolean).join('  ·  ');

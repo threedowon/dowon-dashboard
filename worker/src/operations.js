@@ -81,17 +81,45 @@ export function validateEvent(event,device,now=Date.now()){
  return {id:event.id,at:event.at,bootId:event.bootId,kind:event.kind,sessionId:event.sessionId||null,code:event.code||null,target:event.target||'',message:event.message||'',sceneId:event.sceneId||'',...(connection?{connection}:{})};
 }
 
+// Telemetry goes to the PC's live viewers only. No D1 events or replay.
+async function mapFeed(env,d,frame){
+ const url='https://feed/c1-map?device='+encodeURIComponent(d.id);
+ const res=await liveFeed(env,d.project_id,d.pc_id).fetch(url,{
+  method:frame?'POST':'GET',body:frame?JSON.stringify(frame):undefined,signal:AbortSignal.timeout(1200)});
+ if(!res.ok)throw Error('Map feed unavailable');
+ return res.json();
+}
+function validateMap(f){
+ const tuple=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(x=>Number.isFinite(x)&&Math.abs(x)<=1000);
+ const list=(a,n,check)=>Array.isArray(a)&&a.length<=n&&a.every(check);
+ if(!f||!tuple(f.room,2)||!f.room.every(x=>x>=.5&&x<=100)||!tuple(f.sensor,3)||
+    !list(f.zones,256,z=>Array.isArray(z)&&z.length===3&&text(z[0],128)&&tuple(z[1],4)&&typeof z[2]==='boolean')||
+    !list(f.tracks,256,t=>Array.isArray(t)&&t.length===3&&Number.isSafeInteger(t[0])&&tuple(t.slice(1),2))||
+    !list(f.raw,1600,p=>tuple(p,2)))fail('Invalid C1 map');
+ const {room,sensor,zones,tracks,raw}=f;
+ return {room,sensor,zones,tracks,raw};
+}
 export async function operationsNative(req,env,ctx){
  try{
   if(req.headers.has('origin')||req.headers.has('cookie'))return response({error:'Native client required'},403);
   if(new URL(req.url).pathname==='/native/operations/pc-boot')return response(await pcBoot(req,requireDB(env),body));
   if(new URL(req.url).pathname==='/native/operations/pc-pair')return response(await pairPc(req,requireDB(env),body));
   if(new URL(req.url).pathname==='/native/operations/pc-heartbeat'){const {notify,pcId,...result}=await pcHeartbeat(req,requireDB(env),body);if(ctx&&result.accepted&&result.playerWatch)ctx.waitUntil(auditPlayers(env.OPERATIONS_DB,Date.now(),pcId));if(notify&&ctx)ctx.waitUntil(runPcWatch(env,sendTelegram,{pcId}));return response(result);}
-  if(new URL(req.url).pathname!=='/native/operations/events'||req.method!=='POST')return response({error:'Not found'},404);
+  const mapUpload=new URL(req.url).pathname==='/native/operations/c1-map';
+  if((!mapUpload&&new URL(req.url).pathname!=='/native/operations/events')||req.method!=='POST')return response({error:'Not found'},404);
   const db=requireDB(env),credential=(req.headers.get('authorization')||'').match(/^Bearer ([A-Za-z0-9_-]{40,100})$/)?.[1];
   if(!credential)return response({error:'Device key required'},401);
   const device=await db.prepare('SELECT d.*,p.track_experiences,p.schedule,p.archived_at AS project_archived,p.name AS project_name,c.name AS content_name FROM operation_devices d JOIN operation_projects p ON p.id=d.project_id LEFT JOIN operation_contents c ON c.project_id=d.project_id AND c.id=d.content_id WHERE d.token_hash=? AND d.revoked=0').bind(await sha(credential)).first();
   if(!device)return response({error:'Device key invalid or revoked'},401);
+  if(mapUpload){
+   if(device.c1_status===null||!device.pc_id||device.lifecycle_state!=='running'||!env.LIVE_FEEDS||
+      !(Date.now()-Date.parse(device.last_seen)<30000))return response({map:null});
+   const {bootId,frame}=await body(req);
+   if(!uuid.test(bootId)||bootId!==device.boot_id)return response({map:null});
+   const safe=validateMap(frame);
+   const result=await mapFeed(env,device,safe);
+   return response(result);
+  }
   const input=await body(req);if(!Array.isArray(input.events)||input.events.length>40)fail('Send at most 40 events');
   if(!input.heartbeat||!uuid.test(input.heartbeat.bootId)||!text(input.heartbeat.mode,40))fail('Invalid heartbeat');
   if((input.heartbeat.state!==undefined||input.heartbeat.sequence!==undefined)&&(!['running','stopped'].includes(input.heartbeat.state)||!Number.isSafeInteger(input.heartbeat.sequence)||input.heartbeat.sequence<0))fail('Invalid heartbeat lifecycle');
@@ -185,7 +213,10 @@ export async function operationsNative(req,env,ctx){
    const pc=await db.prepare('SELECT maintenance,revoked,player_policy,pc_boot FROM operation_pcs WHERE id=? AND project_id=?').bind(device.pc_id,device.project_id).first();
    playerRecovery=!!pc&&!device.project_archived&&!(device.maintenance_until>now)&&recovery({...pc,schedule:device.schedule},now);
   }
-  return response({...(outputAccepted.length?{outputAccepted}:{}),playerRecovery,accepted:events.map(e=>e.id),receivedAt:received,...remote,...(await feed?{debugFeed:true}:{})});
+  const demand=device.c1_status!==null&&device.pc_id&&env.LIVE_FEEDS&&input.heartbeat.mapVersion===1&&
+   input.heartbeat.state==='running'&&input.heartbeat.c1.state==='receiving'
+   ?await mapFeed(env,device).catch(()=>({map:null})):{};
+  return response({...demand,...(outputAccepted.length?{outputAccepted}:{}),playerRecovery,accepted:events.map(e=>e.id),receivedAt:received,...remote,...(await feed?{debugFeed:true}:{})});
  }catch(e){const failure=operationError(e,'운영 기록 저장에 실패했습니다. 다시 전송하세요.');return response(failure.body,failure.status,failure.headers);}
 }
 
@@ -253,11 +284,20 @@ export async function operationsAdmin(req,env,headers={},actor=null,ctx=null){
     WHERE d.project_id=? AND x.pc_id=? AND (?='' OR d.id=?) AND e.at>=?
     ORDER BY e.at DESC LIMIT 100
    `).bind(project,pc,device,device,args[1]).all();
+   // Read only the latest snapshot for active C1 devices in this PC timeline.
+   const sensors=timeline?await db.prepare(`
+    SELECT id,program_name,label,last_seen,lifecycle_state,c1_status
+    FROM operation_devices WHERE project_id=? AND pc_id=? AND revoked=0 AND c1_status IS NOT NULL
+     AND (?='' OR id=?) AND (?='' OR content_id=? OR (?='__common__' AND content_id IS NULL))
+    ORDER BY program_name,id
+   `).bind(project,pc,device,device,content,content,content).all():null;
    const viewer=url.searchParams.get('viewer');
    if(actor&&ctx&&timeline&&env.LIVE_FEEDS&&uuid.test(pc)&&uuid.test(viewer)){
-    ctx.waitUntil(liveFeed(env,project,pc).fetch('https://feed/listen?viewer='+viewer,{method:'PUT'}).catch(()=>{}));
+    const selected=sensors.results.find(d=>d.id===url.searchParams.get('mapDevice'));
+    const lease=new URLSearchParams({viewer,device:selected?.id||'',raw:url.searchParams.get('raw')==='1'?'1':'0'});
+    ctx.waitUntil(liveFeed(env,project,pc).fetch('https://feed/listen?'+lease,{method:'PUT'}).catch(()=>{}));
    }
-   return response({steps:visits&&!timeline?assembleVisits(results):results,records:records.results},200,headers);
+   return response({steps:visits&&!timeline?assembleVisits(results):results,records:records.results,...(sensors?{sensors:sensors.results,asOf:new Date().toISOString()}:{})},200,headers);
   }
   const pc=await pcAdmin(route,req,db,body);if(pc)return response(pc,route==='/pcs'?201:200,headers);
   const program=await programAdmin(route,req,db,body);if(program)return response(program,200,headers);

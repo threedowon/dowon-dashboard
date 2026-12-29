@@ -567,12 +567,84 @@
  $('opsAllLogs').replaceChildren('상세 보기',icon('right'));
  $('opsRefresh').replaceChildren(icon('refresh'));
  $('opsProjectGear').append(icon('settings'));
+ // A missing or delayed heartbeat must never look like an empty Zone.
+ const sensorStates={receiving:'스캔 중',stopped:'스캔 정지',waiting:'수신 대기',connecting:'연결 중',stale:'수신 지연',reconnecting:'재연결 중',error:'오류',simulation:'시뮬레이션'};
+ const oscStates={active:'송신 중',off:'꺼짐',waiting:'대기',error:'오류'};
+ function renderSensor(panel,d,asOf,problem=''){
+  const c=JSON.parse(d.c1_status||'{}');
+  const age=Math.max(0,Date.parse(asOf)-Date.parse(d.last_seen));
+  const issue=problem||(d.revoked?'운영 종료':d.lifecycle_state==='stopped'?'프로그램 종료':
+   !d.last_seen||!c.state?'첫 수신 대기':!(age<30000)?'상태 갱신 지연':'');
+  const title=node('div',undefined,'ui-actions');
+  title.append(node('h3',programName(d)||'C1 Studio','ui-heading'),
+   node('span',issue||sensorStates[c.state],'ui-caption'));
+  panel.append(title);
+  if(route.page==='live'&&!issue&&c.state==='receiving'){
+   const open=node('button','실시간 지도','btn');
+   open.type='button';
+   open.onclick=()=>{
+    map.open(d);
+    showSensors(sensorRows,sensorStamp);
+    readLive();
+   };
+   title.append(open);
+  }
+  const lines=[];
+  if(!issue){
+   if(c.state==='receiving')lines.push(c.hz+' Hz');
+   lines.push('OSC '+oscStates[c.osc]);
+   if(c.port)lines.push(c.port);
+   if(typeof c.background==='boolean')lines.push('배경 제외 '+(c.background?'켜짐':'꺼짐'));
+  }
+  if(d.last_seen)lines.push('마지막 수신 '+(age<86400000?clock(d.last_seen):time(d.last_seen)));
+  if(lines.length){
+   const meta=node('p',undefined,'ui-caption');
+   for(const line of lines)meta.append(node('span',line+' '));
+   meta.classList.add('ui-actions');panel.append(meta);
+  }
+  if(issue||c.state!=='receiving'){
+   panel.append(node('strong','현재 감지 여부 확인 불가'));return;
+  }
+  if(!c.zones.length){panel.append(node('p','등록된 Zone 없음'));return;}
+  title.append(node('strong','감지 중 '+c.zones.filter(z=>z.occupied).length+' / '+c.zones.length+'개 영역'));
+  const zones=node('ul',undefined,'c1-zones');
+  for(const z of c.zones){
+   const row=node('li');
+   row.classList.toggle('occupied',z.occupied);
+   row.append(node('span',z.name),node('strong',z.occupied?'● 감지 중':'○ 비어 있음'));
+   zones.append(row);
+  }
+  panel.append(zones);
+ }
+ const map=window.createC1Map($('opsMap'),()=>{
+  showSensors(sensorRows,sensorStamp);
+  readLive();
+ });
+ let sensorKey='',sensorRows=[],sensorStamp='',sensorTimer;
+ function showSensors(rows,asOf,problem=''){
+  clearTimeout(sensorTimer);
+  const host=$('opsPcSensors');
+  sensorRows=rows;sensorStamp=asOf;
+  const selected=rows.find(d=>d.id===map.id);
+  if(selected)map.status(selected,asOf,problem);
+  else map.reset();
+  const key=JSON.stringify([map.id,rows,problem,rows.map(d=>Date.parse(asOf)-Date.parse(d.last_seen)>=30000)]);
+  if(!problem&&rows.length)sensorTimer=setTimeout(()=>showSensors(rows,asOf,'갱신 지연'),10000);
+  if(key===sensorKey)return;
+  sensorKey=key;host.hidden=rows.length===(selected?1:0);host.replaceChildren();
+  for(const d of rows){
+   if(d===selected)continue;
+   const panel=node('article',undefined,'ui-card ui-stack');
+   renderSensor(panel,d,asOf,problem);host.append(panel);
+  }
+ }
  let selectedPc='',paused=false;
  function renderPcDetail(){
   const pc=data.pcs.find(p=>p.id===route.pc);
   if(!pc){navigate({page:'programs'},true);return;}
   const changed=selectedPc!==pc.id;
   if(changed){
+   showSensors(data.devices.filter(d=>d.source==='c1-studio'&&d.pc_id===pc.id&&!d.revoked),data.asOf);
    liveScope='';clearedLogs.clear();osc.reset();
    selectedPc=pc.id;paused=false;liveFilter='';
    profiles=[];expanded.clear();paintKey='';
@@ -584,7 +656,7 @@
   $('opsPcHeading').replaceChildren(...pcIdentity(pc));
  }
 
- $('opsPause').onclick=()=>{paused=!paused;liveRevision++;livePending='';if(paused)$('opsLiveState').textContent='일시정지';if(!liveSteps.length&&clearedLogs.size)paintLive();renderPcDetail();};
+ $('opsPause').onclick=()=>{paused=!paused;liveRevision++;livePending='';if(paused){$('opsLiveState').textContent='일시정지';showSensors(sensorRows,sensorStamp,'일시정지');}if(!liveSteps.length&&clearedLogs.size)paintLive();renderPcDetail();};
  function downloadProgram(config){const url=URL.createObjectURL(new Blob([JSON.stringify(config,null,2)],{type:'application/json'})),a=node('a');a.href=url;a.download='operations-'+config.source+'-'+config.deviceId.slice(0,8)+'.connection.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}
  function registerOnPc(pc){
   pcDialog.close();
@@ -1050,21 +1122,7 @@
   const panel=$('opsC1');
   panel.hidden=d.source!=='c1-studio';
   panel.replaceChildren();
-  if(!panel.hidden){
-   const c=JSON.parse(d.c1_status||'{}');
-   panel.append(node('h3','C1 Studio · 센서 상태','ui-heading'));
-   if(!d.receiving||!c.state)panel.append(node('p','실시간 데이터 없음 · '+stateNames[d.status]));
-   else{
-    const states={receiving:'스캔 중',stopped:'스캔 정지',waiting:'수신 대기',connecting:'연결 중',stale:'수신 지연',reconnecting:'재연결 중',error:'오류',simulation:'시뮬레이션'};
-    const osc={active:'송신 중',off:'꺼짐',waiting:'대기',error:'오류'};
-    panel.append(node('strong',states[c.state]+' · '+c.hz+' Hz · OSC '+osc[c.osc]));
-    if(c.state==='receiving'){
-     const zones=node('div','','ui-actions');
-     for(const z of c.zones)zones.append(node('span',z.name+' · '+(z.occupied?'감지':'비어 있음')));
-     panel.append(zones);
-    }
-   }
-  }
+  if(!panel.hidden)renderSensor(panel,d,data.asOf);
   $('opsDetailState').textContent=stateNames[d.status];$('opsDetailState').className=badge(d).className;
   $('opsArchive').disabled=!!d.revoked||readonly;$('opsArchive').textContent=d.revoked?'운영 종료됨':'운영 종료';
   renderRegistration(d);
@@ -1457,6 +1515,7 @@
  let feed=null,rawSteps=[],duringPoll=[],reopenAt=0;
  const watching=()=>active()&&route.page==='live'&&!paused&&route.pc&&!readonly;
  function stopFeed(){
+  map.suspend();
   if(feed){
    feed.close();
    void fetch(feed.url,{method:'POST',credentials:'include',keepalive:true}).catch(()=>{});
@@ -1477,6 +1536,9 @@
   const query=new URLSearchParams({projectId:route.project,pcId:route.pc,viewer});
   const channel=feed=new EventSource(base+'/api/operations/live-stream?'+query,{withCredentials:true});
   channel.viewer=viewer;
+  channel.addEventListener('c1-map',event=>{
+   if(feed===channel&&watching()&&key===liveKey())map.receive(JSON.parse(event.data));
+  });
   channel.onmessage=event=>{
    if(feed!==channel||!watching()||key!==liveKey())return;
    const batch=JSON.parse(event.data);
@@ -1497,15 +1559,15 @@
   const revision=liveRevision;livePending=key;
   const current=()=>watching()&&liveKey()===key&&revision===liveRevision;
   try{
-   const result=await request('live?'+new URLSearchParams({timeline:'1',projectId:route.project,pcId:route.pc,viewer:feed?.viewer||''}));
-   if(current()){mergeSteps([...result.steps,...(result.records||[]).map(e=>({...e,stage:'record.'+e.kind,trace_id:'event-'+e.id,latest:e.at}))],duringPoll);$('opsLiveState').textContent='● 수신 중';$('opsLiveState').title=clock(Date.now())+' 갱신';}
-  }catch(error){if(current())$('opsLiveState').textContent='갱신 실패 · '+error.message;}
+   const result=await request('live?'+new URLSearchParams({timeline:'1',projectId:route.project,pcId:route.pc,viewer:feed?.viewer||'',...map.query()}));
+   if(current()){if(result.sensors)showSensors(result.sensors,result.asOf);mergeSteps([...result.steps,...(result.records||[]).map(e=>({...e,stage:'record.'+e.kind,trace_id:'event-'+e.id,latest:e.at}))],duringPoll);$('opsLiveState').textContent='● 수신 중';$('opsLiveState').title=clock(Date.now())+' 갱신';}
+  }catch(error){if(current()){showSensors(sensorRows,sensorStamp,'갱신 실패');$('opsLiveState').textContent='갱신 실패 · '+error.message;}}
   finally{if(revision===liveRevision)livePending='';}
  }
  $('opsLiveProfile').onchange=$('opsLiveDelay').onchange=()=>{liveFilter=$('opsLiveDelay').value;showLatest(true);};
  function render(){
   if(!data)return;
-  if(route.page!=='live'){osc.reset();selectedPc='';$('opsLiveRows').replaceChildren();}
+  if(route.page!=='live'){showSensors([],null);osc.reset();selectedPc='';$('opsLiveRows').replaceChildren();}
   if(location.hash==='#operations'&&route.page==='stats'){navigate({page:'overview'},true);return;}
   prepareForms();chrome();refreshPcDetails();
   if(!matches())return;
@@ -1526,6 +1588,9 @@
   try{const [result,program]=await Promise.all([request('summary?'+query),requested.page==='program'?request('program?'+new URLSearchParams({projectId:requested.project,deviceId:requested.device})):Promise.resolve(null)]);if(scopeKey(route)===key){data={...result,historyRequested:withHistory(requested),contentId:requested.content,deviceId:requested.device,program};notice('');render();setSyncStatus(result.asOf);$('opsLogin').hidden=true;}}
   catch(e){if(scopeKey(route)===key){
    if(requested.page==='program'&&!matches()&&pcDialog.open){exitProgramDialog();pcDialog.close();}
+   if(requested.page==='program'&&matches()&&data.program?.device?.source==='c1-studio'){
+    const panel=$('opsC1');panel.replaceChildren();renderSensor(panel,data.program.device,data.asOf,'갱신 실패');
+   }
    notice(e.message+(matches()?' 이전 조회 결과를 표시합니다.':''),true);setSyncStatus(null);}}
   finally{busy=false;$('opsRefresh').disabled=false;$('opsLoading').hidden=true;for(const resolve of loadWaiters.splice(0))resolve();}
  }
