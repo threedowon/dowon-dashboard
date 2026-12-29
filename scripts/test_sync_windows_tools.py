@@ -45,6 +45,16 @@ class MirrorTest(unittest.TestCase):
         self.run_sync()
         self.assertEqual(self.writes,[])
 
+    def test_mousecast_is_optional_and_has_history(self):
+        name = 'MouseCast.exe'
+        self.assertNotIn(name, env['REQUIRED'])
+        self.assertIn(name, env['CURRENT'])
+        self.assertTrue(env['ARCHIVE'].fullmatch('MouseCast-1.0.0.exe'))
+        self.files[name] = asset(name, 35)
+        self.run_sync()
+        self.assertEqual(len(self.writes), 2)
+        self.assertIn(name, [a['name'] for a in self.index['assets']])
+
     def test_wallpaper_is_optional_and_has_history(self):
         name = 'VoiceOrbWallpaper.exe'
         self.assertNotIn(name, env['REQUIRED'])
