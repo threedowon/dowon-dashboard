@@ -50,7 +50,7 @@ export function evaluate(pc,devices,now){
  const fresh=d=>d.lifecycle_state!=='stopped'&&Date.parse(d.last_seen)>=Math.max(pc.pc_boot||0,now-30000);
  const healthy=d=>fresh(d)&&d.output?.login&&d.output.expected&&d.output.actual?.id===d.output.expected.id&&d.output.shortcut==='enabled'&&['playing','held'].includes(d.output.state);
  const failed=rows.filter(d=>!healthy(d));
- const names=failed.map(d=>d.program_name||d.label).join(', ').slice(0,160);
+ const names=failed.map(d=>[d.output?.role,d.output?.profile].filter(Boolean).join(' · ')||d.program_name||d.label).join(', ').slice(0,160);
  const missing=rows.some(d=>!fresh(d));
  const result=(level,message)=>({level,message});
  if(!online&&pc.pc_boot&&seen<pc.pc_boot)return result(age<w.pc?'wait':'error',age<w.pc?'부팅 확인 · 로그인 대기':'부팅 확인 · 로그인 또는 PC Monitor 응답 없음');

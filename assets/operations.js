@@ -92,7 +92,7 @@
  function sourceFields(){
   const source=$('opsSource').value,defaults={player:'Player','signal-tester':'Signal Tester','c1-studio':'C1 Studio',custom:''};
   $('opsProgramName').value=defaults[source];$('opsCountsExperiences').checked=source==='player'&&!!project()?.track_experiences;$('opsCountsExperiences').disabled=['signal-tester','c1-studio'].includes(source)||readonly;
-  $('opsProgramHelp').textContent=source==='c1-studio'?'센서 수신, Zone 점유, OSC 상태를 보고합니다. 체험 횟수는 집계하지 않습니다.':source==='signal-tester'?'Signal Tester는 체험을 집계하지 않고 상태·오류·복구를 보냅니다.':source==='custom'?'공통 API로 체험 시작·종료를 보내도록 구현한 프로그램만 체험 집계를 켜세요.':'Editor의 전환 성공 시 → 체험 기록을 설정하세요. 각 Player의 체험을 따로 기록하고 프로젝트에서 합산합니다.';
+  $('opsProgramHelp').textContent=source==='c1-studio'?'센서 수신, Zone 점유, OSC 상태를 보고합니다. 체험 횟수는 집계하지 않습니다.':source==='signal-tester'?'Signal Tester는 체험을 집계하지 않고 상태·오류·복구를 보냅니다.':source==='custom'?'공통 API로 체험 시작·종료를 보내도록 구현한 프로그램만 체험 집계를 켜세요.':'Player 1.2.17부터 PC Monitor 연결 후 프로필을 실행하면 자동 등록됩니다. 이 양식은 수동 등록용입니다. 체험은 프로필별로 집계됩니다.';
  }
  function resetRegistration(clear=true){if(clear)registrationResults.delete(route.project);connection=null;$('opsRegister').reset();selectOptions('opsDeviceContent',contents(),route.content,'프로젝트에 바로 연결');sourceFields();$('opsRegisterStatus').textContent='';$('opsConnectionStatus').textContent='아직 수신 확인을 하지 않았습니다.';$('opsConnectionBadge').textContent='첫 신호 대기 중';$('opsConnectionBadge').className='ops-badge';renderRegistrationPreview();$('opsRegister').closest('.ops-form-layout').hidden=false;$('opsRegistrationResult').hidden=true;for(const step of $('opsRegisterSteps').children)step.classList.toggle('is-active',!step.previousElementSibling);}
  let checkingDevice='';
@@ -201,7 +201,7 @@
  function badge(d){return node('span',stateNames[d.status],'ops-badge'+(d.status==='disconnected'?' is-error':d.status==='running'?' is-live':d.status==='maintenance'?' is-maintenance':''));}
  function issueText(d){if(d.status==='maintenance')return time(d.maintenance_until)+'까지 점검';if(d.revoked)return '운영 종료 · 기록 보관';if(d.status==='disconnected')return '90초 이상 신호 없음';if(d.status==='unconnected')return '첫 신호를 기다리고 있습니다';const issue=d.current_issues?.[0];if(issue)return issue.message||issue.code;if(d.status==='stopped')return '정상 종료 신호 수신';return '확인할 문제 없음';}
  function emptyTable(host,columns,message){const tr=node('tr'),td=node('td',message,'ops-table-empty');td.colSpan=columns;tr.append(td);host.append(tr);}
- function programTitle(d){return d.label===d.program_name?d.program_name:d.label+' · '+d.program_name;}
+ function programTitle(d){const title=playerLabel(d);return d.label===title?title:d.label+' · '+title;}
  function renderRegistrationPreview(){
   const host=$('opsRegisterPreview'),selected=id=>$(id).selectedOptions[0]?.textContent;
   host.replaceChildren(node('span','연결 전','ops-badge'));
@@ -386,7 +386,7 @@
    for(const {d,item,ok,status,stamp,detail} of rows){
     const tr=body.insertRow();tr.className='ops-device'+(ok?'':' has-issue');
     const who=tr.insertCell();who.className='ops-device-info';
-    who.append(link(d.program_name,{page:'program',device:d.id}));
+    who.append(link(playerLabel(d),{page:'program',device:d.id}));
     if(d.label!==name&&d.label!==d.program_name)who.append(node('small',d.label));
     tr.append(node('td',item));tr.insertCell().append(node('span',status,ok?'ops-badge is-live':'ops-warning-text'));
     tr.append(node('td',stamp),node('td',detail));
@@ -411,7 +411,7 @@
  function renderPrograms(){
   const devices=activeDevices().sort((a,b)=>Number(b.needs_attention)-Number(a.needs_attention)||a.label.localeCompare(b.label));
   $('opsProgramSummary').textContent=devices.length+'개 · 확인할 문제 우선';$('opsDeviceCountHeading').textContent=route.date===today()?'오늘 체험':'선택 날짜 체험';const host=$('opsDevices');host.replaceChildren();
-  for(const d of devices.filter(d=>!d.pc_id)){const row=node('tr',undefined,'ops-device'+(d.status==='disconnected'?' is-disconnected':d.open_errors?' has-issue':'')),identity=node('td',undefined,'ops-device-info'),a=link((d.content_name||'미지정')+' · '+d.program_name,{page:'program',device:d.id});identity.append(a);if(d.label!==d.program_name)identity.append(node('small',d.label));window.SoftwareCenter?.attach(identity,d);const first=d.current_issues?.[0];if(first)identity.append(node('small',connectionText(first)||issueText(d),'ops-warning-text'));
+  for(const d of devices.filter(d=>!d.pc_id)){const row=node('tr',undefined,'ops-device'+(d.status==='disconnected'?' is-disconnected':d.open_errors?' has-issue':'')),identity=node('td',undefined,'ops-device-info'),a=link((d.content_name||'미지정')+' · '+playerLabel(d),{page:'program',device:d.id});identity.append(a);if(d.label!==d.program_name)identity.append(node('small',d.label));window.SoftwareCenter?.attach(identity,d);const first=d.current_issues?.[0];if(first)identity.append(node('small',connectionText(first)||issueText(d),'ops-warning-text'));
    const status=node('td');status.append(badge(d));if(d.open_errors)status.append(node('small','미복구 '+d.open_errors+'건','ops-warning-text'));
    const options=data.pcs.filter(p=>!p.revoked&&p.project_id===d.project_id);
    if(options.length&&!readonly){
@@ -483,10 +483,10 @@
   for(const d of members.filter(d=>d.source==='player')){
    const o=d.output,box=node('div',undefined,'player-output ui-field');
    const stale=!d.receiving||Date.parse(d.last_seen)<Math.max(pc.pc_boot||0,Date.parse(data.asOf)-30000);
-   box.append(node('strong',programName(d)+' · '+(stale?'현재 수신 없음':o?.message||'출력 정보 대기')));
+   box.append(node('strong',playerLabel(d,stale||!o?.message)+' · '+(stale?'현재 수신 없음':o?.message||'출력 정보 대기')));
    if(o&&!stale){
     box.append(node('span','지정 '+display(o.expected)+' → 실제 '+display(o.actual)),
-      node('span',[o.role,o.scene,o.engine,o.fullscreen?'전체화면':'창 모드',o.visible?'표시 중':'숨김'].filter(Boolean).join(' · ')),
+      node('span',[o.scene,o.engine,o.fullscreen?'전체화면':'창 모드',o.visible?'표시 중':'숨김'].filter(Boolean).join(' · ')),
       node('span','제출 지연 '+o.late+'회 · 감지된 드롭 '+o.drops+'프레임 · 자동 실행 '+({enabled:'등록',off:'꺼짐',stale:'경로 변경 필요',invalid:'등록 오류'}[o.shortcut]),'ui-caption'));
    }
    panel.append(box);
@@ -506,7 +506,7 @@
    else{el.min='5';el.max=String(({pc:600,start:600,screen:900,deadline:1200})[key]);el.required=true;el.value=values[key];field.append(node('span',label),el);}
    box.append(field);
   }
-  box.append(node('p','Windows 시작 후 누적 시간입니다. 전원이 켜지지 않으면 일정의 준비 시각부터 계산합니다. 각 프로필을 다른 Player 장치로 연결하세요.','ui-caption'));
+  box.append(node('p','Windows 시작 후 누적 시간입니다. 전원이 켜지지 않으면 일정의 준비 시각부터 계산합니다. PC Monitor를 연결하면 Player 1.2.17부터 실행한 프로필을 자동 등록합니다.','ui-caption'));
   form.append(box);
   return ()=>Object.fromEntries(Object.entries(inputs).map(([k,e])=>[k,e.type==='checkbox'?e.checked:e.valueAsNumber]));
  }
@@ -543,7 +543,7 @@
    const row=body.insertRow(),name=row.insertCell();
    const info=node('span',undefined,'pc-program-name');
    const signal=d.receiving?'online':d.status==='disconnected'?'offline':'idle';
-   const label=node('span',programName(d),'pc-program-label');
+   const label=d.source==='player'?link(playerLabel(d),{page:'program',device:d.id},'pc-program-label'):node('span',programName(d),'pc-program-label');
    label.title=label.textContent;
    info.append(responseDot(signal,d.receiving?'수신 중':stateNames[d.status]),label);
    if(d.app_version){
@@ -559,6 +559,8 @@
     });
    }
    name.append(info);
+   const reported=reportedPc(d);
+   if(reported)name.append(node('small','PC Monitor 연결 위치 · '+reported.name,'ui-caption'));
    const seen=row.insertCell();seen.textContent=relative(d.last_seen);seen.title=time(d.last_seen);
   }
   if(!members.length)emptyTable(body,2,'등록된 프로그램이 없습니다.');
@@ -884,6 +886,14 @@
   else if(e.target)meta.append(node('dt','대상 ID'),node('dd',e.target),node('dt','연결 이름 · COM 포트'),node('dd','이 기록에는 수집되지 않았습니다.'));
   return meta;
  }
+ function reportedPc(d){
+  return d.reportedPc&&data.pcs?.find(p=>p.id===d.reportedPc&&!p.revoked&&p.id!==d.pc_id);
+ }
+ function playerLabel(d,withProfile=true){
+  if(d.source!=='player')return programName(d);
+  const {role,profile}=d.playerIdentity||d.output||{};
+  return [role||programName(d),withProfile&&profile].filter(Boolean).join(' · ');
+ }
  const programName=d=>d.source==='player'&&d.program_name==='Player'?'SceneCast Player':d.program_name||d.label;
  async function checkRelease(d){
   try{return await window.SoftwareCenter.release(d);}
@@ -926,7 +936,7 @@
   const releases=await Promise.all(members.map(checkRelease));
   if(!list.isConnected||list.requestId!==requestId)return;
   // Skip unchanged refreshes to preserve native disclosure state and keyboard focus.
-  const signature=JSON.stringify(members.map((d,i)=>[d.id,d.label,d.program_name,d.app_version,d.status,d.receiving,releases[i]]));
+  const signature=JSON.stringify(members.map((d,i)=>[d.id,d.label,d.program_name,playerLabel(d),d.app_version,d.status,d.receiving,releases[i]]));
   if(list.signature===signature)return;
   list.signature=signature;
   const opened=list.querySelector('details[open]')?.dataset.device;
@@ -937,7 +947,7 @@
    const group=node(available?'details':'div',undefined,'pc-program-item');
    group.dataset.device=d.id;
    const row=node(available?'summary':'div',undefined,'pc-program-row');
-   const name=programName(d),duplicate=members.some(m=>m.id!==d.id&&m.program_name===d.program_name);
+   const name=playerLabel(d),duplicate=d.source!=='player'&&members.some(m=>m.id!==d.id&&m.program_name===d.program_name);
    const title=node('strong',duplicate&&name!==d.label?name+' · '+d.label:name);
    title.title=title.textContent;
    const identity=node('span');
@@ -990,6 +1000,8 @@
   for(const [label,value] of [['표시 이름',programName(d)],['실행 PC',pc?.name||'미지정'],['담당 콘텐츠',d.content_name||'미지정'],['체험 횟수 집계',d.counts_experiences?'사용':'사용 안 함']]){
    fields.append(node('dt',label),node('dd',value));
   }
+  const reported=reportedPc(d);
+  if(reported)fields.append(node('dt','PC Monitor 연결 위치'),node('dd',reported.name+' · 실제 실행 위치가 맞으면 실행 PC를 변경하세요.'));
   const panel=$('opsRelease'),ticket=++releaseRequest;
   if(panel.dataset.device!==d.id||d.revoked)panel.hidden=true;
   panel.dataset.device=d.id;
@@ -1117,7 +1129,7 @@
   showProgramDialog(d);
   const title=$('opsDetailIdentity');
   if(title.dataset.device!==d.id){$('opsLifecycleStatus').textContent='';title.dataset.device=d.id;}
-  title.replaceChildren(icon(d.source==='player'?'play':'signal'),node('span',programName(d)));
+  title.replaceChildren(icon(d.source==='player'?'play':'signal'),node('span',playerLabel(d)));
   if(d.app_version)title.append(node('small','v'+d.app_version));
   const panel=$('opsC1');
   panel.hidden=d.source!=='c1-studio';

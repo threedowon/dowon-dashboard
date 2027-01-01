@@ -25,6 +25,7 @@ export function database(){
  sql.exec(readFileSync(new URL('./migrations/0018_c1_status.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('./migrations/0019_opening_checks.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('./migrations/0020_player_watch.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('./migrations/0023_player_profiles.sql',import.meta.url),'utf8'));
  const wrap=(query,params=[])=>({bind:(...values)=>wrap(query,values),first:async()=>sql.prepare(query).get(...params)||null,all:async()=>({results:sql.prepare(query).all(...params)}),run:async()=>({meta:sql.prepare(query).run(...params)})});
  return {sql,prepare:wrap,batch:async statements=>{sql.exec('BEGIN');try{const result=[];for(const s of statements)result.push(await s.all());sql.exec('COMMIT');return result;}catch(e){sql.exec('ROLLBACK');throw e;}}};
 }

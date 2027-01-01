@@ -85,7 +85,10 @@ export function heartbeatStatements(db,device,h,monitor,now) {
  if(device.source==='c1-studio'){
   statements.push(db.prepare('UPDATE operation_devices SET c1_status=? WHERE '+guard).bind(JSON.stringify(h.c1),...args));
  }
- statements.push(db.prepare('UPDATE operation_devices SET player_output=?,opening_checks=?,app_id=?,app_version=?,last_seen=?,mode=?,boot_id=?,lifecycle_state=?,heartbeat_seq=?,monitor_ready=?,monitor_planned=?,monitor_runs=? WHERE '+guard).bind(device.source==='player'&&h.output?JSON.stringify(h.output):null,JSON.stringify(h.checks??h.playerReady??null),appId,version,iso,h.mode,h.bootId,h.state||null,seq,monitor?.ready??null,monitor?.planned??null,monitor?.ruleRuns??null,...args));
+ // Keep the last Role on shutdown. A running older Player can also supply it via output.
+ const identity=h.playerIdentity||h.output;
+ const player=device.source==='player'&&identity?JSON.stringify({profile:identity.profile,role:identity.role}):null;
+ statements.push(db.prepare('UPDATE operation_devices SET player_identity=coalesce(?,player_identity),player_output=?,opening_checks=?,app_id=?,app_version=?,last_seen=?,mode=?,boot_id=?,lifecycle_state=?,heartbeat_seq=?,monitor_ready=?,monitor_planned=?,monitor_runs=? WHERE '+guard).bind(player,device.source==='player'&&h.output?JSON.stringify(h.output):null,JSON.stringify(h.checks??h.playerReady??null),appId,version,iso,h.mode,h.bootId,h.state||null,seq,monitor?.ready??null,monitor?.planned??null,monitor?.ruleRuns??null,...args));
  statements.push(db.prepare('INSERT OR IGNORE INTO operation_seen_boots(device_id,boot) SELECT id,boot_id FROM operation_devices WHERE id=? AND boot_id=?').bind(device.id,h.bootId));
  return statements;
 }

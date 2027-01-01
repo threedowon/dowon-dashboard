@@ -1,3 +1,4 @@
+import {enrollPlayer} from './player-enrollment.js';
 import {liveFeed} from './live-feed.js';
 import {oscAdmin,oscHeartbeat} from './osc-tests.js';
 import {assembleVisits,counter} from './live-visits.js';
@@ -102,6 +103,7 @@ function validateMap(f){
 export async function operationsNative(req,env,ctx){
  try{
   if(req.headers.has('origin')||req.headers.has('cookie'))return response({error:'Native client required'},403);
+  if(new URL(req.url).pathname==='/native/operations/player-enroll')return response(await enrollPlayer(req,requireDB(env),body));
   if(new URL(req.url).pathname==='/native/operations/pc-boot')return response(await pcBoot(req,requireDB(env),body));
   if(new URL(req.url).pathname==='/native/operations/pc-pair')return response(await pairPc(req,requireDB(env),body));
   if(new URL(req.url).pathname==='/native/operations/pc-heartbeat'){const {notify,pcId,...result}=await pcHeartbeat(req,requireDB(env),body);if(ctx&&result.accepted&&result.playerWatch)ctx.waitUntil(auditPlayers(env.OPERATIONS_DB,Date.now(),pcId));if(notify&&ctx)ctx.waitUntil(runPcWatch(env,sendTelegram,{pcId}));return response(result);}
@@ -134,6 +136,11 @@ export async function operationsNative(req,env,ctx){
     if(c.port!==undefined && (typeof c.port!=='string'||!/^COM[0-9]{1,8}$/.test(c.port)))fail('Invalid C1 port');
     if(c.background!==undefined && typeof c.background!=='boolean')fail('Invalid background');
     h.c1={port:c.port,background:c.background,state:c.state,hz:c.hz,osc:c.osc,zones:c.zones.map(({name,occupied})=>({name,occupied}))};
+  }
+  if(input.heartbeat.playerIdentity!==undefined){
+   const identity=input.heartbeat.playerIdentity;
+   if(device.source!=='player'||!text(identity?.profile,80)||!text(identity?.role,80))fail('Invalid Player identity');
+   input.heartbeat.playerIdentity={profile:identity.profile.trim(),role:identity.role.trim()};
   }
   if(input.heartbeat.output!==undefined){
    if(device.source!=='player')fail('Invalid output source');

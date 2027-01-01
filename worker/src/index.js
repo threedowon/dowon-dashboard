@@ -1,5 +1,4 @@
 export {LiveFeed} from './live-feed.js';
-import {applyPlayerSchema,playerSchemaReady} from './deploy-player-schema.js';
 import {software} from './software.js';
 import {inbox} from './inbox.js';
 import {auditPlayers} from './player-watch.js';
@@ -31,7 +30,6 @@ async function seal(env,obj){const iv=crypto.getRandomValues(new Uint8Array(12))
 async function unseal(env,enc){const [iv,v]=String(enc||"").split(".");if(!iv||!v)throw Error("Missing session");return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:deb64(iv)},await aes(env),deb64(v))))}
 async function gh(path,token,options={}){return fetch("https://api.github.com"+path,{...options,headers:{"accept":"application/vnd.github+json","authorization":"Bearer "+token,"user-agent":"dowon-dashboard","x-github-api-version":"2022-11-28",...(options.headers||{})}})}
 export default {async scheduled(event,env,ctx){ctx.waitUntil(Promise.all([
- applyPlayerSchema(env.OPERATIONS_DB),
  ...['pc','program'].map(source=>env.OPERATIONS_DB?.prepare(
   'INSERT OR IGNORE INTO operation_history SELECT * FROM pending_'+source+'_timeouts WHERE due<=?'
  ).bind(new Date().toISOString()).run()),
@@ -63,7 +61,7 @@ export default {async scheduled(event,env,ctx){ctx.waitUntil(Promise.all([
    if(req.method!=='GET'&&origin!==site)return j({error:'Origin denied'},403,cors);
    return hardware(req,env,cors);
  }
- if(u.pathname==="/health")return j({ok:true,playerSchema:await playerSchemaReady(env.OPERATIONS_DB).catch(()=>false),configured:telegramLogin?!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET&&env.SESSION_KEY&&env.OPERATIONS_DB&&env.DASHBOARD_TELEGRAM_USER_ID&&env.DASHBOARD_TELEGRAM_WEBHOOK_SECRET&&(env.DASHBOARD_LOGIN_BOT_TOKEN||env.TELEGRAM_BOT_TOKEN)&&env.DASHBOARD_APP_PRIVATE_KEY&&env.DASHBOARD_APP_ID&&env.DASHBOARD_INSTALLATION_ID):!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET&&env.SESSION_KEY)});
+ if(u.pathname==="/health")return j({ok:true,configured:telegramLogin?!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET&&env.SESSION_KEY&&env.OPERATIONS_DB&&env.DASHBOARD_TELEGRAM_USER_ID&&env.DASHBOARD_TELEGRAM_WEBHOOK_SECRET&&(env.DASHBOARD_LOGIN_BOT_TOKEN||env.TELEGRAM_BOT_TOKEN)&&env.DASHBOARD_APP_PRIVATE_KEY&&env.DASHBOARD_APP_ID&&env.DASHBOARD_INSTALLATION_ID):!!(env.GITHUB_CLIENT_ID&&env.GITHUB_CLIENT_SECRET&&env.SESSION_KEY)});
  if(u.pathname==="/auth/login" || (telegramLogin && u.pathname==="/auth/github" && req.method==="GET")){
  if(!env.GITHUB_CLIENT_ID||!env.GITHUB_CLIENT_SECRET||!env.SESSION_KEY)return j({error:"Secrets missing"},503);
  const desktop=desktopLogin(u);

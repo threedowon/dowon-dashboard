@@ -4,6 +4,17 @@
 프로젝트와 콘텐츠, 체험 수집 권한은 서버가 키에 연결합니다. 클라이언트가 이벤트에 다른 소속을 써도 변경되지 않습니다.
 JSON은 해당 PC에만 보관하세요. 웹 페이지에 포함하거나 저장소에 커밋하지 마세요.
 
+## Player 프로필 자동 등록
+
+PC Monitor 한 번 연결 후 같은 Windows 계정에서 Player 1.2.17 이상을 실행합니다. 새 프로필은 개별 연결 파일이 필요 없습니다. Signal Tester, C1, Editor의 연결 방식은 그대로입니다.
+
+- 배포 순서는 기존 Operations 마이그레이션 이후 `worker/migrations/0023_player_profiles.sql`, Worker, 대시보드 정적 파일, Player입니다. 이전 Player는 그대로 통신할 수 있습니다. 되돌릴 때에도 기존 장치와 새 열을 유지합니다.
+- 네이티브 전용 `POST /native/operations/player-enroll`은 PC Monitor의 등록 전용 인증 정보와 Player 장치별 인증 정보를 함께 검사합니다. 요청 본문과 인증 헤더를 로그에 기록하지 않습니다. 프로젝트와 콘텐츠는 등록된 PC에서 결정합니다. 응답에는 인증 키가 없습니다.
+- 같은 PC와 프로필 ID로 재시도하면 같은 장치 키에만 기존 등록을 반환합니다. 서로 다른 PC의 같은 이름이나 같은 Role은 합치지 않습니다. 기존 수동 등록은 동일 PC 또는 PC 미지정 상태에서 같은 프로젝트의 유효한 Player 키를 확인한 뒤 연결합니다. 명시적으로 꺼진 프로필은 자동으로 켜지지 않습니다.
+- 다른 PC에 이미 배정된 경우 409로 응답하며 기존 소속은 유지됩니다. 같은 프로젝트에서 두 인증을 모두 확인한 경우 최근 3분 이내에 보고된 PC Monitor 위치를 기기 현황과 프로그램 상세에 표시합니다. 등록된 PC와 실제 위치를 대조한 뒤 필요하면 실행 PC를 수정합니다.
+- 실행·종료 heartbeat의 `playerIdentity`는 Role과 프로필 표시 이름입니다. 장치 식별에 사용하지 않습니다. 구버전은 출력 보고의 Role과 프로필을 사용합니다.
+- 로컬 검증은 `DFESTA_LOCAL_ONLY=1`을 설정한 세션에서 `npm test`, `node scripts/smoke-ui-system.mjs`, `node scripts/smoke-player-profiles.mjs <Player desktop 폴더>`로 진행합니다. 마지막 검사는 임시 SQLite와 모의 PC 연결로 두 PC에 프로필 네 개를 등록하고 두 테마에서 상세 정보까지 확인합니다.
+
 ## 전송
 
 `POST https://api.3dowon.com/native/operations/events`

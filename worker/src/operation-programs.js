@@ -2,7 +2,7 @@ import {deleteProgram} from './operation-deletion.js';
 import {reissueConnection} from './operation-enrollment.js';
 import {validatePcAssignment} from './operation-pcs.js';
 import {withConnection} from './operation-connection.js';
-const fields=`d.pc_id,d.id IN (SELECT id FROM operation_muted_programs) AS pc_maintenance,d.id,CASE WHEN d.c1_status IS NOT NULL THEN 'c1-studio' ELSE d.source END AS source,d.c1_status,d.player_output,d.opening_checks,d.app_id,d.app_version,d.project_id,d.content_id,d.label,d.program_name,d.program_role,d.location,d.counts_experiences,d.created_at,d.revoked,d.archived_at,d.last_seen,d.mode,d.boot_id,d.lifecycle_state,d.heartbeat_seq,d.maintenance_until,d.maintenance_reason,d.monitor_ready,d.monitor_planned,d.monitor_runs`;
+const fields=`d.pc_id,d.id IN (SELECT id FROM operation_muted_programs) AS pc_maintenance,d.id,CASE WHEN d.c1_status IS NOT NULL THEN 'c1-studio' ELSE d.source END AS source,d.c1_status,d.player_output,d.player_identity,d.player_pc_hint,d.opening_checks,d.app_id,d.app_version,d.project_id,d.content_id,d.label,d.program_name,d.program_role,d.location,d.counts_experiences,d.created_at,d.revoked,d.archived_at,d.last_seen,d.mode,d.boot_id,d.lifecycle_state,d.heartbeat_seq,d.maintenance_until,d.maintenance_reason,d.monitor_ready,d.monitor_planned,d.monitor_runs`;
 export const programFields=fields;
 export const currentIncidentsSQL=`SELECT i.*,json_extract(e.body,'$.connection') AS connection,r.note,coalesce(r.revision,0) AS revision FROM operation_current_incidents i LEFT JOIN operation_events e ON e.device_id=i.device_id AND e.id=i.id LEFT JOIN operation_incident_reviews r ON r.device_id=i.device_id AND r.episode_id=i.episode_id`;
 export function programStatus(d,now=Date.now()){
@@ -14,6 +14,13 @@ export function programStatus(d,now=Date.now()){
 }
 export function describeProgram(d,incidents,now=Date.now()){
  if(d.player_output)d.output=JSON.parse(d.player_output);
+ if(d.player_identity)d.playerIdentity=JSON.parse(d.player_identity);
+ if(d.player_pc_hint){
+  const hint=JSON.parse(d.player_pc_hint);
+  if(hint.pcId!==d.pc_id&&hint.at>=now-180000)d.reportedPc=hint.pcId;
+ }
+ delete d.player_pc_hint;
+ delete d.player_identity;
  delete d.player_output;
  const own=incidents.filter(i=>i.device_id===d.id);
  d.open_errors=own.length;
